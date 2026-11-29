@@ -128,17 +128,21 @@ GitHub Actions runs all tests and the verification tasks.
 `yola-org/shared-workflows` for version calculation, Java 25 tests, packaging,
 and Docker publishing. Pull requests to `main` run verification; pushes to
 `main` also publish `vestio/backend` to ECR and create the release tag after
-publishing succeeds. Manual runs perform verification only.
+publishing succeeds. After tagging, `infra-bump` opens a PR against `aws-infra`
+`dev` to update `backend_image_tag` in `envs/dev/terraform.tfvars`. Manual runs
+perform verification only.
 
 Configure repository secrets `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and
-`INFRA_GITHUB_TOKEN` (release tagging), plus repository variables `AWS_REGION`
+`INFRA_GITHUB_TOKEN` (release tagging and contents/pull-request write access to
+`yola-org/aws-infra`), plus repository variables `AWS_REGION`
 and `ECR_REGISTRY`, as described in the shared workflows setup guide. The
 shared workflows repository must allow this repository to call its workflows.
 
 Packaging uses `bootJar` so the Docker build receives only the executable
 Spring Boot JAR. The existing GitLab pipeline remains available separately.
-There is no automatic infrastructure bump: `aws-infra` currently has no backend
-deployment or `backend_image_tag` in its `dev` environment.
+The dev infrastructure records the released backend version without provisioning
+backend servers. Production deployment remains a separate promotion using the
+production `backend_image_tag`.
 
 ### Notification delivery
 
