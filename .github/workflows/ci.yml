@@ -131,3 +131,22 @@ jobs:
           version: ${{ needs.version.outputs.version }}
           git-tag: ${{ needs.version.outputs.git_tag }}
           token: ${{ secrets.INFRA_GITHUB_TOKEN }}
+
+  infra-bump:
+    name: Open aws-infra version bump
+    needs: [version, tag]
+    if: ${{ needs.tag.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Bump image tag in aws-infra
+        uses: yola-org/shared-workflows/.github/actions/bump-infra-tag@main
+        with:
+          component: backend
+          tf-var-key: backend_image_tag
+          version: ${{ needs.version.outputs.version }}
+          repository: yola-org/aws-infra
+          target-branch: dev
+          target-file: envs/dev/terraform.tfvars
+          env-label: dev
+          token: ${{ secrets.INFRA_GITHUB_TOKEN }}
