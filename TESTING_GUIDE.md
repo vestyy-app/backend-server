@@ -1,4 +1,4 @@
-# Vestio Backend - Testing Guide
+# Vestyy Backend - Testing Guide
 
 ## Organization and naming
 

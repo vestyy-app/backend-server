@@ -11,7 +11,7 @@ plugins {
 
 group = 'org.app'
 version = '0.0.1-SNAPSHOT'
-description = 'vestio-backend'
+description = 'backend'
 
 java {
     toolchain {

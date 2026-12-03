@@ -1,6 +1,6 @@
-# Vestio Backend
+# Vestyy Backend
 
-Vestio Backend is a Spring Boot application providing the RESTful API for the Vestio platform. It handles user authentication, profile management, and item listings.
+Vestyy Backend is a Spring Boot application providing the RESTful API for the Vestyy platform. It handles user authentication, profile management, and item listings.
 
 ## Account confirmation and welcome email (Resend)
 
@@ -12,7 +12,7 @@ Java SDK. Both emails use the shared HTML layout at
 `welcome.html` and `verification.html` in the same directory. `EmailTemplate`
 renders HTML, subject, and plain text; dynamic values are escaped and inserted
 in one pass. Update the layout once to change the branding for every email. It
-uses Vestio’s cream, coral, lime, and black palette. A plain-text version is
+uses Vestyy’s cream, coral, lime, and black palette. A plain-text version is
 included. The backend confirms the Cognito account only after validating its own PIN.
 
 Configuration is identical across environments:
@@ -20,7 +20,7 @@ Configuration is identical across environments:
 | Setting | Purpose | Default |
 | --- | --- | --- |
 | `RESEND_API_KEY` | Resend credential, supplied through secrets/environment | Empty (delivery skipped with a warning) |
-| `EMAIL_FROM` | Sender on your verified Resend domain | `Vestio <onboarding@resend.dev>` (development only) |
+| `EMAIL_FROM` | Sender on your verified Resend domain | `Vestyy <onboarding@resend.dev>` (development only) |
 | `EMAIL_SITE_URL` | Website destination in welcome emails; absolute HTTPS URL | `https://vestio.ma` |
 | `EMAIL_ENABLED` | Enable confirmation and welcome email delivery | `true` |
 
@@ -127,7 +127,7 @@ GitHub Actions runs all tests and the verification tasks.
 `.github/workflows/ci.yml` follows the image optimizer pipeline and calls
 `yola-org/shared-workflows` for version calculation, Java 25 tests, packaging,
 and Docker publishing. Pull requests to `main` run verification; pushes to
-`main` also publish `vestio/backend` to ECR and create the release tag after
+`main` also publish `vestyy/backend` to ECR and create the release tag after
 publishing succeeds. After tagging, `infra-bump` opens a PR against `aws-infra`
 `dev` to update `backend_image_tag` in `envs/dev/terraform.tfvars`. Manual runs
 perform verification only.

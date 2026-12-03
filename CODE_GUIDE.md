@@ -1,6 +1,6 @@
-# Vestio Backend - Code Guide
+# Vestyy Backend - Code Guide
 
-This document provides an overview of the core architecture and coding patterns used in the Vestio Backend project.
+This document provides an overview of the core architecture and coding patterns used in the Vestyy Backend project.
 
 ## Architecture Overview
 
