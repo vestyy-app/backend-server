@@ -135,6 +135,17 @@ The dev infrastructure records the released backend version without provisioning
 backend servers. Production deployment remains a separate promotion using the
 production `backend_image_tag`.
 
+### Health checks
+
+Spring Boot Actuator exposes `/actuator/health`, `/actuator/health/liveness`, and
+`/actuator/health/readiness` without authentication on the application port.
+Responses omit component details; only health is exposed over HTTP.
+The production ALB checks readiness and accepts only HTTP 200. Readiness returns
+503 while the application refuses traffic and does not depend on shared external
+services such as the database, avoiding instance replacement during a shared outage.
+Release the backend image containing these endpoints and promote its tag alongside
+the matching health-check configuration in `aws-infra`.
+
 ### Notification delivery
 
 Listing creation saves a `listing-created` notification in the listing transaction.

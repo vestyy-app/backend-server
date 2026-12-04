@@ -41,6 +41,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(authorize -> authorize
                 // Preserve the original status when the container renders an error response.
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 // MVC checks the policy on the handler it selects for the request.
                 .requestMatchers(API_PATH).permitAll()
@@ -59,6 +60,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(authorize -> authorize
                 // Preserve the original status when the container renders an error response.
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 // MVC checks the policy on the handler it selects for the request.
                 .requestMatchers(API_PATH).permitAll()
