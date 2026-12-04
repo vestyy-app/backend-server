@@ -6,7 +6,6 @@ import lombok.RequiredArgsConstructor;
 import com.vestyy.backend.dto.ListingDto;
 import com.vestyy.backend.dto.ListingSummaryDto;
 import com.vestyy.backend.dto.ListingSearchFilters;
-import org.app.vestiobackend.entity.*;
 import com.vestio.common.entity.enums.ListingStatus;
 import com.vestyy.backend.http.errors.ErrorCode;
 import com.vestyy.backend.http.errors.exception.BadRequestException;

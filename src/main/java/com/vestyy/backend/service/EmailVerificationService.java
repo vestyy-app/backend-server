@@ -6,8 +6,6 @@ import com.vestyy.backend.entity.User;
 import com.vestyy.backend.repository.PinRepository;
 import com.vestyy.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.app.vestiobackend.entity.*;
-import org.app.vestiobackend.repository.*;
 import com.vestyy.backend.http.errors.ErrorCode;
 import com.vestyy.backend.http.errors.exception.BadRequestException;
 import org.springframework.beans.factory.annotation.Value;
