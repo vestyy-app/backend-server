@@ -1,0 +1,77 @@
+package com.vestyy.backend.service;
+
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import com.vestyy.backend.config.properties.EmailProperties;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.event.TransactionalEventListener;
+import software.amazon.awssdk.core.SdkBytes;
+import software.amazon.awssdk.services.lambda.LambdaAsyncClient;
+import software.amazon.awssdk.services.lambda.model.InvocationType;
+import software.amazon.awssdk.services.lambda.model.InvokeRequest;
+import tools.jackson.databind.json.JsonMapper;
+
+/** Only committed application events request email delivery; Lambda owns templates and Resend. */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class EmailService {
+    private final ObjectProvider<LambdaAsyncClient> lambda;
+    private final EmailProperties properties;
+    private static final JsonMapper MAPPER = JsonMapper.builder().build();
+
+    @TransactionalEventListener
+    public void sendPasswordReset(PasswordResetPinCreated event) {
+        send("password-reset", event.id(), event.userId(), event.email(), pinValues(event.pin(), event.expiresAt()));
+    }
+
+    @TransactionalEventListener
+    public void sendPasswordChanged(PasswordChanged event) {
+        send("password-changed", event.resetId(), event.userId(), event.email(), Map.of());
+    }
+
+    @TransactionalEventListener
+    public void sendVerification(VerificationPinCreated event) {
+        send("verification", event.id(), event.userId(), event.email(), pinValues(event.pin(), event.expiresAt()));
+    }
+
+    @TransactionalEventListener
+    public void sendWelcome(AccountCreated event) {
+        send("welcome", event.userId(), event.userId(), event.email(), Map.of("firstName", event.firstName() == null ? "" : event.firstName()));
+    }
+
+    private static Map<String, String> pinValues(String pin, Instant expiresAt) {
+        return Map.of("pin", pin, "expiresAt", expiresAt.toString());
+    }
+
+    private void send(String type, UUID deliveryId, UUID userId, String recipient, Map<String, String> values) {
+        if (!properties.enabled()) return;
+        if (properties.functionName() == null || properties.functionName().isBlank()) {
+            log.warn("Email Lambda invocation skipped: type={}, userId={}, reason=missing-function", type, userId);
+            return;
+        }
+        try {
+            var payload = new HashMap<>(values);
+            payload.put("type", type);
+            payload.put("deliveryId", deliveryId.toString());
+            payload.put("recipient", recipient);
+            log.info("Email Lambda invocation requested: type={}, userId={}", type, userId);
+            lambda.getObject().invoke(InvokeRequest.builder().functionName(properties.functionName())
+                    .invocationType(InvocationType.EVENT).payload(SdkBytes.fromUtf8String(MAPPER.writeValueAsString(payload))).build())
+                    .whenComplete((response, failure) -> {
+                        if (failure != null || response == null || !Integer.valueOf(202).equals(response.statusCode())) {
+                            log.error("Email Lambda invocation failed: type={}, userId={}", type, userId);
+                        } else {
+                            log.info("Email Lambda invocation accepted: type={}, userId={}", type, userId);
+                        }
+                    });
+        } catch (Exception failure) {
+            log.error("Email Lambda invocation failed: type={}, userId={}", type, userId);
+        }
+    }
+}

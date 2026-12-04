@@ -33,9 +33,7 @@ app:
   currency: MAD
   email:
     enabled: ${EMAIL_ENABLED:true}
-    api-key: ${RESEND_API_KEY:}
-    from: ${EMAIL_FROM:Vestio <onboarding@vestyy.com>}
-    site-url: ${EMAIL_SITE_URL:https://vestyy.com}
+    function-name: ${EMAIL_LAMBDA_FUNCTION_NAME:}
   image-upload:
     max-file-size: 10MB
     max-request-size: 50MB

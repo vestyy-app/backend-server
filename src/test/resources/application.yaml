@@ -33,9 +33,7 @@ spring:
 app:
   email:
     enabled: false
-    api-key: test-resend-key
-    from: Vestio <welcome@example.com>
-    site-url: https://vestio.example.com
+    function-name: test-email-lambda:live
 
 APPSYNC_EVENTS_HTTP_ENDPOINT: https://test.appsync-api.ca-central-1.amazonaws.com/event
 

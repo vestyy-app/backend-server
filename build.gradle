@@ -42,7 +42,7 @@ repositories {
 }
 
 dependencies {
-    implementation 'com.resend:resend-java:4.30.0'
+    implementation 'software.amazon.awssdk:lambda:2.59.2'
     implementation 'com.vestio:vestio-common:0.10.0'
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.boot:spring-boot-starter-web'

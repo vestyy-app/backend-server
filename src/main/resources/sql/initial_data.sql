@@ -422,26 +422,14 @@ INSERT INTO categories (id, name, image, parent_id, size_group_id, description) 
 UPDATE categories SET name = 'Vestes, blazers et manteaux', size_group_id = '439daea4-0ef8-5395-bf7a-8f9941c816b3' WHERE id = 'd103cc35-670f-5520-b0b8-846cb4950a02';
 INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'deeef5b3-1228-51a7-85e5-0f6cc5406354', 'Chaussures', NULL, '65aeaf07-a302-5175-be2d-950d4b5142b3', 'b77d5d2e-085c-53a0-a81b-83523baf001d', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'deeef5b3-1228-51a7-85e5-0f6cc5406354');
 UPDATE categories SET name = 'Chaussures', size_group_id = 'b77d5d2e-085c-53a0-a81b-83523baf001d' WHERE id = 'deeef5b3-1228-51a7-85e5-0f6cc5406354';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1', 'Sacs', NULL, '65aeaf07-a302-5175-be2d-950d4b5142b3', 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1');
-UPDATE categories SET name = 'Sacs', size_group_id = 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622' WHERE id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1';
 INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'b5ce8cf8-7f91-5fe6-94a7-59128cd742a3', 'Pulls, sweats et gilets', NULL, '65aeaf07-a302-5175-be2d-950d4b5142b3', '439daea4-0ef8-5395-bf7a-8f9941c816b3', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'b5ce8cf8-7f91-5fe6-94a7-59128cd742a3');
 UPDATE categories SET name = 'Pulls, sweats et gilets', size_group_id = '439daea4-0ef8-5395-bf7a-8f9941c816b3' WHERE id = 'b5ce8cf8-7f91-5fe6-94a7-59128cd742a3';
 INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'e1611b2b-87df-59d3-9d21-30cafe2fe9a8', 'Jeans', NULL, '65aeaf07-a302-5175-be2d-950d4b5142b3', 'ad8bd718-7c2a-5a0b-b57b-1fa3df2dd14c', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'e1611b2b-87df-59d3-9d21-30cafe2fe9a8');
 UPDATE categories SET name = 'Jeans', size_group_id = 'ad8bd718-7c2a-5a0b-b57b-1fa3df2dd14c' WHERE id = 'e1611b2b-87df-59d3-9d21-30cafe2fe9a8';
 INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'd9d457e0-4e94-5081-88fe-319f575d3a98', 'Jupes', NULL, '65aeaf07-a302-5175-be2d-950d4b5142b3', '439daea4-0ef8-5395-bf7a-8f9941c816b3', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'd9d457e0-4e94-5081-88fe-319f575d3a98');
 UPDATE categories SET name = 'Jupes', size_group_id = '439daea4-0ef8-5395-bf7a-8f9941c816b3' WHERE id = 'd9d457e0-4e94-5081-88fe-319f575d3a98';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '8a8c0ae5-81e4-57e2-8e6f-4e59df4e5c89', 'Ensembles', NULL, '65aeaf07-a302-5175-be2d-950d4b5142b3', '439daea4-0ef8-5395-bf7a-8f9941c816b3', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '8a8c0ae5-81e4-57e2-8e6f-4e59df4e5c89');
-UPDATE categories SET name = 'Ensembles', size_group_id = '439daea4-0ef8-5395-bf7a-8f9941c816b3' WHERE id = '8a8c0ae5-81e4-57e2-8e6f-4e59df4e5c89';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '5af2861a-6177-553b-9c30-299e856bd81b', 'Vêtements de sport', NULL, '65aeaf07-a302-5175-be2d-950d4b5142b3', '439daea4-0ef8-5395-bf7a-8f9941c816b3', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '5af2861a-6177-553b-9c30-299e856bd81b');
-UPDATE categories SET name = 'Vêtements de sport', size_group_id = '439daea4-0ef8-5395-bf7a-8f9941c816b3' WHERE id = '5af2861a-6177-553b-9c30-299e856bd81b';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '50bb5384-fa8b-5b56-9345-c610decdfeeb', 'Pyjamas et sous-vêtements', NULL, '65aeaf07-a302-5175-be2d-950d4b5142b3', '439daea4-0ef8-5395-bf7a-8f9941c816b3', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '50bb5384-fa8b-5b56-9345-c610decdfeeb');
-UPDATE categories SET name = 'Pyjamas et sous-vêtements', size_group_id = '439daea4-0ef8-5395-bf7a-8f9941c816b3' WHERE id = '50bb5384-fa8b-5b56-9345-c610decdfeeb';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '6cf54c8e-d29c-555d-8a29-330d75d52b37', 'Accessoires', NULL, '65aeaf07-a302-5175-be2d-950d4b5142b3', 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '6cf54c8e-d29c-555d-8a29-330d75d52b37');
-UPDATE categories SET name = 'Accessoires', size_group_id = 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622' WHERE id = '6cf54c8e-d29c-555d-8a29-330d75d52b37';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '73f7ef55-1b4e-5eb7-a94f-d8ccf962d64c', 'Ceintures', NULL, '65aeaf07-a302-5175-be2d-950d4b5142b3', '7ef9eff5-d1f7-59b0-a0cf-8467aefcf250', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '73f7ef55-1b4e-5eb7-a94f-d8ccf962d64c');
-UPDATE categories SET name = 'Ceintures', size_group_id = '7ef9eff5-d1f7-59b0-a0cf-8467aefcf250' WHERE id = '73f7ef55-1b4e-5eb7-a94f-d8ccf962d64c';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'f559655f-55b8-5198-af15-404c7c585c9c', 'Chapeaux, casquettes et bonnets', NULL, '65aeaf07-a302-5175-be2d-950d4b5142b3', '705c5a80-1e19-5487-8eac-19459949de00', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'f559655f-55b8-5198-af15-404c7c585c9c');
-UPDATE categories SET name = 'Chapeaux, casquettes et bonnets', size_group_id = '705c5a80-1e19-5487-8eac-19459949de00' WHERE id = 'f559655f-55b8-5198-af15-404c7c585c9c';
+INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'bd44b1c2-d7ba-441c-a324-a21b7676835a', 'Autres', NULL, '65aeaf07-a302-5175-be2d-950d4b5142b3', NULL, NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'bd44b1c2-d7ba-441c-a324-a21b7676835a');
+UPDATE categories SET name = 'Autres', size_group_id = NULL WHERE id = 'bd44b1c2-d7ba-441c-a324-a21b7676835a';
 INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'c6825ff5-b146-5394-bae2-569f2c3c5e3c', 'Gants', NULL, '65aeaf07-a302-5175-be2d-950d4b5142b3', '7007afe3-61cd-5a14-88b0-2f057dceb9e8', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'c6825ff5-b146-5394-bae2-569f2c3c5e3c');
 UPDATE categories SET name = 'Gants', size_group_id = '7007afe3-61cd-5a14-88b0-2f057dceb9e8' WHERE id = 'c6825ff5-b146-5394-bae2-569f2c3c5e3c';
 INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'e3b8db94-6af2-5246-96be-56d25820dd1c', 'Homme', 'https://images.unsplash.com/photo-1761896904104-334cad0f5d3b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=700', NULL, NULL, NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'e3b8db94-6af2-5246-96be-56d25820dd1c');
@@ -456,40 +444,14 @@ INSERT INTO categories (id, name, image, parent_id, size_group_id, description) 
 UPDATE categories SET name = 'Pulls, sweats et gilets', size_group_id = '439daea4-0ef8-5395-bf7a-8f9941c816b3' WHERE id = '280b284f-d0b7-54bd-be5c-25bbe8771265';
 INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '643090d8-7434-5c37-92a8-29372ae7340a', 'Chaussures', NULL, 'e3b8db94-6af2-5246-96be-56d25820dd1c', 'b77d5d2e-085c-53a0-a81b-83523baf001d', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '643090d8-7434-5c37-92a8-29372ae7340a');
 UPDATE categories SET name = 'Chaussures', size_group_id = 'b77d5d2e-085c-53a0-a81b-83523baf001d' WHERE id = '643090d8-7434-5c37-92a8-29372ae7340a';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'b89e2afd-f253-565b-b8c8-e7d9f140bf36', 'Accessoires', NULL, 'e3b8db94-6af2-5246-96be-56d25820dd1c', 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36');
-UPDATE categories SET name = 'Accessoires', size_group_id = 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622' WHERE id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36';
 INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'abfa8737-ec8f-5851-91d9-442c8d28f3f1', 'Vestes, blazers et manteaux', NULL, 'e3b8db94-6af2-5246-96be-56d25820dd1c', '439daea4-0ef8-5395-bf7a-8f9941c816b3', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'abfa8737-ec8f-5851-91d9-442c8d28f3f1');
 UPDATE categories SET name = 'Vestes, blazers et manteaux', size_group_id = '439daea4-0ef8-5395-bf7a-8f9941c816b3' WHERE id = 'abfa8737-ec8f-5851-91d9-442c8d28f3f1';
 INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'd219ab3d-59fd-50f0-b47b-31dbfad8153a', 'Jeans', NULL, 'e3b8db94-6af2-5246-96be-56d25820dd1c', 'ad8bd718-7c2a-5a0b-b57b-1fa3df2dd14c', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'd219ab3d-59fd-50f0-b47b-31dbfad8153a');
 UPDATE categories SET name = 'Jeans', size_group_id = 'ad8bd718-7c2a-5a0b-b57b-1fa3df2dd14c' WHERE id = 'd219ab3d-59fd-50f0-b47b-31dbfad8153a';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'c3765cfa-7d9c-5f34-af3d-6512d9f740f7', 'Costumes', NULL, 'e3b8db94-6af2-5246-96be-56d25820dd1c', '439daea4-0ef8-5395-bf7a-8f9941c816b3', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'c3765cfa-7d9c-5f34-af3d-6512d9f740f7');
-UPDATE categories SET name = 'Costumes', size_group_id = '439daea4-0ef8-5395-bf7a-8f9941c816b3' WHERE id = 'c3765cfa-7d9c-5f34-af3d-6512d9f740f7';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'a4ddd3ab-d878-5993-a191-c09bf1839df2', 'Vêtements de sport', NULL, 'e3b8db94-6af2-5246-96be-56d25820dd1c', '439daea4-0ef8-5395-bf7a-8f9941c816b3', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'a4ddd3ab-d878-5993-a191-c09bf1839df2');
-UPDATE categories SET name = 'Vêtements de sport', size_group_id = '439daea4-0ef8-5395-bf7a-8f9941c816b3' WHERE id = 'a4ddd3ab-d878-5993-a191-c09bf1839df2';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'd85f47ee-c40b-51ec-b098-e982278439af', 'Pyjamas et sous-vêtements', NULL, 'e3b8db94-6af2-5246-96be-56d25820dd1c', '439daea4-0ef8-5395-bf7a-8f9941c816b3', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'd85f47ee-c40b-51ec-b098-e982278439af');
-UPDATE categories SET name = 'Pyjamas et sous-vêtements', size_group_id = '439daea4-0ef8-5395-bf7a-8f9941c816b3' WHERE id = 'd85f47ee-c40b-51ec-b098-e982278439af';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'ea8796e2-d220-52ff-b962-63afc9a6a25c', 'Ceintures', NULL, 'e3b8db94-6af2-5246-96be-56d25820dd1c', '7ef9eff5-d1f7-59b0-a0cf-8467aefcf250', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'ea8796e2-d220-52ff-b962-63afc9a6a25c');
-UPDATE categories SET name = 'Ceintures', size_group_id = '7ef9eff5-d1f7-59b0-a0cf-8467aefcf250' WHERE id = 'ea8796e2-d220-52ff-b962-63afc9a6a25c';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '6d31aaac-96b8-5660-93b6-ee7ffc6ce178', 'Chapeaux, casquettes et bonnets', NULL, 'e3b8db94-6af2-5246-96be-56d25820dd1c', '705c5a80-1e19-5487-8eac-19459949de00', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '6d31aaac-96b8-5660-93b6-ee7ffc6ce178');
-UPDATE categories SET name = 'Chapeaux, casquettes et bonnets', size_group_id = '705c5a80-1e19-5487-8eac-19459949de00' WHERE id = '6d31aaac-96b8-5660-93b6-ee7ffc6ce178';
+INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '83c74245-a574-4901-bf3e-6b431b4f339e', 'Autres', NULL, 'e3b8db94-6af2-5246-96be-56d25820dd1c', NULL, NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '83c74245-a574-4901-bf3e-6b431b4f339e');
+UPDATE categories SET name = 'Autres', size_group_id = NULL WHERE id = '83c74245-a574-4901-bf3e-6b431b4f339e';
 INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '19c23238-eba7-5497-8f0f-b64c5720faf6', 'Gants', NULL, 'e3b8db94-6af2-5246-96be-56d25820dd1c', '7007afe3-61cd-5a14-88b0-2f057dceb9e8', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '19c23238-eba7-5497-8f0f-b64c5720faf6');
 UPDATE categories SET name = 'Gants', size_group_id = '7007afe3-61cd-5a14-88b0-2f057dceb9e8' WHERE id = '19c23238-eba7-5497-8f0f-b64c5720faf6';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '353aa7ae-e01d-545c-99c2-9fa3264fdb9b', 'Sacs', NULL, 'e3b8db94-6af2-5246-96be-56d25820dd1c', 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b');
-UPDATE categories SET name = 'Sacs', size_group_id = 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622' WHERE id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'f14aa0c7-faaf-5535-be28-109d2b1df2b8', 'Luxe', 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=700', NULL, NULL, NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'f14aa0c7-faaf-5535-be28-109d2b1df2b8');
-UPDATE categories SET name = 'Luxe', size_group_id = NULL WHERE id = 'f14aa0c7-faaf-5535-be28-109d2b1df2b8';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '08a47b9a-2408-57ad-957e-684eab8c8c75', 'Sacs de luxe', NULL, 'f14aa0c7-faaf-5535-be28-109d2b1df2b8', 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '08a47b9a-2408-57ad-957e-684eab8c8c75');
-UPDATE categories SET name = 'Sacs de luxe', size_group_id = 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622' WHERE id = '08a47b9a-2408-57ad-957e-684eab8c8c75';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'a4bb4124-87c0-5790-b79b-afd3bf4d3cf9', 'Accessoires', NULL, 'f14aa0c7-faaf-5535-be28-109d2b1df2b8', 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'a4bb4124-87c0-5790-b79b-afd3bf4d3cf9');
-UPDATE categories SET name = 'Accessoires', size_group_id = 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622' WHERE id = 'a4bb4124-87c0-5790-b79b-afd3bf4d3cf9';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'cc34507b-e882-597d-aca1-01a7e7ac305c', 'Vintage', NULL, 'f14aa0c7-faaf-5535-be28-109d2b1df2b8', '439daea4-0ef8-5395-bf7a-8f9941c816b3', 'Collection de vêtements vintage' WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'cc34507b-e882-597d-aca1-01a7e7ac305c');
-UPDATE categories SET name = 'Vintage', size_group_id = '439daea4-0ef8-5395-bf7a-8f9941c816b3' WHERE id = 'cc34507b-e882-597d-aca1-01a7e7ac305c';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '8bc5adc0-be8e-549f-8969-7274fb255aa5', 'Haut de gamme', NULL, 'f14aa0c7-faaf-5535-be28-109d2b1df2b8', '439daea4-0ef8-5395-bf7a-8f9941c816b3', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '8bc5adc0-be8e-549f-8969-7274fb255aa5');
-UPDATE categories SET name = 'Haut de gamme', size_group_id = '439daea4-0ef8-5395-bf7a-8f9941c816b3' WHERE id = '8bc5adc0-be8e-549f-8969-7274fb255aa5';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'a1891dca-c89f-54c4-be8f-747e7f79de78', 'Créateurs', NULL, 'f14aa0c7-faaf-5535-be28-109d2b1df2b8', '439daea4-0ef8-5395-bf7a-8f9941c816b3', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'a1891dca-c89f-54c4-be8f-747e7f79de78');
-UPDATE categories SET name = 'Créateurs', size_group_id = '439daea4-0ef8-5395-bf7a-8f9941c816b3' WHERE id = 'a1891dca-c89f-54c4-be8f-747e7f79de78';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '52ad16f8-da34-5c42-93f7-4a644171eb27', 'Archives', NULL, 'f14aa0c7-faaf-5535-be28-109d2b1df2b8', '439daea4-0ef8-5395-bf7a-8f9941c816b3', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '52ad16f8-da34-5c42-93f7-4a644171eb27');
-UPDATE categories SET name = 'Archives', size_group_id = '439daea4-0ef8-5395-bf7a-8f9941c816b3' WHERE id = '52ad16f8-da34-5c42-93f7-4a644171eb27';
 INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'd4afc3c3-ce8c-58e4-b5c4-5860ffdbd736', 'Enfant', 'https://images.unsplash.com/photo-1632469188022-b5db09a70fbc?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=700', NULL, NULL, NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'd4afc3c3-ce8c-58e4-b5c4-5860ffdbd736');
 UPDATE categories SET name = 'Enfant', size_group_id = NULL WHERE id = 'd4afc3c3-ce8c-58e4-b5c4-5860ffdbd736';
 INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '75aa697f-4e6f-543e-a566-ec856f75d702', 'Bébé', NULL, 'd4afc3c3-ce8c-58e4-b5c4-5860ffdbd736', '96464d98-492e-580b-942c-52d2e900ea71', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '75aa697f-4e6f-543e-a566-ec856f75d702');
@@ -530,47 +492,31 @@ INSERT INTO categories (id, name, image, parent_id, size_group_id, description) 
 UPDATE categories SET name = 'Livres', size_group_id = 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622' WHERE id = 'd5392ef0-f7af-508b-9b4c-15e1ed582fb1';
 
 -- Additional Homme and Femme categories
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'ffe035e1-949c-5fc7-939c-77226ba931ed', 'Maillots de bain', NULL, '65aeaf07-a302-5175-be2d-950d4b5142b3', '439daea4-0ef8-5395-bf7a-8f9941c816b3', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'ffe035e1-949c-5fc7-939c-77226ba931ed');
-UPDATE categories SET name = 'Maillots de bain', size_group_id = '439daea4-0ef8-5395-bf7a-8f9941c816b3' WHERE id = 'ffe035e1-949c-5fc7-939c-77226ba931ed';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'd564afe6-338a-5fcb-acdb-5786b3db0648', 'Montres et bijoux', NULL, '65aeaf07-a302-5175-be2d-950d4b5142b3', 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'd564afe6-338a-5fcb-acdb-5786b3db0648');
-UPDATE categories SET name = 'Montres et bijoux', size_group_id = 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622' WHERE id = 'd564afe6-338a-5fcb-acdb-5786b3db0648';
 INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '9e468a12-7ff6-57e7-b235-f693d3657845', 'Chemises et blouses', NULL, '65aeaf07-a302-5175-be2d-950d4b5142b3', '439daea4-0ef8-5395-bf7a-8f9941c816b3', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '9e468a12-7ff6-57e7-b235-f693d3657845');
 UPDATE categories SET name = 'Chemises et blouses', size_group_id = '439daea4-0ef8-5395-bf7a-8f9941c816b3' WHERE id = '9e468a12-7ff6-57e7-b235-f693d3657845';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'f6e07a74-2150-53bd-bd27-f7a12eff8b4a', 'Combinaisons', NULL, '65aeaf07-a302-5175-be2d-950d4b5142b3', '439daea4-0ef8-5395-bf7a-8f9941c816b3', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'f6e07a74-2150-53bd-bd27-f7a12eff8b4a');
-UPDATE categories SET name = 'Combinaisons', size_group_id = '439daea4-0ef8-5395-bf7a-8f9941c816b3' WHERE id = 'f6e07a74-2150-53bd-bd27-f7a12eff8b4a';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '4dfeb597-f5b5-59f1-9af2-fe4b289c9fd5', 'Lingerie', NULL, '65aeaf07-a302-5175-be2d-950d4b5142b3', '439daea4-0ef8-5395-bf7a-8f9941c816b3', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '4dfeb597-f5b5-59f1-9af2-fe4b289c9fd5');
-UPDATE categories SET name = 'Lingerie', size_group_id = '439daea4-0ef8-5395-bf7a-8f9941c816b3' WHERE id = '4dfeb597-f5b5-59f1-9af2-fe4b289c9fd5';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'c7588265-314b-5212-99d6-4f7ec483109e', 'Vêtements de maternité', NULL, '65aeaf07-a302-5175-be2d-950d4b5142b3', '439daea4-0ef8-5395-bf7a-8f9941c816b3', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'c7588265-314b-5212-99d6-4f7ec483109e');
-UPDATE categories SET name = 'Vêtements de maternité', size_group_id = '439daea4-0ef8-5395-bf7a-8f9941c816b3' WHERE id = 'c7588265-314b-5212-99d6-4f7ec483109e';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '3e478d74-a08e-5731-9707-42867984af83', 'Maillots de bain', NULL, 'e3b8db94-6af2-5246-96be-56d25820dd1c', '439daea4-0ef8-5395-bf7a-8f9941c816b3', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '3e478d74-a08e-5731-9707-42867984af83');
-UPDATE categories SET name = 'Maillots de bain', size_group_id = '439daea4-0ef8-5395-bf7a-8f9941c816b3' WHERE id = '3e478d74-a08e-5731-9707-42867984af83';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '09605735-0280-5add-bd7f-d49ad83746ce', 'Montres et bijoux', NULL, 'e3b8db94-6af2-5246-96be-56d25820dd1c', 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '09605735-0280-5add-bd7f-d49ad83746ce');
-UPDATE categories SET name = 'Montres et bijoux', size_group_id = 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622' WHERE id = '09605735-0280-5add-bd7f-d49ad83746ce';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'c3ebd422-772b-5da4-a10d-c28b8a4d5a7a', 'Ensembles', NULL, 'e3b8db94-6af2-5246-96be-56d25820dd1c', '439daea4-0ef8-5395-bf7a-8f9941c816b3', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'c3ebd422-772b-5da4-a10d-c28b8a4d5a7a');
-UPDATE categories SET name = 'Ensembles', size_group_id = '439daea4-0ef8-5395-bf7a-8f9941c816b3' WHERE id = 'c3ebd422-772b-5da4-a10d-c28b8a4d5a7a';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '4875829f-51e7-59fe-885d-3f4294256486', 'Cravates et nœuds papillon', NULL, 'e3b8db94-6af2-5246-96be-56d25820dd1c', 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '4875829f-51e7-59fe-885d-3f4294256486');
-UPDATE categories SET name = 'Cravates et nœuds papillon', size_group_id = 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622' WHERE id = '4875829f-51e7-59fe-885d-3f4294256486';
 
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '007f84bb-af39-5fc3-bde5-7d8f3399237d', 'Beauté', NULL, NULL, NULL, NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '007f84bb-af39-5fc3-bde5-7d8f3399237d');
-UPDATE categories SET name = 'Beauté', size_group_id = NULL WHERE id = '007f84bb-af39-5fc3-bde5-7d8f3399237d';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '7d796c9c-d055-588f-b6c6-01c4b763c374', 'Parfums', NULL, '007f84bb-af39-5fc3-bde5-7d8f3399237d', NULL, NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '7d796c9c-d055-588f-b6c6-01c4b763c374');
-UPDATE categories SET name = 'Parfums', size_group_id = NULL WHERE id = '7d796c9c-d055-588f-b6c6-01c4b763c374';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'c35d5d8e-a0b9-53dd-8c39-0c71274c47c7', 'Maquillage', NULL, '007f84bb-af39-5fc3-bde5-7d8f3399237d', NULL, NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'c35d5d8e-a0b9-53dd-8c39-0c71274c47c7');
-UPDATE categories SET name = 'Maquillage', size_group_id = NULL WHERE id = 'c35d5d8e-a0b9-53dd-8c39-0c71274c47c7';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '9301401c-51f8-5df2-9b5f-da040843c1fb', 'Soins du visage', NULL, '007f84bb-af39-5fc3-bde5-7d8f3399237d', NULL, NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '9301401c-51f8-5df2-9b5f-da040843c1fb');
-UPDATE categories SET name = 'Soins du visage', size_group_id = NULL WHERE id = '9301401c-51f8-5df2-9b5f-da040843c1fb';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '57b2f582-e80e-5ff5-b2a2-5fcb5cbf91b4', 'Soins du corps', NULL, '007f84bb-af39-5fc3-bde5-7d8f3399237d', NULL, NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '57b2f582-e80e-5ff5-b2a2-5fcb5cbf91b4');
-UPDATE categories SET name = 'Soins du corps', size_group_id = NULL WHERE id = '57b2f582-e80e-5ff5-b2a2-5fcb5cbf91b4';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '965e0034-e693-59b9-887f-cce68b482c71', 'Soins des cheveux', NULL, '007f84bb-af39-5fc3-bde5-7d8f3399237d', NULL, NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '965e0034-e693-59b9-887f-cce68b482c71');
-UPDATE categories SET name = 'Soins des cheveux', size_group_id = NULL WHERE id = '965e0034-e693-59b9-887f-cce68b482c71';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'b2c1dab3-6fef-5c82-a580-96ee210dc75c', 'Appareils de beauté', NULL, '007f84bb-af39-5fc3-bde5-7d8f3399237d', NULL, NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'b2c1dab3-6fef-5c82-a580-96ee210dc75c');
-UPDATE categories SET name = 'Appareils de beauté', size_group_id = NULL WHERE id = 'b2c1dab3-6fef-5c82-a580-96ee210dc75c';
-INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'd9ed9633-ffa8-5e1d-99b8-8c6a20b92ef3', 'Accessoires de beauté', NULL, '007f84bb-af39-5fc3-bde5-7d8f3399237d', NULL, NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'd9ed9633-ffa8-5e1d-99b8-8c6a20b92ef3');
-UPDATE categories SET name = 'Accessoires de beauté', size_group_id = NULL WHERE id = 'd9ed9633-ffa8-5e1d-99b8-8c6a20b92ef3';
 INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'a55fb5d3-11f5-5f66-a2c5-fc61a467656b', 'Vêtements traditionnels', NULL, '65aeaf07-a302-5175-be2d-950d4b5142b3', '439daea4-0ef8-5395-bf7a-8f9941c816b3', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'a55fb5d3-11f5-5f66-a2c5-fc61a467656b');
 UPDATE categories SET name = 'Vêtements traditionnels', size_group_id = '439daea4-0ef8-5395-bf7a-8f9941c816b3' WHERE id = 'a55fb5d3-11f5-5f66-a2c5-fc61a467656b';
 INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'f1dac599-2e1d-55d8-9cde-a04d02a5d8d5', 'Vêtements traditionnels', NULL, 'e3b8db94-6af2-5246-96be-56d25820dd1c', '439daea4-0ef8-5395-bf7a-8f9941c816b3', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'f1dac599-2e1d-55d8-9cde-a04d02a5d8d5');
 UPDATE categories SET name = 'Vêtements traditionnels', size_group_id = '439daea4-0ef8-5395-bf7a-8f9941c816b3' WHERE id = 'f1dac599-2e1d-55d8-9cde-a04d02a5d8d5';
+
+-- Standalone accessories category for all shoppers.
+INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '1b49aae4-1f31-4b14-a99a-0a8993480c1f', 'Accessoires', NULL, NULL, NULL, NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '1b49aae4-1f31-4b14-a99a-0a8993480c1f');
+UPDATE categories SET name = 'Accessoires', size_group_id = NULL WHERE id = '1b49aae4-1f31-4b14-a99a-0a8993480c1f';
+INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7', 'Sacs', NULL, '1b49aae4-1f31-4b14-a99a-0a8993480c1f', 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7');
+UPDATE categories SET name = 'Sacs', size_group_id = 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622' WHERE id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7';
+INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '33713b47-24cc-48bd-87a0-bc6bf9026428', 'Montres et bijoux', NULL, '1b49aae4-1f31-4b14-a99a-0a8993480c1f', 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '33713b47-24cc-48bd-87a0-bc6bf9026428');
+UPDATE categories SET name = 'Montres et bijoux', size_group_id = 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622' WHERE id = '33713b47-24cc-48bd-87a0-bc6bf9026428';
+INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'd857a2d6-aad8-4368-8088-407e27a1c7c5', 'Ceintures', NULL, '1b49aae4-1f31-4b14-a99a-0a8993480c1f', '7ef9eff5-d1f7-59b0-a0cf-8467aefcf250', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'd857a2d6-aad8-4368-8088-407e27a1c7c5');
+UPDATE categories SET name = 'Ceintures', size_group_id = '7ef9eff5-d1f7-59b0-a0cf-8467aefcf250' WHERE id = 'd857a2d6-aad8-4368-8088-407e27a1c7c5';
+INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT 'eaee4196-c9af-4dc6-98a2-f68044f5b089', 'Chapeaux, casquettes et bonnets', NULL, '1b49aae4-1f31-4b14-a99a-0a8993480c1f', '705c5a80-1e19-5487-8eac-19459949de00', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 'eaee4196-c9af-4dc6-98a2-f68044f5b089');
+UPDATE categories SET name = 'Chapeaux, casquettes et bonnets', size_group_id = '705c5a80-1e19-5487-8eac-19459949de00' WHERE id = 'eaee4196-c9af-4dc6-98a2-f68044f5b089';
+INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '278c10d3-30d3-4593-ae35-cc6040fffda6', 'Écharpes et foulards', NULL, '1b49aae4-1f31-4b14-a99a-0a8993480c1f', 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '278c10d3-30d3-4593-ae35-cc6040fffda6');
+UPDATE categories SET name = 'Écharpes et foulards', size_group_id = 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622' WHERE id = '278c10d3-30d3-4593-ae35-cc6040fffda6';
+INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '893f9bf9-d9b7-462d-a1d9-e5846d9d37fd', 'Lunettes de soleil', NULL, '1b49aae4-1f31-4b14-a99a-0a8993480c1f', 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '893f9bf9-d9b7-462d-a1d9-e5846d9d37fd');
+UPDATE categories SET name = 'Lunettes de soleil', size_group_id = 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622' WHERE id = '893f9bf9-d9b7-462d-a1d9-e5846d9d37fd';
+INSERT INTO categories (id, name, image, parent_id, size_group_id, description) SELECT '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a', 'Autres', NULL, '1b49aae4-1f31-4b14-a99a-0a8993480c1f', 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622', NULL WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a');
+UPDATE categories SET name = 'Autres', size_group_id = 'a35a3d80-8714-54ce-b5d2-fe4d5afe2622' WHERE id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a';
 
 -- Merge previously offered detailed item types into their broader category.
 -- Move listings and deduplicate preferences before removing each obsolete category.
@@ -586,11 +532,11 @@ DELETE FROM user_preferences WHERE category_id = 'fb3d163d-5140-53fc-90a6-9b73f7
 UPDATE user_preferences SET category_id = '77bc4938-c572-56f8-9797-ec9bb3240b80' WHERE category_id = 'fb3d163d-5140-53fc-90a6-9b73f763542b';
 UPDATE categories SET parent_id = '77bc4938-c572-56f8-9797-ec9bb3240b80' WHERE parent_id = 'fb3d163d-5140-53fc-90a6-9b73f763542b';
 DELETE FROM categories WHERE id = 'fb3d163d-5140-53fc-90a6-9b73f763542b';
--- 'Maillots de bain' -> 'Maillots de bain'
-UPDATE listings SET category_id = 'ffe035e1-949c-5fc7-939c-77226ba931ed' WHERE category_id = '9e5161ab-b7e2-55d4-a5c3-0aa683aa7fd8';
-DELETE FROM user_preferences WHERE category_id = '9e5161ab-b7e2-55d4-a5c3-0aa683aa7fd8' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'ffe035e1-949c-5fc7-939c-77226ba931ed');
-UPDATE user_preferences SET category_id = 'ffe035e1-949c-5fc7-939c-77226ba931ed' WHERE category_id = '9e5161ab-b7e2-55d4-a5c3-0aa683aa7fd8';
-UPDATE categories SET parent_id = 'ffe035e1-949c-5fc7-939c-77226ba931ed' WHERE parent_id = '9e5161ab-b7e2-55d4-a5c3-0aa683aa7fd8';
+-- 'Maillots de bain' -> 'Femme'
+UPDATE listings SET category_id = '65aeaf07-a302-5175-be2d-950d4b5142b3' WHERE category_id = '9e5161ab-b7e2-55d4-a5c3-0aa683aa7fd8';
+DELETE FROM user_preferences WHERE category_id = '9e5161ab-b7e2-55d4-a5c3-0aa683aa7fd8' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '65aeaf07-a302-5175-be2d-950d4b5142b3');
+UPDATE user_preferences SET category_id = '65aeaf07-a302-5175-be2d-950d4b5142b3' WHERE category_id = '9e5161ab-b7e2-55d4-a5c3-0aa683aa7fd8';
+UPDATE categories SET parent_id = '65aeaf07-a302-5175-be2d-950d4b5142b3' WHERE parent_id = '9e5161ab-b7e2-55d4-a5c3-0aa683aa7fd8';
 DELETE FROM categories WHERE id = '9e5161ab-b7e2-55d4-a5c3-0aa683aa7fd8';
 -- 'Baskets' -> 'Chaussures'
 UPDATE listings SET category_id = 'deeef5b3-1228-51a7-85e5-0f6cc5406354' WHERE category_id = '465a4d96-949a-5ce0-bce9-e8c7d934e40a';
@@ -617,28 +563,28 @@ UPDATE user_preferences SET category_id = 'deeef5b3-1228-51a7-85e5-0f6cc5406354'
 UPDATE categories SET parent_id = 'deeef5b3-1228-51a7-85e5-0f6cc5406354' WHERE parent_id = '9a02b896-3fd7-5856-8750-ae2f6dc70819';
 DELETE FROM categories WHERE id = '9a02b896-3fd7-5856-8750-ae2f6dc70819';
 -- 'Sacs à dos' -> 'Sacs'
-UPDATE listings SET category_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1' WHERE category_id = 'a67742d1-f86a-5966-8c4a-6839bd83b002';
-DELETE FROM user_preferences WHERE category_id = 'a67742d1-f86a-5966-8c4a-6839bd83b002' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1');
-UPDATE user_preferences SET category_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1' WHERE category_id = 'a67742d1-f86a-5966-8c4a-6839bd83b002';
-UPDATE categories SET parent_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1' WHERE parent_id = 'a67742d1-f86a-5966-8c4a-6839bd83b002';
+UPDATE listings SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = 'a67742d1-f86a-5966-8c4a-6839bd83b002';
+DELETE FROM user_preferences WHERE category_id = 'a67742d1-f86a-5966-8c4a-6839bd83b002' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7');
+UPDATE user_preferences SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = 'a67742d1-f86a-5966-8c4a-6839bd83b002';
+UPDATE categories SET parent_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE parent_id = 'a67742d1-f86a-5966-8c4a-6839bd83b002';
 DELETE FROM categories WHERE id = 'a67742d1-f86a-5966-8c4a-6839bd83b002';
 -- 'Bijoux' -> 'Montres et bijoux'
-UPDATE listings SET category_id = 'd564afe6-338a-5fcb-acdb-5786b3db0648' WHERE category_id = '6fa12698-b3ba-50e3-9f3e-0ff34c1dcb08';
-DELETE FROM user_preferences WHERE category_id = '6fa12698-b3ba-50e3-9f3e-0ff34c1dcb08' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'd564afe6-338a-5fcb-acdb-5786b3db0648');
-UPDATE user_preferences SET category_id = 'd564afe6-338a-5fcb-acdb-5786b3db0648' WHERE category_id = '6fa12698-b3ba-50e3-9f3e-0ff34c1dcb08';
-UPDATE categories SET parent_id = 'd564afe6-338a-5fcb-acdb-5786b3db0648' WHERE parent_id = '6fa12698-b3ba-50e3-9f3e-0ff34c1dcb08';
+UPDATE listings SET category_id = '33713b47-24cc-48bd-87a0-bc6bf9026428' WHERE category_id = '6fa12698-b3ba-50e3-9f3e-0ff34c1dcb08';
+DELETE FROM user_preferences WHERE category_id = '6fa12698-b3ba-50e3-9f3e-0ff34c1dcb08' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '33713b47-24cc-48bd-87a0-bc6bf9026428');
+UPDATE user_preferences SET category_id = '33713b47-24cc-48bd-87a0-bc6bf9026428' WHERE category_id = '6fa12698-b3ba-50e3-9f3e-0ff34c1dcb08';
+UPDATE categories SET parent_id = '33713b47-24cc-48bd-87a0-bc6bf9026428' WHERE parent_id = '6fa12698-b3ba-50e3-9f3e-0ff34c1dcb08';
 DELETE FROM categories WHERE id = '6fa12698-b3ba-50e3-9f3e-0ff34c1dcb08';
--- 'Lunettes de soleil' -> 'Accessoires'
-UPDATE listings SET category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE category_id = '5b43f390-a6a7-59d7-bf67-9f77ddd1f90a';
-DELETE FROM user_preferences WHERE category_id = '5b43f390-a6a7-59d7-bf67-9f77ddd1f90a' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37');
-UPDATE user_preferences SET category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE category_id = '5b43f390-a6a7-59d7-bf67-9f77ddd1f90a';
-UPDATE categories SET parent_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE parent_id = '5b43f390-a6a7-59d7-bf67-9f77ddd1f90a';
+-- 'Lunettes de soleil' -> 'Lunettes de soleil'
+UPDATE listings SET category_id = '893f9bf9-d9b7-462d-a1d9-e5846d9d37fd' WHERE category_id = '5b43f390-a6a7-59d7-bf67-9f77ddd1f90a';
+DELETE FROM user_preferences WHERE category_id = '5b43f390-a6a7-59d7-bf67-9f77ddd1f90a' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '893f9bf9-d9b7-462d-a1d9-e5846d9d37fd');
+UPDATE user_preferences SET category_id = '893f9bf9-d9b7-462d-a1d9-e5846d9d37fd' WHERE category_id = '5b43f390-a6a7-59d7-bf67-9f77ddd1f90a';
+UPDATE categories SET parent_id = '893f9bf9-d9b7-462d-a1d9-e5846d9d37fd' WHERE parent_id = '5b43f390-a6a7-59d7-bf67-9f77ddd1f90a';
 DELETE FROM categories WHERE id = '5b43f390-a6a7-59d7-bf67-9f77ddd1f90a';
--- 'Écharpes et foulards' -> 'Accessoires'
-UPDATE listings SET category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE category_id = '807c5760-b458-5979-9cda-a80c085dfc98';
-DELETE FROM user_preferences WHERE category_id = '807c5760-b458-5979-9cda-a80c085dfc98' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37');
-UPDATE user_preferences SET category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE category_id = '807c5760-b458-5979-9cda-a80c085dfc98';
-UPDATE categories SET parent_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE parent_id = '807c5760-b458-5979-9cda-a80c085dfc98';
+-- 'Écharpes et foulards' -> 'Écharpes et foulards'
+UPDATE listings SET category_id = '278c10d3-30d3-4593-ae35-cc6040fffda6' WHERE category_id = '807c5760-b458-5979-9cda-a80c085dfc98';
+DELETE FROM user_preferences WHERE category_id = '807c5760-b458-5979-9cda-a80c085dfc98' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '278c10d3-30d3-4593-ae35-cc6040fffda6');
+UPDATE user_preferences SET category_id = '278c10d3-30d3-4593-ae35-cc6040fffda6' WHERE category_id = '807c5760-b458-5979-9cda-a80c085dfc98';
+UPDATE categories SET parent_id = '278c10d3-30d3-4593-ae35-cc6040fffda6' WHERE parent_id = '807c5760-b458-5979-9cda-a80c085dfc98';
 DELETE FROM categories WHERE id = '807c5760-b458-5979-9cda-a80c085dfc98';
 -- 'Pulls et gilets' -> 'Pulls, sweats et gilets'
 UPDATE listings SET category_id = '280b284f-d0b7-54bd-be5c-25bbe8771265' WHERE category_id = '0846655b-92f6-518e-8a29-4a2c9cb660c4';
@@ -658,17 +604,17 @@ DELETE FROM user_preferences WHERE category_id = 'a08cb4cb-f8f6-5fb8-96e7-084fe7
 UPDATE user_preferences SET category_id = '785d358e-f083-51a2-8957-a5e8c84bc933' WHERE category_id = 'a08cb4cb-f8f6-5fb8-96e7-084fe77cbbd8';
 UPDATE categories SET parent_id = '785d358e-f083-51a2-8957-a5e8c84bc933' WHERE parent_id = 'a08cb4cb-f8f6-5fb8-96e7-084fe77cbbd8';
 DELETE FROM categories WHERE id = 'a08cb4cb-f8f6-5fb8-96e7-084fe77cbbd8';
--- 'Ensembles' -> 'Costumes et ensembles'
-UPDATE listings SET category_id = 'c3765cfa-7d9c-5f34-af3d-6512d9f740f7' WHERE category_id = 'e46d22f3-1ee0-5209-8d03-10a26826a327';
-DELETE FROM user_preferences WHERE category_id = 'e46d22f3-1ee0-5209-8d03-10a26826a327' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'c3765cfa-7d9c-5f34-af3d-6512d9f740f7');
-UPDATE user_preferences SET category_id = 'c3765cfa-7d9c-5f34-af3d-6512d9f740f7' WHERE category_id = 'e46d22f3-1ee0-5209-8d03-10a26826a327';
-UPDATE categories SET parent_id = 'c3765cfa-7d9c-5f34-af3d-6512d9f740f7' WHERE parent_id = 'e46d22f3-1ee0-5209-8d03-10a26826a327';
+-- 'Ensembles' -> 'Autres'
+UPDATE listings SET category_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE category_id = 'e46d22f3-1ee0-5209-8d03-10a26826a327';
+DELETE FROM user_preferences WHERE category_id = 'e46d22f3-1ee0-5209-8d03-10a26826a327' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '83c74245-a574-4901-bf3e-6b431b4f339e');
+UPDATE user_preferences SET category_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE category_id = 'e46d22f3-1ee0-5209-8d03-10a26826a327';
+UPDATE categories SET parent_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE parent_id = 'e46d22f3-1ee0-5209-8d03-10a26826a327';
 DELETE FROM categories WHERE id = 'e46d22f3-1ee0-5209-8d03-10a26826a327';
--- 'Maillots de bain' -> 'Maillots de bain'
-UPDATE listings SET category_id = '3e478d74-a08e-5731-9707-42867984af83' WHERE category_id = '97671f5c-64ea-599a-9e6f-a0697609a012';
-DELETE FROM user_preferences WHERE category_id = '97671f5c-64ea-599a-9e6f-a0697609a012' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '3e478d74-a08e-5731-9707-42867984af83');
-UPDATE user_preferences SET category_id = '3e478d74-a08e-5731-9707-42867984af83' WHERE category_id = '97671f5c-64ea-599a-9e6f-a0697609a012';
-UPDATE categories SET parent_id = '3e478d74-a08e-5731-9707-42867984af83' WHERE parent_id = '97671f5c-64ea-599a-9e6f-a0697609a012';
+-- 'Maillots de bain' -> 'Autres'
+UPDATE listings SET category_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE category_id = '97671f5c-64ea-599a-9e6f-a0697609a012';
+DELETE FROM user_preferences WHERE category_id = '97671f5c-64ea-599a-9e6f-a0697609a012' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '83c74245-a574-4901-bf3e-6b431b4f339e');
+UPDATE user_preferences SET category_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE category_id = '97671f5c-64ea-599a-9e6f-a0697609a012';
+UPDATE categories SET parent_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE parent_id = '97671f5c-64ea-599a-9e6f-a0697609a012';
 DELETE FROM categories WHERE id = '97671f5c-64ea-599a-9e6f-a0697609a012';
 -- 'Baskets' -> 'Chaussures'
 UPDATE listings SET category_id = '643090d8-7434-5c37-92a8-29372ae7340a' WHERE category_id = '65dbdf01-4cf4-5b3c-82a1-b49658730cc0';
@@ -695,34 +641,34 @@ UPDATE user_preferences SET category_id = '643090d8-7434-5c37-92a8-29372ae7340a'
 UPDATE categories SET parent_id = '643090d8-7434-5c37-92a8-29372ae7340a' WHERE parent_id = '75944ea0-cf72-5d30-98f0-3f3107233638';
 DELETE FROM categories WHERE id = '75944ea0-cf72-5d30-98f0-3f3107233638';
 -- 'Sacs à dos' -> 'Sacs'
-UPDATE listings SET category_id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b' WHERE category_id = '2a304ab7-0378-5122-9654-b1c6589b1076';
-DELETE FROM user_preferences WHERE category_id = '2a304ab7-0378-5122-9654-b1c6589b1076' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b');
-UPDATE user_preferences SET category_id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b' WHERE category_id = '2a304ab7-0378-5122-9654-b1c6589b1076';
-UPDATE categories SET parent_id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b' WHERE parent_id = '2a304ab7-0378-5122-9654-b1c6589b1076';
+UPDATE listings SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = '2a304ab7-0378-5122-9654-b1c6589b1076';
+DELETE FROM user_preferences WHERE category_id = '2a304ab7-0378-5122-9654-b1c6589b1076' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7');
+UPDATE user_preferences SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = '2a304ab7-0378-5122-9654-b1c6589b1076';
+UPDATE categories SET parent_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE parent_id = '2a304ab7-0378-5122-9654-b1c6589b1076';
 DELETE FROM categories WHERE id = '2a304ab7-0378-5122-9654-b1c6589b1076';
 -- 'Bijoux' -> 'Montres et bijoux'
-UPDATE listings SET category_id = '09605735-0280-5add-bd7f-d49ad83746ce' WHERE category_id = 'b8b852b5-d53a-5221-b154-9f46b9caf1f9';
-DELETE FROM user_preferences WHERE category_id = 'b8b852b5-d53a-5221-b154-9f46b9caf1f9' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '09605735-0280-5add-bd7f-d49ad83746ce');
-UPDATE user_preferences SET category_id = '09605735-0280-5add-bd7f-d49ad83746ce' WHERE category_id = 'b8b852b5-d53a-5221-b154-9f46b9caf1f9';
-UPDATE categories SET parent_id = '09605735-0280-5add-bd7f-d49ad83746ce' WHERE parent_id = 'b8b852b5-d53a-5221-b154-9f46b9caf1f9';
+UPDATE listings SET category_id = '33713b47-24cc-48bd-87a0-bc6bf9026428' WHERE category_id = 'b8b852b5-d53a-5221-b154-9f46b9caf1f9';
+DELETE FROM user_preferences WHERE category_id = 'b8b852b5-d53a-5221-b154-9f46b9caf1f9' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '33713b47-24cc-48bd-87a0-bc6bf9026428');
+UPDATE user_preferences SET category_id = '33713b47-24cc-48bd-87a0-bc6bf9026428' WHERE category_id = 'b8b852b5-d53a-5221-b154-9f46b9caf1f9';
+UPDATE categories SET parent_id = '33713b47-24cc-48bd-87a0-bc6bf9026428' WHERE parent_id = 'b8b852b5-d53a-5221-b154-9f46b9caf1f9';
 DELETE FROM categories WHERE id = 'b8b852b5-d53a-5221-b154-9f46b9caf1f9';
--- 'Lunettes de soleil' -> 'Accessoires'
-UPDATE listings SET category_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36' WHERE category_id = '364a78ce-aa69-54af-aec6-791625e70c7c';
-DELETE FROM user_preferences WHERE category_id = '364a78ce-aa69-54af-aec6-791625e70c7c' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36');
-UPDATE user_preferences SET category_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36' WHERE category_id = '364a78ce-aa69-54af-aec6-791625e70c7c';
-UPDATE categories SET parent_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36' WHERE parent_id = '364a78ce-aa69-54af-aec6-791625e70c7c';
+-- 'Lunettes de soleil' -> 'Lunettes de soleil'
+UPDATE listings SET category_id = '893f9bf9-d9b7-462d-a1d9-e5846d9d37fd' WHERE category_id = '364a78ce-aa69-54af-aec6-791625e70c7c';
+DELETE FROM user_preferences WHERE category_id = '364a78ce-aa69-54af-aec6-791625e70c7c' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '893f9bf9-d9b7-462d-a1d9-e5846d9d37fd');
+UPDATE user_preferences SET category_id = '893f9bf9-d9b7-462d-a1d9-e5846d9d37fd' WHERE category_id = '364a78ce-aa69-54af-aec6-791625e70c7c';
+UPDATE categories SET parent_id = '893f9bf9-d9b7-462d-a1d9-e5846d9d37fd' WHERE parent_id = '364a78ce-aa69-54af-aec6-791625e70c7c';
 DELETE FROM categories WHERE id = '364a78ce-aa69-54af-aec6-791625e70c7c';
--- 'Écharpes et foulards' -> 'Accessoires'
-UPDATE listings SET category_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36' WHERE category_id = '8f4aaf02-8f39-5852-aa02-a1470e00c670';
-DELETE FROM user_preferences WHERE category_id = '8f4aaf02-8f39-5852-aa02-a1470e00c670' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36');
-UPDATE user_preferences SET category_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36' WHERE category_id = '8f4aaf02-8f39-5852-aa02-a1470e00c670';
-UPDATE categories SET parent_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36' WHERE parent_id = '8f4aaf02-8f39-5852-aa02-a1470e00c670';
+-- 'Écharpes et foulards' -> 'Écharpes et foulards'
+UPDATE listings SET category_id = '278c10d3-30d3-4593-ae35-cc6040fffda6' WHERE category_id = '8f4aaf02-8f39-5852-aa02-a1470e00c670';
+DELETE FROM user_preferences WHERE category_id = '8f4aaf02-8f39-5852-aa02-a1470e00c670' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '278c10d3-30d3-4593-ae35-cc6040fffda6');
+UPDATE user_preferences SET category_id = '278c10d3-30d3-4593-ae35-cc6040fffda6' WHERE category_id = '8f4aaf02-8f39-5852-aa02-a1470e00c670';
+UPDATE categories SET parent_id = '278c10d3-30d3-4593-ae35-cc6040fffda6' WHERE parent_id = '8f4aaf02-8f39-5852-aa02-a1470e00c670';
 DELETE FROM categories WHERE id = '8f4aaf02-8f39-5852-aa02-a1470e00c670';
--- 'Combinaisons' -> 'Combinaisons'
-UPDATE listings SET category_id = 'f6e07a74-2150-53bd-bd27-f7a12eff8b4a' WHERE category_id = '4ac6a0ea-93e2-5fbe-9bba-1d48522fb9b5';
-DELETE FROM user_preferences WHERE category_id = '4ac6a0ea-93e2-5fbe-9bba-1d48522fb9b5' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'f6e07a74-2150-53bd-bd27-f7a12eff8b4a');
-UPDATE user_preferences SET category_id = 'f6e07a74-2150-53bd-bd27-f7a12eff8b4a' WHERE category_id = '4ac6a0ea-93e2-5fbe-9bba-1d48522fb9b5';
-UPDATE categories SET parent_id = 'f6e07a74-2150-53bd-bd27-f7a12eff8b4a' WHERE parent_id = '4ac6a0ea-93e2-5fbe-9bba-1d48522fb9b5';
+-- 'Combinaisons' -> 'Autres'
+UPDATE listings SET category_id = 'bd44b1c2-d7ba-441c-a324-a21b7676835a' WHERE category_id = '4ac6a0ea-93e2-5fbe-9bba-1d48522fb9b5';
+DELETE FROM user_preferences WHERE category_id = '4ac6a0ea-93e2-5fbe-9bba-1d48522fb9b5' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'bd44b1c2-d7ba-441c-a324-a21b7676835a');
+UPDATE user_preferences SET category_id = 'bd44b1c2-d7ba-441c-a324-a21b7676835a' WHERE category_id = '4ac6a0ea-93e2-5fbe-9bba-1d48522fb9b5';
+UPDATE categories SET parent_id = 'bd44b1c2-d7ba-441c-a324-a21b7676835a' WHERE parent_id = '4ac6a0ea-93e2-5fbe-9bba-1d48522fb9b5';
 DELETE FROM categories WHERE id = '4ac6a0ea-93e2-5fbe-9bba-1d48522fb9b5';
 -- 'Chemises et blouses' -> 'Tops'
 UPDATE listings SET category_id = 'd60d476e-acde-5af8-87d3-2c6d48eb4996' WHERE category_id = '9bc16de6-9da1-5143-b1eb-8ecee40cfd8e';
@@ -749,10 +695,10 @@ UPDATE user_preferences SET category_id = 'deeef5b3-1228-51a7-85e5-0f6cc5406354'
 UPDATE categories SET parent_id = 'deeef5b3-1228-51a7-85e5-0f6cc5406354' WHERE parent_id = 'd34694f5-e7da-5f2b-8dbd-51fd149d2794';
 DELETE FROM categories WHERE id = 'd34694f5-e7da-5f2b-8dbd-51fd149d2794';
 -- 'Montres' -> 'Montres et bijoux'
-UPDATE listings SET category_id = 'd564afe6-338a-5fcb-acdb-5786b3db0648' WHERE category_id = '32704fcd-07f8-5547-820f-5fa0c980caa1';
-DELETE FROM user_preferences WHERE category_id = '32704fcd-07f8-5547-820f-5fa0c980caa1' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'd564afe6-338a-5fcb-acdb-5786b3db0648');
-UPDATE user_preferences SET category_id = 'd564afe6-338a-5fcb-acdb-5786b3db0648' WHERE category_id = '32704fcd-07f8-5547-820f-5fa0c980caa1';
-UPDATE categories SET parent_id = 'd564afe6-338a-5fcb-acdb-5786b3db0648' WHERE parent_id = '32704fcd-07f8-5547-820f-5fa0c980caa1';
+UPDATE listings SET category_id = '33713b47-24cc-48bd-87a0-bc6bf9026428' WHERE category_id = '32704fcd-07f8-5547-820f-5fa0c980caa1';
+DELETE FROM user_preferences WHERE category_id = '32704fcd-07f8-5547-820f-5fa0c980caa1' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '33713b47-24cc-48bd-87a0-bc6bf9026428');
+UPDATE user_preferences SET category_id = '33713b47-24cc-48bd-87a0-bc6bf9026428' WHERE category_id = '32704fcd-07f8-5547-820f-5fa0c980caa1';
+UPDATE categories SET parent_id = '33713b47-24cc-48bd-87a0-bc6bf9026428' WHERE parent_id = '32704fcd-07f8-5547-820f-5fa0c980caa1';
 DELETE FROM categories WHERE id = '32704fcd-07f8-5547-820f-5fa0c980caa1';
 -- 'Ensembles traditionnels' -> 'Autres vêtements traditionnels'
 UPDATE listings SET category_id = 'a55fb5d3-11f5-5f66-a2c5-fc61a467656b' WHERE category_id = 'd1515d79-225a-526a-bf3a-63054e7e2dec';
@@ -856,29 +802,29 @@ DELETE FROM user_preferences WHERE category_id = 'cab5423c-7516-5769-95ab-773d05
 UPDATE user_preferences SET category_id = 'd60d476e-acde-5af8-87d3-2c6d48eb4996' WHERE category_id = 'cab5423c-7516-5769-95ab-773d055bd4b5';
 UPDATE categories SET parent_id = 'd60d476e-acde-5af8-87d3-2c6d48eb4996' WHERE parent_id = 'cab5423c-7516-5769-95ab-773d055bd4b5';
 DELETE FROM categories WHERE id = 'cab5423c-7516-5769-95ab-773d055bd4b5';
--- 'Survêtements' -> 'Sport et maillots de bain'
-UPDATE listings SET category_id = '5af2861a-6177-553b-9c30-299e856bd81b' WHERE category_id = '9991471c-0b8b-5c27-b36b-f631dc0f2c17';
-DELETE FROM user_preferences WHERE category_id = '9991471c-0b8b-5c27-b36b-f631dc0f2c17' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '5af2861a-6177-553b-9c30-299e856bd81b');
-UPDATE user_preferences SET category_id = '5af2861a-6177-553b-9c30-299e856bd81b' WHERE category_id = '9991471c-0b8b-5c27-b36b-f631dc0f2c17';
-UPDATE categories SET parent_id = '5af2861a-6177-553b-9c30-299e856bd81b' WHERE parent_id = '9991471c-0b8b-5c27-b36b-f631dc0f2c17';
+-- 'Survêtements' -> 'Femme'
+UPDATE listings SET category_id = '65aeaf07-a302-5175-be2d-950d4b5142b3' WHERE category_id = '9991471c-0b8b-5c27-b36b-f631dc0f2c17';
+DELETE FROM user_preferences WHERE category_id = '9991471c-0b8b-5c27-b36b-f631dc0f2c17' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '65aeaf07-a302-5175-be2d-950d4b5142b3');
+UPDATE user_preferences SET category_id = '65aeaf07-a302-5175-be2d-950d4b5142b3' WHERE category_id = '9991471c-0b8b-5c27-b36b-f631dc0f2c17';
+UPDATE categories SET parent_id = '65aeaf07-a302-5175-be2d-950d4b5142b3' WHERE parent_id = '9991471c-0b8b-5c27-b36b-f631dc0f2c17';
 DELETE FROM categories WHERE id = '9991471c-0b8b-5c27-b36b-f631dc0f2c17';
--- 'Peignoirs' -> 'Pyjamas et sous-vêtements'
-UPDATE listings SET category_id = '50bb5384-fa8b-5b56-9345-c610decdfeeb' WHERE category_id = '8906e9e6-33c5-58b5-a0d9-dc10694fda6b';
-DELETE FROM user_preferences WHERE category_id = '8906e9e6-33c5-58b5-a0d9-dc10694fda6b' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '50bb5384-fa8b-5b56-9345-c610decdfeeb');
-UPDATE user_preferences SET category_id = '50bb5384-fa8b-5b56-9345-c610decdfeeb' WHERE category_id = '8906e9e6-33c5-58b5-a0d9-dc10694fda6b';
-UPDATE categories SET parent_id = '50bb5384-fa8b-5b56-9345-c610decdfeeb' WHERE parent_id = '8906e9e6-33c5-58b5-a0d9-dc10694fda6b';
+-- 'Peignoirs' -> 'Femme'
+UPDATE listings SET category_id = '65aeaf07-a302-5175-be2d-950d4b5142b3' WHERE category_id = '8906e9e6-33c5-58b5-a0d9-dc10694fda6b';
+DELETE FROM user_preferences WHERE category_id = '8906e9e6-33c5-58b5-a0d9-dc10694fda6b' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '65aeaf07-a302-5175-be2d-950d4b5142b3');
+UPDATE user_preferences SET category_id = '65aeaf07-a302-5175-be2d-950d4b5142b3' WHERE category_id = '8906e9e6-33c5-58b5-a0d9-dc10694fda6b';
+UPDATE categories SET parent_id = '65aeaf07-a302-5175-be2d-950d4b5142b3' WHERE parent_id = '8906e9e6-33c5-58b5-a0d9-dc10694fda6b';
 DELETE FROM categories WHERE id = '8906e9e6-33c5-58b5-a0d9-dc10694fda6b';
--- 'Chaussettes' -> 'Pyjamas et sous-vêtements'
-UPDATE listings SET category_id = '50bb5384-fa8b-5b56-9345-c610decdfeeb' WHERE category_id = 'ae411ebf-f0f2-5f44-bdcf-f5c46a9fce49';
-DELETE FROM user_preferences WHERE category_id = 'ae411ebf-f0f2-5f44-bdcf-f5c46a9fce49' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '50bb5384-fa8b-5b56-9345-c610decdfeeb');
-UPDATE user_preferences SET category_id = '50bb5384-fa8b-5b56-9345-c610decdfeeb' WHERE category_id = 'ae411ebf-f0f2-5f44-bdcf-f5c46a9fce49';
-UPDATE categories SET parent_id = '50bb5384-fa8b-5b56-9345-c610decdfeeb' WHERE parent_id = 'ae411ebf-f0f2-5f44-bdcf-f5c46a9fce49';
+-- 'Chaussettes' -> 'Femme'
+UPDATE listings SET category_id = '65aeaf07-a302-5175-be2d-950d4b5142b3' WHERE category_id = 'ae411ebf-f0f2-5f44-bdcf-f5c46a9fce49';
+DELETE FROM user_preferences WHERE category_id = 'ae411ebf-f0f2-5f44-bdcf-f5c46a9fce49' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '65aeaf07-a302-5175-be2d-950d4b5142b3');
+UPDATE user_preferences SET category_id = '65aeaf07-a302-5175-be2d-950d4b5142b3' WHERE category_id = 'ae411ebf-f0f2-5f44-bdcf-f5c46a9fce49';
+UPDATE categories SET parent_id = '65aeaf07-a302-5175-be2d-950d4b5142b3' WHERE parent_id = 'ae411ebf-f0f2-5f44-bdcf-f5c46a9fce49';
 DELETE FROM categories WHERE id = 'ae411ebf-f0f2-5f44-bdcf-f5c46a9fce49';
--- 'Sous-vêtements' -> 'Pyjamas et sous-vêtements'
-UPDATE listings SET category_id = '50bb5384-fa8b-5b56-9345-c610decdfeeb' WHERE category_id = 'c6bd8006-4c3c-52d1-9d67-951a4c5ade1a';
-DELETE FROM user_preferences WHERE category_id = 'c6bd8006-4c3c-52d1-9d67-951a4c5ade1a' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '50bb5384-fa8b-5b56-9345-c610decdfeeb');
-UPDATE user_preferences SET category_id = '50bb5384-fa8b-5b56-9345-c610decdfeeb' WHERE category_id = 'c6bd8006-4c3c-52d1-9d67-951a4c5ade1a';
-UPDATE categories SET parent_id = '50bb5384-fa8b-5b56-9345-c610decdfeeb' WHERE parent_id = 'c6bd8006-4c3c-52d1-9d67-951a4c5ade1a';
+-- 'Sous-vêtements' -> 'Femme'
+UPDATE listings SET category_id = '65aeaf07-a302-5175-be2d-950d4b5142b3' WHERE category_id = 'c6bd8006-4c3c-52d1-9d67-951a4c5ade1a';
+DELETE FROM user_preferences WHERE category_id = 'c6bd8006-4c3c-52d1-9d67-951a4c5ade1a' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '65aeaf07-a302-5175-be2d-950d4b5142b3');
+UPDATE user_preferences SET category_id = '65aeaf07-a302-5175-be2d-950d4b5142b3' WHERE category_id = 'c6bd8006-4c3c-52d1-9d67-951a4c5ade1a';
+UPDATE categories SET parent_id = '65aeaf07-a302-5175-be2d-950d4b5142b3' WHERE parent_id = 'c6bd8006-4c3c-52d1-9d67-951a4c5ade1a';
 DELETE FROM categories WHERE id = 'c6bd8006-4c3c-52d1-9d67-951a4c5ade1a';
 -- 'Autres vêtements' -> 'Tops'
 UPDATE listings SET category_id = 'd60d476e-acde-5af8-87d3-2c6d48eb4996' WHERE category_id = '3ece4181-faf1-55a0-aede-d809a08ebb75';
@@ -917,58 +863,58 @@ UPDATE user_preferences SET category_id = 'deeef5b3-1228-51a7-85e5-0f6cc5406354'
 UPDATE categories SET parent_id = 'deeef5b3-1228-51a7-85e5-0f6cc5406354' WHERE parent_id = 'f405f822-6c86-5fa6-bfea-0f8b5466866c';
 DELETE FROM categories WHERE id = 'f405f822-6c86-5fa6-bfea-0f8b5466866c';
 -- 'Sacs de voyage' -> 'Sacs'
-UPDATE listings SET category_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1' WHERE category_id = 'd81257c4-d32d-5f1d-8aac-05156fd0e812';
-DELETE FROM user_preferences WHERE category_id = 'd81257c4-d32d-5f1d-8aac-05156fd0e812' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1');
-UPDATE user_preferences SET category_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1' WHERE category_id = 'd81257c4-d32d-5f1d-8aac-05156fd0e812';
-UPDATE categories SET parent_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1' WHERE parent_id = 'd81257c4-d32d-5f1d-8aac-05156fd0e812';
+UPDATE listings SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = 'd81257c4-d32d-5f1d-8aac-05156fd0e812';
+DELETE FROM user_preferences WHERE category_id = 'd81257c4-d32d-5f1d-8aac-05156fd0e812' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7');
+UPDATE user_preferences SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = 'd81257c4-d32d-5f1d-8aac-05156fd0e812';
+UPDATE categories SET parent_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE parent_id = 'd81257c4-d32d-5f1d-8aac-05156fd0e812';
 DELETE FROM categories WHERE id = 'd81257c4-d32d-5f1d-8aac-05156fd0e812';
 -- 'Sacs banane' -> 'Sacs'
-UPDATE listings SET category_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1' WHERE category_id = 'a0674efd-a5cc-5e10-82cf-2784fdbffdc2';
-DELETE FROM user_preferences WHERE category_id = 'a0674efd-a5cc-5e10-82cf-2784fdbffdc2' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1');
-UPDATE user_preferences SET category_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1' WHERE category_id = 'a0674efd-a5cc-5e10-82cf-2784fdbffdc2';
-UPDATE categories SET parent_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1' WHERE parent_id = 'a0674efd-a5cc-5e10-82cf-2784fdbffdc2';
+UPDATE listings SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = 'a0674efd-a5cc-5e10-82cf-2784fdbffdc2';
+DELETE FROM user_preferences WHERE category_id = 'a0674efd-a5cc-5e10-82cf-2784fdbffdc2' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7');
+UPDATE user_preferences SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = 'a0674efd-a5cc-5e10-82cf-2784fdbffdc2';
+UPDATE categories SET parent_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE parent_id = 'a0674efd-a5cc-5e10-82cf-2784fdbffdc2';
 DELETE FROM categories WHERE id = 'a0674efd-a5cc-5e10-82cf-2784fdbffdc2';
 -- 'Portefeuilles et porte-monnaie' -> 'Sacs'
-UPDATE listings SET category_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1' WHERE category_id = '23559eb6-004f-5757-b101-d37286dfff5c';
-DELETE FROM user_preferences WHERE category_id = '23559eb6-004f-5757-b101-d37286dfff5c' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1');
-UPDATE user_preferences SET category_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1' WHERE category_id = '23559eb6-004f-5757-b101-d37286dfff5c';
-UPDATE categories SET parent_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1' WHERE parent_id = '23559eb6-004f-5757-b101-d37286dfff5c';
+UPDATE listings SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = '23559eb6-004f-5757-b101-d37286dfff5c';
+DELETE FROM user_preferences WHERE category_id = '23559eb6-004f-5757-b101-d37286dfff5c' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7');
+UPDATE user_preferences SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = '23559eb6-004f-5757-b101-d37286dfff5c';
+UPDATE categories SET parent_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE parent_id = '23559eb6-004f-5757-b101-d37286dfff5c';
 DELETE FROM categories WHERE id = '23559eb6-004f-5757-b101-d37286dfff5c';
 -- 'Pochettes' -> 'Sacs'
-UPDATE listings SET category_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1' WHERE category_id = 'c0819a6d-0438-5a9b-96ff-d4899cec2ac0';
-DELETE FROM user_preferences WHERE category_id = 'c0819a6d-0438-5a9b-96ff-d4899cec2ac0' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1');
-UPDATE user_preferences SET category_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1' WHERE category_id = 'c0819a6d-0438-5a9b-96ff-d4899cec2ac0';
-UPDATE categories SET parent_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1' WHERE parent_id = 'c0819a6d-0438-5a9b-96ff-d4899cec2ac0';
+UPDATE listings SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = 'c0819a6d-0438-5a9b-96ff-d4899cec2ac0';
+DELETE FROM user_preferences WHERE category_id = 'c0819a6d-0438-5a9b-96ff-d4899cec2ac0' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7');
+UPDATE user_preferences SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = 'c0819a6d-0438-5a9b-96ff-d4899cec2ac0';
+UPDATE categories SET parent_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE parent_id = 'c0819a6d-0438-5a9b-96ff-d4899cec2ac0';
 DELETE FROM categories WHERE id = 'c0819a6d-0438-5a9b-96ff-d4899cec2ac0';
--- 'Cravates et nœuds papillon' -> 'Accessoires'
-UPDATE listings SET category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE category_id = 'ed686897-89c4-5c27-9328-e34d80d0da55';
-DELETE FROM user_preferences WHERE category_id = 'ed686897-89c4-5c27-9328-e34d80d0da55' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37');
-UPDATE user_preferences SET category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE category_id = 'ed686897-89c4-5c27-9328-e34d80d0da55';
-UPDATE categories SET parent_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE parent_id = 'ed686897-89c4-5c27-9328-e34d80d0da55';
+-- 'Cravates et nœuds papillon' -> 'Autres'
+UPDATE listings SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = 'ed686897-89c4-5c27-9328-e34d80d0da55';
+DELETE FROM user_preferences WHERE category_id = 'ed686897-89c4-5c27-9328-e34d80d0da55' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a');
+UPDATE user_preferences SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = 'ed686897-89c4-5c27-9328-e34d80d0da55';
+UPDATE categories SET parent_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE parent_id = 'ed686897-89c4-5c27-9328-e34d80d0da55';
 DELETE FROM categories WHERE id = 'ed686897-89c4-5c27-9328-e34d80d0da55';
--- 'Accessoires pour cheveux' -> 'Accessoires'
-UPDATE listings SET category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE category_id = '313fbb95-3817-5088-a1a7-1b5082a025f0';
-DELETE FROM user_preferences WHERE category_id = '313fbb95-3817-5088-a1a7-1b5082a025f0' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37');
-UPDATE user_preferences SET category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE category_id = '313fbb95-3817-5088-a1a7-1b5082a025f0';
-UPDATE categories SET parent_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE parent_id = '313fbb95-3817-5088-a1a7-1b5082a025f0';
+-- 'Accessoires pour cheveux' -> 'Autres'
+UPDATE listings SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '313fbb95-3817-5088-a1a7-1b5082a025f0';
+DELETE FROM user_preferences WHERE category_id = '313fbb95-3817-5088-a1a7-1b5082a025f0' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a');
+UPDATE user_preferences SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '313fbb95-3817-5088-a1a7-1b5082a025f0';
+UPDATE categories SET parent_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE parent_id = '313fbb95-3817-5088-a1a7-1b5082a025f0';
 DELETE FROM categories WHERE id = '313fbb95-3817-5088-a1a7-1b5082a025f0';
--- 'Porte-clés' -> 'Accessoires'
-UPDATE listings SET category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE category_id = '37a1b50a-9ecf-5b44-84c1-574fb874279e';
-DELETE FROM user_preferences WHERE category_id = '37a1b50a-9ecf-5b44-84c1-574fb874279e' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37');
-UPDATE user_preferences SET category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE category_id = '37a1b50a-9ecf-5b44-84c1-574fb874279e';
-UPDATE categories SET parent_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE parent_id = '37a1b50a-9ecf-5b44-84c1-574fb874279e';
+-- 'Porte-clés' -> 'Autres'
+UPDATE listings SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '37a1b50a-9ecf-5b44-84c1-574fb874279e';
+DELETE FROM user_preferences WHERE category_id = '37a1b50a-9ecf-5b44-84c1-574fb874279e' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a');
+UPDATE user_preferences SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '37a1b50a-9ecf-5b44-84c1-574fb874279e';
+UPDATE categories SET parent_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE parent_id = '37a1b50a-9ecf-5b44-84c1-574fb874279e';
 DELETE FROM categories WHERE id = '37a1b50a-9ecf-5b44-84c1-574fb874279e';
--- 'Autres accessoires' -> 'Accessoires'
-UPDATE listings SET category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE category_id = '40ba81dc-147e-552b-afd8-c6442d820ab4';
-DELETE FROM user_preferences WHERE category_id = '40ba81dc-147e-552b-afd8-c6442d820ab4' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37');
-UPDATE user_preferences SET category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE category_id = '40ba81dc-147e-552b-afd8-c6442d820ab4';
-UPDATE categories SET parent_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE parent_id = '40ba81dc-147e-552b-afd8-c6442d820ab4';
+-- 'Autres accessoires' -> 'Autres'
+UPDATE listings SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '40ba81dc-147e-552b-afd8-c6442d820ab4';
+DELETE FROM user_preferences WHERE category_id = '40ba81dc-147e-552b-afd8-c6442d820ab4' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a');
+UPDATE user_preferences SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '40ba81dc-147e-552b-afd8-c6442d820ab4';
+UPDATE categories SET parent_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE parent_id = '40ba81dc-147e-552b-afd8-c6442d820ab4';
 DELETE FROM categories WHERE id = '40ba81dc-147e-552b-afd8-c6442d820ab4';
--- 'Casquettes' -> 'Chapeaux et bonnets'
-UPDATE listings SET category_id = 'f559655f-55b8-5198-af15-404c7c585c9c' WHERE category_id = 'aad95742-f14a-574a-bc97-a91e223d8ef7';
-DELETE FROM user_preferences WHERE category_id = 'aad95742-f14a-574a-bc97-a91e223d8ef7' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'f559655f-55b8-5198-af15-404c7c585c9c');
-UPDATE user_preferences SET category_id = 'f559655f-55b8-5198-af15-404c7c585c9c' WHERE category_id = 'aad95742-f14a-574a-bc97-a91e223d8ef7';
-UPDATE categories SET parent_id = 'f559655f-55b8-5198-af15-404c7c585c9c' WHERE parent_id = 'aad95742-f14a-574a-bc97-a91e223d8ef7';
+-- 'Casquettes' -> 'Autres'
+UPDATE listings SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = 'aad95742-f14a-574a-bc97-a91e223d8ef7';
+DELETE FROM user_preferences WHERE category_id = 'aad95742-f14a-574a-bc97-a91e223d8ef7' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a');
+UPDATE user_preferences SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = 'aad95742-f14a-574a-bc97-a91e223d8ef7';
+UPDATE categories SET parent_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE parent_id = 'aad95742-f14a-574a-bc97-a91e223d8ef7';
 DELETE FROM categories WHERE id = 'aad95742-f14a-574a-bc97-a91e223d8ef7';
 -- 'Jackets et blousons' -> 'Vestes, jackets et manteaux'
 UPDATE listings SET category_id = 'abfa8737-ec8f-5851-91d9-442c8d28f3f1' WHERE category_id = 'de9fb4f7-b75c-59ff-9555-92074155a322';
@@ -1024,29 +970,29 @@ DELETE FROM user_preferences WHERE category_id = 'a4ca1c5e-e78a-5bd5-91a1-3d9ae1
 UPDATE user_preferences SET category_id = '9c9f02e9-fb48-53b3-8af5-4a73ca1a67cd' WHERE category_id = 'a4ca1c5e-e78a-5bd5-91a1-3d9ae1020201';
 UPDATE categories SET parent_id = '9c9f02e9-fb48-53b3-8af5-4a73ca1a67cd' WHERE parent_id = 'a4ca1c5e-e78a-5bd5-91a1-3d9ae1020201';
 DELETE FROM categories WHERE id = 'a4ca1c5e-e78a-5bd5-91a1-3d9ae1020201';
--- 'Survêtements' -> 'Sport et maillots de bain'
-UPDATE listings SET category_id = 'a4ddd3ab-d878-5993-a191-c09bf1839df2' WHERE category_id = 'e5385186-93b6-5ec2-b14e-5d45f4357330';
-DELETE FROM user_preferences WHERE category_id = 'e5385186-93b6-5ec2-b14e-5d45f4357330' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'a4ddd3ab-d878-5993-a191-c09bf1839df2');
-UPDATE user_preferences SET category_id = 'a4ddd3ab-d878-5993-a191-c09bf1839df2' WHERE category_id = 'e5385186-93b6-5ec2-b14e-5d45f4357330';
-UPDATE categories SET parent_id = 'a4ddd3ab-d878-5993-a191-c09bf1839df2' WHERE parent_id = 'e5385186-93b6-5ec2-b14e-5d45f4357330';
+-- 'Survêtements' -> 'Autres'
+UPDATE listings SET category_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE category_id = 'e5385186-93b6-5ec2-b14e-5d45f4357330';
+DELETE FROM user_preferences WHERE category_id = 'e5385186-93b6-5ec2-b14e-5d45f4357330' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '83c74245-a574-4901-bf3e-6b431b4f339e');
+UPDATE user_preferences SET category_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE category_id = 'e5385186-93b6-5ec2-b14e-5d45f4357330';
+UPDATE categories SET parent_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE parent_id = 'e5385186-93b6-5ec2-b14e-5d45f4357330';
 DELETE FROM categories WHERE id = 'e5385186-93b6-5ec2-b14e-5d45f4357330';
--- 'Peignoirs' -> 'Pyjamas et sous-vêtements'
-UPDATE listings SET category_id = 'd85f47ee-c40b-51ec-b098-e982278439af' WHERE category_id = '9ae4af56-ea6f-5155-9994-630957ddcb05';
-DELETE FROM user_preferences WHERE category_id = '9ae4af56-ea6f-5155-9994-630957ddcb05' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'd85f47ee-c40b-51ec-b098-e982278439af');
-UPDATE user_preferences SET category_id = 'd85f47ee-c40b-51ec-b098-e982278439af' WHERE category_id = '9ae4af56-ea6f-5155-9994-630957ddcb05';
-UPDATE categories SET parent_id = 'd85f47ee-c40b-51ec-b098-e982278439af' WHERE parent_id = '9ae4af56-ea6f-5155-9994-630957ddcb05';
+-- 'Peignoirs' -> 'Autres'
+UPDATE listings SET category_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE category_id = '9ae4af56-ea6f-5155-9994-630957ddcb05';
+DELETE FROM user_preferences WHERE category_id = '9ae4af56-ea6f-5155-9994-630957ddcb05' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '83c74245-a574-4901-bf3e-6b431b4f339e');
+UPDATE user_preferences SET category_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE category_id = '9ae4af56-ea6f-5155-9994-630957ddcb05';
+UPDATE categories SET parent_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE parent_id = '9ae4af56-ea6f-5155-9994-630957ddcb05';
 DELETE FROM categories WHERE id = '9ae4af56-ea6f-5155-9994-630957ddcb05';
--- 'Chaussettes' -> 'Pyjamas et sous-vêtements'
-UPDATE listings SET category_id = 'd85f47ee-c40b-51ec-b098-e982278439af' WHERE category_id = '284de27e-dc22-54d1-a943-a15471c6ce27';
-DELETE FROM user_preferences WHERE category_id = '284de27e-dc22-54d1-a943-a15471c6ce27' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'd85f47ee-c40b-51ec-b098-e982278439af');
-UPDATE user_preferences SET category_id = 'd85f47ee-c40b-51ec-b098-e982278439af' WHERE category_id = '284de27e-dc22-54d1-a943-a15471c6ce27';
-UPDATE categories SET parent_id = 'd85f47ee-c40b-51ec-b098-e982278439af' WHERE parent_id = '284de27e-dc22-54d1-a943-a15471c6ce27';
+-- 'Chaussettes' -> 'Autres'
+UPDATE listings SET category_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE category_id = '284de27e-dc22-54d1-a943-a15471c6ce27';
+DELETE FROM user_preferences WHERE category_id = '284de27e-dc22-54d1-a943-a15471c6ce27' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '83c74245-a574-4901-bf3e-6b431b4f339e');
+UPDATE user_preferences SET category_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE category_id = '284de27e-dc22-54d1-a943-a15471c6ce27';
+UPDATE categories SET parent_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE parent_id = '284de27e-dc22-54d1-a943-a15471c6ce27';
 DELETE FROM categories WHERE id = '284de27e-dc22-54d1-a943-a15471c6ce27';
--- 'Sous-vêtements' -> 'Pyjamas et sous-vêtements'
-UPDATE listings SET category_id = 'd85f47ee-c40b-51ec-b098-e982278439af' WHERE category_id = '0405d4cb-1bb0-57b6-98fa-c270aa525f40';
-DELETE FROM user_preferences WHERE category_id = '0405d4cb-1bb0-57b6-98fa-c270aa525f40' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'd85f47ee-c40b-51ec-b098-e982278439af');
-UPDATE user_preferences SET category_id = 'd85f47ee-c40b-51ec-b098-e982278439af' WHERE category_id = '0405d4cb-1bb0-57b6-98fa-c270aa525f40';
-UPDATE categories SET parent_id = 'd85f47ee-c40b-51ec-b098-e982278439af' WHERE parent_id = '0405d4cb-1bb0-57b6-98fa-c270aa525f40';
+-- 'Sous-vêtements' -> 'Autres'
+UPDATE listings SET category_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE category_id = '0405d4cb-1bb0-57b6-98fa-c270aa525f40';
+DELETE FROM user_preferences WHERE category_id = '0405d4cb-1bb0-57b6-98fa-c270aa525f40' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '83c74245-a574-4901-bf3e-6b431b4f339e');
+UPDATE user_preferences SET category_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE category_id = '0405d4cb-1bb0-57b6-98fa-c270aa525f40';
+UPDATE categories SET parent_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE parent_id = '0405d4cb-1bb0-57b6-98fa-c270aa525f40';
 DELETE FROM categories WHERE id = '0405d4cb-1bb0-57b6-98fa-c270aa525f40';
 -- 'Autres vêtements' -> 'T-shirts'
 UPDATE listings SET category_id = '9c9f02e9-fb48-53b3-8af5-4a73ca1a67cd' WHERE category_id = 'f6b9281d-2b9f-5a53-804c-e96b889fef90';
@@ -1085,58 +1031,58 @@ UPDATE user_preferences SET category_id = '643090d8-7434-5c37-92a8-29372ae7340a'
 UPDATE categories SET parent_id = '643090d8-7434-5c37-92a8-29372ae7340a' WHERE parent_id = '523e7804-9d32-50fa-ab56-44f12ac40b24';
 DELETE FROM categories WHERE id = '523e7804-9d32-50fa-ab56-44f12ac40b24';
 -- 'Sacs de voyage' -> 'Sacs'
-UPDATE listings SET category_id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b' WHERE category_id = '7c138657-5e5a-5a3b-8466-21b642435ee9';
-DELETE FROM user_preferences WHERE category_id = '7c138657-5e5a-5a3b-8466-21b642435ee9' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b');
-UPDATE user_preferences SET category_id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b' WHERE category_id = '7c138657-5e5a-5a3b-8466-21b642435ee9';
-UPDATE categories SET parent_id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b' WHERE parent_id = '7c138657-5e5a-5a3b-8466-21b642435ee9';
+UPDATE listings SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = '7c138657-5e5a-5a3b-8466-21b642435ee9';
+DELETE FROM user_preferences WHERE category_id = '7c138657-5e5a-5a3b-8466-21b642435ee9' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7');
+UPDATE user_preferences SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = '7c138657-5e5a-5a3b-8466-21b642435ee9';
+UPDATE categories SET parent_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE parent_id = '7c138657-5e5a-5a3b-8466-21b642435ee9';
 DELETE FROM categories WHERE id = '7c138657-5e5a-5a3b-8466-21b642435ee9';
 -- 'Sacs banane' -> 'Sacs'
-UPDATE listings SET category_id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b' WHERE category_id = 'ce162942-3260-5976-b6ac-d1b0e04a7467';
-DELETE FROM user_preferences WHERE category_id = 'ce162942-3260-5976-b6ac-d1b0e04a7467' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b');
-UPDATE user_preferences SET category_id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b' WHERE category_id = 'ce162942-3260-5976-b6ac-d1b0e04a7467';
-UPDATE categories SET parent_id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b' WHERE parent_id = 'ce162942-3260-5976-b6ac-d1b0e04a7467';
+UPDATE listings SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = 'ce162942-3260-5976-b6ac-d1b0e04a7467';
+DELETE FROM user_preferences WHERE category_id = 'ce162942-3260-5976-b6ac-d1b0e04a7467' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7');
+UPDATE user_preferences SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = 'ce162942-3260-5976-b6ac-d1b0e04a7467';
+UPDATE categories SET parent_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE parent_id = 'ce162942-3260-5976-b6ac-d1b0e04a7467';
 DELETE FROM categories WHERE id = 'ce162942-3260-5976-b6ac-d1b0e04a7467';
 -- 'Portefeuilles et porte-monnaie' -> 'Sacs'
-UPDATE listings SET category_id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b' WHERE category_id = '295c1eb8-066a-5f6d-95b7-236a677904cd';
-DELETE FROM user_preferences WHERE category_id = '295c1eb8-066a-5f6d-95b7-236a677904cd' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b');
-UPDATE user_preferences SET category_id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b' WHERE category_id = '295c1eb8-066a-5f6d-95b7-236a677904cd';
-UPDATE categories SET parent_id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b' WHERE parent_id = '295c1eb8-066a-5f6d-95b7-236a677904cd';
+UPDATE listings SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = '295c1eb8-066a-5f6d-95b7-236a677904cd';
+DELETE FROM user_preferences WHERE category_id = '295c1eb8-066a-5f6d-95b7-236a677904cd' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7');
+UPDATE user_preferences SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = '295c1eb8-066a-5f6d-95b7-236a677904cd';
+UPDATE categories SET parent_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE parent_id = '295c1eb8-066a-5f6d-95b7-236a677904cd';
 DELETE FROM categories WHERE id = '295c1eb8-066a-5f6d-95b7-236a677904cd';
 -- 'Pochettes' -> 'Sacs'
-UPDATE listings SET category_id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b' WHERE category_id = '22c38f65-34dc-5f8f-a5eb-858d8ec99533';
-DELETE FROM user_preferences WHERE category_id = '22c38f65-34dc-5f8f-a5eb-858d8ec99533' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b');
-UPDATE user_preferences SET category_id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b' WHERE category_id = '22c38f65-34dc-5f8f-a5eb-858d8ec99533';
-UPDATE categories SET parent_id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b' WHERE parent_id = '22c38f65-34dc-5f8f-a5eb-858d8ec99533';
+UPDATE listings SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = '22c38f65-34dc-5f8f-a5eb-858d8ec99533';
+DELETE FROM user_preferences WHERE category_id = '22c38f65-34dc-5f8f-a5eb-858d8ec99533' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7');
+UPDATE user_preferences SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = '22c38f65-34dc-5f8f-a5eb-858d8ec99533';
+UPDATE categories SET parent_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE parent_id = '22c38f65-34dc-5f8f-a5eb-858d8ec99533';
 DELETE FROM categories WHERE id = '22c38f65-34dc-5f8f-a5eb-858d8ec99533';
--- 'Cravates et nœuds papillon' -> 'Cravates et nœuds papillon'
-UPDATE listings SET category_id = '4875829f-51e7-59fe-885d-3f4294256486' WHERE category_id = '96b6b48b-d99e-5b7e-bf78-4d618fd636f9';
-DELETE FROM user_preferences WHERE category_id = '96b6b48b-d99e-5b7e-bf78-4d618fd636f9' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '4875829f-51e7-59fe-885d-3f4294256486');
-UPDATE user_preferences SET category_id = '4875829f-51e7-59fe-885d-3f4294256486' WHERE category_id = '96b6b48b-d99e-5b7e-bf78-4d618fd636f9';
-UPDATE categories SET parent_id = '4875829f-51e7-59fe-885d-3f4294256486' WHERE parent_id = '96b6b48b-d99e-5b7e-bf78-4d618fd636f9';
+-- 'Cravates et nœuds papillon' -> 'Autres'
+UPDATE listings SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '96b6b48b-d99e-5b7e-bf78-4d618fd636f9';
+DELETE FROM user_preferences WHERE category_id = '96b6b48b-d99e-5b7e-bf78-4d618fd636f9' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a');
+UPDATE user_preferences SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '96b6b48b-d99e-5b7e-bf78-4d618fd636f9';
+UPDATE categories SET parent_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE parent_id = '96b6b48b-d99e-5b7e-bf78-4d618fd636f9';
 DELETE FROM categories WHERE id = '96b6b48b-d99e-5b7e-bf78-4d618fd636f9';
--- 'Accessoires pour cheveux' -> 'Accessoires'
-UPDATE listings SET category_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36' WHERE category_id = '6d5c4ecb-0038-5736-bf1b-ce03b66d6017';
-DELETE FROM user_preferences WHERE category_id = '6d5c4ecb-0038-5736-bf1b-ce03b66d6017' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36');
-UPDATE user_preferences SET category_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36' WHERE category_id = '6d5c4ecb-0038-5736-bf1b-ce03b66d6017';
-UPDATE categories SET parent_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36' WHERE parent_id = '6d5c4ecb-0038-5736-bf1b-ce03b66d6017';
+-- 'Accessoires pour cheveux' -> 'Autres'
+UPDATE listings SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '6d5c4ecb-0038-5736-bf1b-ce03b66d6017';
+DELETE FROM user_preferences WHERE category_id = '6d5c4ecb-0038-5736-bf1b-ce03b66d6017' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a');
+UPDATE user_preferences SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '6d5c4ecb-0038-5736-bf1b-ce03b66d6017';
+UPDATE categories SET parent_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE parent_id = '6d5c4ecb-0038-5736-bf1b-ce03b66d6017';
 DELETE FROM categories WHERE id = '6d5c4ecb-0038-5736-bf1b-ce03b66d6017';
--- 'Porte-clés' -> 'Accessoires'
-UPDATE listings SET category_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36' WHERE category_id = '77b24a71-cb9e-57c0-89c0-83767bae03b6';
-DELETE FROM user_preferences WHERE category_id = '77b24a71-cb9e-57c0-89c0-83767bae03b6' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36');
-UPDATE user_preferences SET category_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36' WHERE category_id = '77b24a71-cb9e-57c0-89c0-83767bae03b6';
-UPDATE categories SET parent_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36' WHERE parent_id = '77b24a71-cb9e-57c0-89c0-83767bae03b6';
+-- 'Porte-clés' -> 'Autres'
+UPDATE listings SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '77b24a71-cb9e-57c0-89c0-83767bae03b6';
+DELETE FROM user_preferences WHERE category_id = '77b24a71-cb9e-57c0-89c0-83767bae03b6' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a');
+UPDATE user_preferences SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '77b24a71-cb9e-57c0-89c0-83767bae03b6';
+UPDATE categories SET parent_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE parent_id = '77b24a71-cb9e-57c0-89c0-83767bae03b6';
 DELETE FROM categories WHERE id = '77b24a71-cb9e-57c0-89c0-83767bae03b6';
--- 'Autres accessoires' -> 'Accessoires'
-UPDATE listings SET category_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36' WHERE category_id = '62b5f216-9842-502d-9c39-65cc1ec7a511';
-DELETE FROM user_preferences WHERE category_id = '62b5f216-9842-502d-9c39-65cc1ec7a511' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36');
-UPDATE user_preferences SET category_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36' WHERE category_id = '62b5f216-9842-502d-9c39-65cc1ec7a511';
-UPDATE categories SET parent_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36' WHERE parent_id = '62b5f216-9842-502d-9c39-65cc1ec7a511';
+-- 'Autres accessoires' -> 'Autres'
+UPDATE listings SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '62b5f216-9842-502d-9c39-65cc1ec7a511';
+DELETE FROM user_preferences WHERE category_id = '62b5f216-9842-502d-9c39-65cc1ec7a511' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a');
+UPDATE user_preferences SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '62b5f216-9842-502d-9c39-65cc1ec7a511';
+UPDATE categories SET parent_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE parent_id = '62b5f216-9842-502d-9c39-65cc1ec7a511';
 DELETE FROM categories WHERE id = '62b5f216-9842-502d-9c39-65cc1ec7a511';
--- 'Casquettes' -> 'Chapeaux et bonnets'
-UPDATE listings SET category_id = '6d31aaac-96b8-5660-93b6-ee7ffc6ce178' WHERE category_id = '6271f435-2d8c-55dd-b397-7898f0326a5f';
-DELETE FROM user_preferences WHERE category_id = '6271f435-2d8c-55dd-b397-7898f0326a5f' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6d31aaac-96b8-5660-93b6-ee7ffc6ce178');
-UPDATE user_preferences SET category_id = '6d31aaac-96b8-5660-93b6-ee7ffc6ce178' WHERE category_id = '6271f435-2d8c-55dd-b397-7898f0326a5f';
-UPDATE categories SET parent_id = '6d31aaac-96b8-5660-93b6-ee7ffc6ce178' WHERE parent_id = '6271f435-2d8c-55dd-b397-7898f0326a5f';
+-- 'Casquettes' -> 'Autres'
+UPDATE listings SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '6271f435-2d8c-55dd-b397-7898f0326a5f';
+DELETE FROM user_preferences WHERE category_id = '6271f435-2d8c-55dd-b397-7898f0326a5f' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a');
+UPDATE user_preferences SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '6271f435-2d8c-55dd-b397-7898f0326a5f';
+UPDATE categories SET parent_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE parent_id = '6271f435-2d8c-55dd-b397-7898f0326a5f';
 DELETE FROM categories WHERE id = '6271f435-2d8c-55dd-b397-7898f0326a5f';
 -- 'T-shirts' -> 'Tops'
 UPDATE listings SET category_id = 'd60d476e-acde-5af8-87d3-2c6d48eb4996' WHERE category_id = 'c8c9e069-c417-533c-b095-e88d6714a9e9';
@@ -1156,11 +1102,11 @@ DELETE FROM user_preferences WHERE category_id = '0c5266ad-8067-5325-92b5-b0a8a1
 UPDATE user_preferences SET category_id = '77bc4938-c572-56f8-9797-ec9bb3240b80' WHERE category_id = '0c5266ad-8067-5325-92b5-b0a8a1ce034d';
 UPDATE categories SET parent_id = '77bc4938-c572-56f8-9797-ec9bb3240b80' WHERE parent_id = '0c5266ad-8067-5325-92b5-b0a8a1ce034d';
 DELETE FROM categories WHERE id = '0c5266ad-8067-5325-92b5-b0a8a1ce034d';
--- 'Tailleurs' -> 'Ensembles'
-UPDATE listings SET category_id = '8a8c0ae5-81e4-57e2-8e6f-4e59df4e5c89' WHERE category_id = 'f54df04a-3101-5e8f-8f5c-d437226fb736';
-DELETE FROM user_preferences WHERE category_id = 'f54df04a-3101-5e8f-8f5c-d437226fb736' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '8a8c0ae5-81e4-57e2-8e6f-4e59df4e5c89');
-UPDATE user_preferences SET category_id = '8a8c0ae5-81e4-57e2-8e6f-4e59df4e5c89' WHERE category_id = 'f54df04a-3101-5e8f-8f5c-d437226fb736';
-UPDATE categories SET parent_id = '8a8c0ae5-81e4-57e2-8e6f-4e59df4e5c89' WHERE parent_id = 'f54df04a-3101-5e8f-8f5c-d437226fb736';
+-- 'Tailleurs' -> 'Autres'
+UPDATE listings SET category_id = 'bd44b1c2-d7ba-441c-a324-a21b7676835a' WHERE category_id = 'f54df04a-3101-5e8f-8f5c-d437226fb736';
+DELETE FROM user_preferences WHERE category_id = 'f54df04a-3101-5e8f-8f5c-d437226fb736' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'bd44b1c2-d7ba-441c-a324-a21b7676835a');
+UPDATE user_preferences SET category_id = 'bd44b1c2-d7ba-441c-a324-a21b7676835a' WHERE category_id = 'f54df04a-3101-5e8f-8f5c-d437226fb736';
+UPDATE categories SET parent_id = 'bd44b1c2-d7ba-441c-a324-a21b7676835a' WHERE parent_id = 'f54df04a-3101-5e8f-8f5c-d437226fb736';
 DELETE FROM categories WHERE id = 'f54df04a-3101-5e8f-8f5c-d437226fb736';
 -- 'Tuniques' -> 'Tops'
 UPDATE listings SET category_id = 'd60d476e-acde-5af8-87d3-2c6d48eb4996' WHERE category_id = '752703bb-3821-5675-b2a0-d810fbfe48eb';
@@ -1174,17 +1120,17 @@ DELETE FROM user_preferences WHERE category_id = '717c38f5-0ad8-5a79-8301-d8c8ed
 UPDATE user_preferences SET category_id = 'd60d476e-acde-5af8-87d3-2c6d48eb4996' WHERE category_id = '717c38f5-0ad8-5a79-8301-d8c8eda2e073';
 UPDATE categories SET parent_id = 'd60d476e-acde-5af8-87d3-2c6d48eb4996' WHERE parent_id = '717c38f5-0ad8-5a79-8301-d8c8eda2e073';
 DELETE FROM categories WHERE id = '717c38f5-0ad8-5a79-8301-d8c8eda2e073';
--- 'Lingerie' -> 'Lingerie'
-UPDATE listings SET category_id = '4dfeb597-f5b5-59f1-9af2-fe4b289c9fd5' WHERE category_id = 'd03c30fd-267b-5c92-86a0-f19d41ef7198';
-DELETE FROM user_preferences WHERE category_id = 'd03c30fd-267b-5c92-86a0-f19d41ef7198' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '4dfeb597-f5b5-59f1-9af2-fe4b289c9fd5');
-UPDATE user_preferences SET category_id = '4dfeb597-f5b5-59f1-9af2-fe4b289c9fd5' WHERE category_id = 'd03c30fd-267b-5c92-86a0-f19d41ef7198';
-UPDATE categories SET parent_id = '4dfeb597-f5b5-59f1-9af2-fe4b289c9fd5' WHERE parent_id = 'd03c30fd-267b-5c92-86a0-f19d41ef7198';
+-- 'Lingerie' -> 'Femme'
+UPDATE listings SET category_id = '65aeaf07-a302-5175-be2d-950d4b5142b3' WHERE category_id = 'd03c30fd-267b-5c92-86a0-f19d41ef7198';
+DELETE FROM user_preferences WHERE category_id = 'd03c30fd-267b-5c92-86a0-f19d41ef7198' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '65aeaf07-a302-5175-be2d-950d4b5142b3');
+UPDATE user_preferences SET category_id = '65aeaf07-a302-5175-be2d-950d4b5142b3' WHERE category_id = 'd03c30fd-267b-5c92-86a0-f19d41ef7198';
+UPDATE categories SET parent_id = '65aeaf07-a302-5175-be2d-950d4b5142b3' WHERE parent_id = 'd03c30fd-267b-5c92-86a0-f19d41ef7198';
 DELETE FROM categories WHERE id = 'd03c30fd-267b-5c92-86a0-f19d41ef7198';
--- 'Collants et bas' -> 'Pyjamas et sous-vêtements'
-UPDATE listings SET category_id = '50bb5384-fa8b-5b56-9345-c610decdfeeb' WHERE category_id = 'a068fed5-6338-5186-a297-3a131b3a8350';
-DELETE FROM user_preferences WHERE category_id = 'a068fed5-6338-5186-a297-3a131b3a8350' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '50bb5384-fa8b-5b56-9345-c610decdfeeb');
-UPDATE user_preferences SET category_id = '50bb5384-fa8b-5b56-9345-c610decdfeeb' WHERE category_id = 'a068fed5-6338-5186-a297-3a131b3a8350';
-UPDATE categories SET parent_id = '50bb5384-fa8b-5b56-9345-c610decdfeeb' WHERE parent_id = 'a068fed5-6338-5186-a297-3a131b3a8350';
+-- 'Collants et bas' -> 'Femme'
+UPDATE listings SET category_id = '65aeaf07-a302-5175-be2d-950d4b5142b3' WHERE category_id = 'a068fed5-6338-5186-a297-3a131b3a8350';
+DELETE FROM user_preferences WHERE category_id = 'a068fed5-6338-5186-a297-3a131b3a8350' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '65aeaf07-a302-5175-be2d-950d4b5142b3');
+UPDATE user_preferences SET category_id = '65aeaf07-a302-5175-be2d-950d4b5142b3' WHERE category_id = 'a068fed5-6338-5186-a297-3a131b3a8350';
+UPDATE categories SET parent_id = '65aeaf07-a302-5175-be2d-950d4b5142b3' WHERE parent_id = 'a068fed5-6338-5186-a297-3a131b3a8350';
 DELETE FROM categories WHERE id = 'a068fed5-6338-5186-a297-3a131b3a8350';
 -- 'Robes de mariée' -> 'Robes'
 UPDATE listings SET category_id = 'd0b99ed7-fac8-521e-b512-2832dbe9f174' WHERE category_id = 'cab58064-4f90-532b-90ca-d6dc9d0b616d';
@@ -1211,28 +1157,28 @@ UPDATE user_preferences SET category_id = 'deeef5b3-1228-51a7-85e5-0f6cc5406354'
 UPDATE categories SET parent_id = 'deeef5b3-1228-51a7-85e5-0f6cc5406354' WHERE parent_id = 'f3c8ec22-bb83-5334-9e40-d84c7ab503b4';
 DELETE FROM categories WHERE id = 'f3c8ec22-bb83-5334-9e40-d84c7ab503b4';
 -- 'Sacs à main' -> 'Sacs'
-UPDATE listings SET category_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1' WHERE category_id = '8f3cc8f1-51f8-5016-806e-14ee0a3f6698';
-DELETE FROM user_preferences WHERE category_id = '8f3cc8f1-51f8-5016-806e-14ee0a3f6698' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1');
-UPDATE user_preferences SET category_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1' WHERE category_id = '8f3cc8f1-51f8-5016-806e-14ee0a3f6698';
-UPDATE categories SET parent_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1' WHERE parent_id = '8f3cc8f1-51f8-5016-806e-14ee0a3f6698';
+UPDATE listings SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = '8f3cc8f1-51f8-5016-806e-14ee0a3f6698';
+DELETE FROM user_preferences WHERE category_id = '8f3cc8f1-51f8-5016-806e-14ee0a3f6698' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7');
+UPDATE user_preferences SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = '8f3cc8f1-51f8-5016-806e-14ee0a3f6698';
+UPDATE categories SET parent_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE parent_id = '8f3cc8f1-51f8-5016-806e-14ee0a3f6698';
 DELETE FROM categories WHERE id = '8f3cc8f1-51f8-5016-806e-14ee0a3f6698';
 -- 'Sacs à bandoulière' -> 'Sacs'
-UPDATE listings SET category_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1' WHERE category_id = 'c5f98c9e-bcf5-51b8-a43d-96a44595cc7d';
-DELETE FROM user_preferences WHERE category_id = 'c5f98c9e-bcf5-51b8-a43d-96a44595cc7d' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1');
-UPDATE user_preferences SET category_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1' WHERE category_id = 'c5f98c9e-bcf5-51b8-a43d-96a44595cc7d';
-UPDATE categories SET parent_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1' WHERE parent_id = 'c5f98c9e-bcf5-51b8-a43d-96a44595cc7d';
+UPDATE listings SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = 'c5f98c9e-bcf5-51b8-a43d-96a44595cc7d';
+DELETE FROM user_preferences WHERE category_id = 'c5f98c9e-bcf5-51b8-a43d-96a44595cc7d' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7');
+UPDATE user_preferences SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = 'c5f98c9e-bcf5-51b8-a43d-96a44595cc7d';
+UPDATE categories SET parent_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE parent_id = 'c5f98c9e-bcf5-51b8-a43d-96a44595cc7d';
 DELETE FROM categories WHERE id = 'c5f98c9e-bcf5-51b8-a43d-96a44595cc7d';
 -- 'Cabas' -> 'Sacs'
-UPDATE listings SET category_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1' WHERE category_id = '5083bfd2-7f97-5e9e-a347-8df9699b88a6';
-DELETE FROM user_preferences WHERE category_id = '5083bfd2-7f97-5e9e-a347-8df9699b88a6' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1');
-UPDATE user_preferences SET category_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1' WHERE category_id = '5083bfd2-7f97-5e9e-a347-8df9699b88a6';
-UPDATE categories SET parent_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1' WHERE parent_id = '5083bfd2-7f97-5e9e-a347-8df9699b88a6';
+UPDATE listings SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = '5083bfd2-7f97-5e9e-a347-8df9699b88a6';
+DELETE FROM user_preferences WHERE category_id = '5083bfd2-7f97-5e9e-a347-8df9699b88a6' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7');
+UPDATE user_preferences SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = '5083bfd2-7f97-5e9e-a347-8df9699b88a6';
+UPDATE categories SET parent_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE parent_id = '5083bfd2-7f97-5e9e-a347-8df9699b88a6';
 DELETE FROM categories WHERE id = '5083bfd2-7f97-5e9e-a347-8df9699b88a6';
--- 'Bijoux de cheveux' -> 'Accessoires'
-UPDATE listings SET category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE category_id = '3e731663-da52-519e-8aff-b5312fb9336d';
-DELETE FROM user_preferences WHERE category_id = '3e731663-da52-519e-8aff-b5312fb9336d' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37');
-UPDATE user_preferences SET category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE category_id = '3e731663-da52-519e-8aff-b5312fb9336d';
-UPDATE categories SET parent_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE parent_id = '3e731663-da52-519e-8aff-b5312fb9336d';
+-- 'Bijoux de cheveux' -> 'Autres'
+UPDATE listings SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '3e731663-da52-519e-8aff-b5312fb9336d';
+DELETE FROM user_preferences WHERE category_id = '3e731663-da52-519e-8aff-b5312fb9336d' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a');
+UPDATE user_preferences SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '3e731663-da52-519e-8aff-b5312fb9336d';
+UPDATE categories SET parent_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE parent_id = '3e731663-da52-519e-8aff-b5312fb9336d';
 DELETE FROM categories WHERE id = '3e731663-da52-519e-8aff-b5312fb9336d';
 -- 'Polos' -> 'T-shirts'
 UPDATE listings SET category_id = '9c9f02e9-fb48-53b3-8af5-4a73ca1a67cd' WHERE category_id = 'bf34232e-d8e2-50b8-8417-5c77ab0fd549';
@@ -1265,22 +1211,22 @@ UPDATE user_preferences SET category_id = '643090d8-7434-5c37-92a8-29372ae7340a'
 UPDATE categories SET parent_id = '643090d8-7434-5c37-92a8-29372ae7340a' WHERE parent_id = 'ce5a6c6c-c1cb-5194-8d72-20b1da6d98c1';
 DELETE FROM categories WHERE id = 'ce5a6c6c-c1cb-5194-8d72-20b1da6d98c1';
 -- 'Sacoches' -> 'Sacs'
-UPDATE listings SET category_id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b' WHERE category_id = '1aeb905c-12b7-5932-be0d-83bad15d60af';
-DELETE FROM user_preferences WHERE category_id = '1aeb905c-12b7-5932-be0d-83bad15d60af' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b');
-UPDATE user_preferences SET category_id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b' WHERE category_id = '1aeb905c-12b7-5932-be0d-83bad15d60af';
-UPDATE categories SET parent_id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b' WHERE parent_id = '1aeb905c-12b7-5932-be0d-83bad15d60af';
+UPDATE listings SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = '1aeb905c-12b7-5932-be0d-83bad15d60af';
+DELETE FROM user_preferences WHERE category_id = '1aeb905c-12b7-5932-be0d-83bad15d60af' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7');
+UPDATE user_preferences SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = '1aeb905c-12b7-5932-be0d-83bad15d60af';
+UPDATE categories SET parent_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE parent_id = '1aeb905c-12b7-5932-be0d-83bad15d60af';
 DELETE FROM categories WHERE id = '1aeb905c-12b7-5932-be0d-83bad15d60af';
--- 'Bretelles' -> 'Accessoires'
-UPDATE listings SET category_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36' WHERE category_id = '76aeb079-bd56-5cb7-ac40-d7392752d4a1';
-DELETE FROM user_preferences WHERE category_id = '76aeb079-bd56-5cb7-ac40-d7392752d4a1' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36');
-UPDATE user_preferences SET category_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36' WHERE category_id = '76aeb079-bd56-5cb7-ac40-d7392752d4a1';
-UPDATE categories SET parent_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36' WHERE parent_id = '76aeb079-bd56-5cb7-ac40-d7392752d4a1';
+-- 'Bretelles' -> 'Autres'
+UPDATE listings SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '76aeb079-bd56-5cb7-ac40-d7392752d4a1';
+DELETE FROM user_preferences WHERE category_id = '76aeb079-bd56-5cb7-ac40-d7392752d4a1' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a');
+UPDATE user_preferences SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '76aeb079-bd56-5cb7-ac40-d7392752d4a1';
+UPDATE categories SET parent_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE parent_id = '76aeb079-bd56-5cb7-ac40-d7392752d4a1';
 DELETE FROM categories WHERE id = '76aeb079-bd56-5cb7-ac40-d7392752d4a1';
--- 'Boutons de manchette' -> 'Accessoires'
-UPDATE listings SET category_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36' WHERE category_id = '558d051d-8927-54e1-991c-47ccc860485c';
-DELETE FROM user_preferences WHERE category_id = '558d051d-8927-54e1-991c-47ccc860485c' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36');
-UPDATE user_preferences SET category_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36' WHERE category_id = '558d051d-8927-54e1-991c-47ccc860485c';
-UPDATE categories SET parent_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36' WHERE parent_id = '558d051d-8927-54e1-991c-47ccc860485c';
+-- 'Boutons de manchette' -> 'Autres'
+UPDATE listings SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '558d051d-8927-54e1-991c-47ccc860485c';
+DELETE FROM user_preferences WHERE category_id = '558d051d-8927-54e1-991c-47ccc860485c' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a');
+UPDATE user_preferences SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '558d051d-8927-54e1-991c-47ccc860485c';
+UPDATE categories SET parent_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE parent_id = '558d051d-8927-54e1-991c-47ccc860485c';
 DELETE FROM categories WHERE id = '558d051d-8927-54e1-991c-47ccc860485c';
 -- 'Selhams' -> 'Autres vêtements traditionnels'
 UPDATE listings SET category_id = 'a55fb5d3-11f5-5f66-a2c5-fc61a467656b' WHERE category_id = 'd47dce13-1ba2-532b-8c65-5179508f05ab';
@@ -1306,29 +1252,29 @@ DELETE FROM user_preferences WHERE category_id = '0face1dc-e8a0-5ed9-b14e-4cf72a
 UPDATE user_preferences SET category_id = 'deeef5b3-1228-51a7-85e5-0f6cc5406354' WHERE category_id = '0face1dc-e8a0-5ed9-b14e-4cf72ab57b28';
 UPDATE categories SET parent_id = 'deeef5b3-1228-51a7-85e5-0f6cc5406354' WHERE parent_id = '0face1dc-e8a0-5ed9-b14e-4cf72ab57b28';
 DELETE FROM categories WHERE id = '0face1dc-e8a0-5ed9-b14e-4cf72ab57b28';
--- 'Foulards et voiles' -> 'Accessoires'
-UPDATE listings SET category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE category_id = '06a7e96a-ad5f-5286-9168-67662f5fef5a';
-DELETE FROM user_preferences WHERE category_id = '06a7e96a-ad5f-5286-9168-67662f5fef5a' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37');
-UPDATE user_preferences SET category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE category_id = '06a7e96a-ad5f-5286-9168-67662f5fef5a';
-UPDATE categories SET parent_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE parent_id = '06a7e96a-ad5f-5286-9168-67662f5fef5a';
+-- 'Foulards et voiles' -> 'Autres'
+UPDATE listings SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '06a7e96a-ad5f-5286-9168-67662f5fef5a';
+DELETE FROM user_preferences WHERE category_id = '06a7e96a-ad5f-5286-9168-67662f5fef5a' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a');
+UPDATE user_preferences SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '06a7e96a-ad5f-5286-9168-67662f5fef5a';
+UPDATE categories SET parent_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE parent_id = '06a7e96a-ad5f-5286-9168-67662f5fef5a';
 DELETE FROM categories WHERE id = '06a7e96a-ad5f-5286-9168-67662f5fef5a';
--- 'Bijoux traditionnels' -> 'Accessoires'
-UPDATE listings SET category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE category_id = '65385d44-bdca-5ab3-8967-939bd7b30c7b';
-DELETE FROM user_preferences WHERE category_id = '65385d44-bdca-5ab3-8967-939bd7b30c7b' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37');
-UPDATE user_preferences SET category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE category_id = '65385d44-bdca-5ab3-8967-939bd7b30c7b';
-UPDATE categories SET parent_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE parent_id = '65385d44-bdca-5ab3-8967-939bd7b30c7b';
+-- 'Bijoux traditionnels' -> 'Autres'
+UPDATE listings SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '65385d44-bdca-5ab3-8967-939bd7b30c7b';
+DELETE FROM user_preferences WHERE category_id = '65385d44-bdca-5ab3-8967-939bd7b30c7b' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a');
+UPDATE user_preferences SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '65385d44-bdca-5ab3-8967-939bd7b30c7b';
+UPDATE categories SET parent_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE parent_id = '65385d44-bdca-5ab3-8967-939bd7b30c7b';
 DELETE FROM categories WHERE id = '65385d44-bdca-5ab3-8967-939bd7b30c7b';
--- 'Ceintures traditionnelles' -> 'Accessoires'
-UPDATE listings SET category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE category_id = '3e7999bc-2180-5262-b897-bc1aad7c8f1e';
-DELETE FROM user_preferences WHERE category_id = '3e7999bc-2180-5262-b897-bc1aad7c8f1e' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37');
-UPDATE user_preferences SET category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE category_id = '3e7999bc-2180-5262-b897-bc1aad7c8f1e';
-UPDATE categories SET parent_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE parent_id = '3e7999bc-2180-5262-b897-bc1aad7c8f1e';
+-- 'Ceintures traditionnelles' -> 'Autres'
+UPDATE listings SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '3e7999bc-2180-5262-b897-bc1aad7c8f1e';
+DELETE FROM user_preferences WHERE category_id = '3e7999bc-2180-5262-b897-bc1aad7c8f1e' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a');
+UPDATE user_preferences SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '3e7999bc-2180-5262-b897-bc1aad7c8f1e';
+UPDATE categories SET parent_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE parent_id = '3e7999bc-2180-5262-b897-bc1aad7c8f1e';
 DELETE FROM categories WHERE id = '3e7999bc-2180-5262-b897-bc1aad7c8f1e';
--- 'Sacs traditionnels' -> 'Accessoires'
-UPDATE listings SET category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE category_id = 'cd2800bb-2d6f-503b-9034-895eddadbe96';
-DELETE FROM user_preferences WHERE category_id = 'cd2800bb-2d6f-503b-9034-895eddadbe96' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37');
-UPDATE user_preferences SET category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE category_id = 'cd2800bb-2d6f-503b-9034-895eddadbe96';
-UPDATE categories SET parent_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE parent_id = 'cd2800bb-2d6f-503b-9034-895eddadbe96';
+-- 'Sacs traditionnels' -> 'Autres'
+UPDATE listings SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = 'cd2800bb-2d6f-503b-9034-895eddadbe96';
+DELETE FROM user_preferences WHERE category_id = 'cd2800bb-2d6f-503b-9034-895eddadbe96' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a');
+UPDATE user_preferences SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = 'cd2800bb-2d6f-503b-9034-895eddadbe96';
+UPDATE categories SET parent_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE parent_id = 'cd2800bb-2d6f-503b-9034-895eddadbe96';
 DELETE FROM categories WHERE id = 'cd2800bb-2d6f-503b-9034-895eddadbe96';
 -- 'Bodies bébé' -> 'Bébé'
 UPDATE listings SET category_id = '75aa697f-4e6f-543e-a566-ec856f75d702' WHERE category_id = 'b6201d90-96ec-5993-a67b-2383af75bcbf';
@@ -1626,17 +1572,17 @@ UPDATE categories SET parent_id = '5e18cd5a-f228-53d3-80a8-aaa9fe4a3920' WHERE p
 DELETE FROM categories WHERE id = 'd3d94de2-a6b5-5cd6-9e44-e0d8ca460a85';
 
 -- Merge Gants into Accessoires
-UPDATE listings SET category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE category_id = 'c6825ff5-b146-5394-bae2-569f2c3c5e3c';
-DELETE FROM user_preferences WHERE category_id = 'c6825ff5-b146-5394-bae2-569f2c3c5e3c' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37');
-UPDATE user_preferences SET category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE category_id = 'c6825ff5-b146-5394-bae2-569f2c3c5e3c';
-UPDATE categories SET parent_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE parent_id = 'c6825ff5-b146-5394-bae2-569f2c3c5e3c';
+UPDATE listings SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = 'c6825ff5-b146-5394-bae2-569f2c3c5e3c';
+DELETE FROM user_preferences WHERE category_id = 'c6825ff5-b146-5394-bae2-569f2c3c5e3c' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a');
+UPDATE user_preferences SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = 'c6825ff5-b146-5394-bae2-569f2c3c5e3c';
+UPDATE categories SET parent_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE parent_id = 'c6825ff5-b146-5394-bae2-569f2c3c5e3c';
 DELETE FROM categories WHERE id = 'c6825ff5-b146-5394-bae2-569f2c3c5e3c';
 
 -- Merge Gants into Accessoires
-UPDATE listings SET category_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36' WHERE category_id = '19c23238-eba7-5497-8f0f-b64c5720faf6';
-DELETE FROM user_preferences WHERE category_id = '19c23238-eba7-5497-8f0f-b64c5720faf6' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36');
-UPDATE user_preferences SET category_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36' WHERE category_id = '19c23238-eba7-5497-8f0f-b64c5720faf6';
-UPDATE categories SET parent_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36' WHERE parent_id = '19c23238-eba7-5497-8f0f-b64c5720faf6';
+UPDATE listings SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '19c23238-eba7-5497-8f0f-b64c5720faf6';
+DELETE FROM user_preferences WHERE category_id = '19c23238-eba7-5497-8f0f-b64c5720faf6' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a');
+UPDATE user_preferences SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '19c23238-eba7-5497-8f0f-b64c5720faf6';
+UPDATE categories SET parent_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE parent_id = '19c23238-eba7-5497-8f0f-b64c5720faf6';
 DELETE FROM categories WHERE id = '19c23238-eba7-5497-8f0f-b64c5720faf6';
 
 -- Remove former traditional categories after moving references. Ambiguous legacy items default to Femme; review manually.
@@ -1665,10 +1611,10 @@ DELETE FROM user_preferences WHERE category_id = '70184df3-3cc7-5638-af83-82d6d0
 UPDATE user_preferences SET category_id = 'deeef5b3-1228-51a7-85e5-0f6cc5406354' WHERE category_id = '70184df3-3cc7-5638-af83-82d6d0d00834';
 UPDATE categories SET parent_id = 'deeef5b3-1228-51a7-85e5-0f6cc5406354' WHERE parent_id = '70184df3-3cc7-5638-af83-82d6d0d00834';
 DELETE FROM categories WHERE id = '70184df3-3cc7-5638-af83-82d6d0d00834';
-UPDATE listings SET category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE category_id = '3d8f77e5-f449-5822-98ac-6a46f2b5bb19';
-DELETE FROM user_preferences WHERE category_id = '3d8f77e5-f449-5822-98ac-6a46f2b5bb19' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37');
-UPDATE user_preferences SET category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE category_id = '3d8f77e5-f449-5822-98ac-6a46f2b5bb19';
-UPDATE categories SET parent_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' WHERE parent_id = '3d8f77e5-f449-5822-98ac-6a46f2b5bb19';
+UPDATE listings SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '3d8f77e5-f449-5822-98ac-6a46f2b5bb19';
+DELETE FROM user_preferences WHERE category_id = '3d8f77e5-f449-5822-98ac-6a46f2b5bb19' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a');
+UPDATE user_preferences SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '3d8f77e5-f449-5822-98ac-6a46f2b5bb19';
+UPDATE categories SET parent_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE parent_id = '3d8f77e5-f449-5822-98ac-6a46f2b5bb19';
 DELETE FROM categories WHERE id = '3d8f77e5-f449-5822-98ac-6a46f2b5bb19';
 UPDATE listings SET category_id = 'a55fb5d3-11f5-5f66-a2c5-fc61a467656b' WHERE category_id = 'f0b6eec1-9e45-5633-9e3c-4d15844fac95';
 DELETE FROM user_preferences WHERE category_id = 'f0b6eec1-9e45-5633-9e3c-4d15844fac95' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'a55fb5d3-11f5-5f66-a2c5-fc61a467656b');
@@ -1690,3 +1636,97 @@ DELETE FROM user_preferences WHERE category_id = '93f2f6a2-6935-5c87-becd-c65ef9
 UPDATE user_preferences SET category_id = 'a55fb5d3-11f5-5f66-a2c5-fc61a467656b' WHERE category_id = '93f2f6a2-6935-5c87-becd-c65ef92c8b84';
 UPDATE categories SET parent_id = 'a55fb5d3-11f5-5f66-a2c5-fc61a467656b' WHERE parent_id = '93f2f6a2-6935-5c87-becd-c65ef92c8b84';
 DELETE FROM categories WHERE id = '93f2f6a2-6935-5c87-becd-c65ef92c8b84';
+-- Replace the former Femme Ensembles category with the general Autres category.
+UPDATE listings SET category_id = 'bd44b1c2-d7ba-441c-a324-a21b7676835a' WHERE category_id = '8a8c0ae5-81e4-57e2-8e6f-4e59df4e5c89';
+DELETE FROM user_preferences WHERE category_id = '8a8c0ae5-81e4-57e2-8e6f-4e59df4e5c89' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'bd44b1c2-d7ba-441c-a324-a21b7676835a');
+UPDATE user_preferences SET category_id = 'bd44b1c2-d7ba-441c-a324-a21b7676835a' WHERE category_id = '8a8c0ae5-81e4-57e2-8e6f-4e59df4e5c89';
+UPDATE categories SET parent_id = 'bd44b1c2-d7ba-441c-a324-a21b7676835a' WHERE parent_id = '8a8c0ae5-81e4-57e2-8e6f-4e59df4e5c89';
+DELETE FROM categories WHERE id = '8a8c0ae5-81e4-57e2-8e6f-4e59df4e5c89';
+
+-- Consolidate deferred Homme categories for launch, preserving listings and preferences.
+-- 'Costumes' -> 'Autres'
+UPDATE listings SET category_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE category_id = 'c3765cfa-7d9c-5f34-af3d-6512d9f740f7';
+DELETE FROM user_preferences WHERE category_id = 'c3765cfa-7d9c-5f34-af3d-6512d9f740f7' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '83c74245-a574-4901-bf3e-6b431b4f339e');
+UPDATE user_preferences SET category_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE category_id = 'c3765cfa-7d9c-5f34-af3d-6512d9f740f7';
+UPDATE categories SET parent_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE parent_id = 'c3765cfa-7d9c-5f34-af3d-6512d9f740f7';
+DELETE FROM categories WHERE id = 'c3765cfa-7d9c-5f34-af3d-6512d9f740f7';
+-- 'Vêtements de sport' -> 'Autres'
+UPDATE listings SET category_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE category_id = 'a4ddd3ab-d878-5993-a191-c09bf1839df2';
+DELETE FROM user_preferences WHERE category_id = 'a4ddd3ab-d878-5993-a191-c09bf1839df2' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '83c74245-a574-4901-bf3e-6b431b4f339e');
+UPDATE user_preferences SET category_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE category_id = 'a4ddd3ab-d878-5993-a191-c09bf1839df2';
+UPDATE categories SET parent_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE parent_id = 'a4ddd3ab-d878-5993-a191-c09bf1839df2';
+DELETE FROM categories WHERE id = 'a4ddd3ab-d878-5993-a191-c09bf1839df2';
+-- 'Pyjamas et sous-vêtements' -> 'Autres'
+UPDATE listings SET category_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE category_id = 'd85f47ee-c40b-51ec-b098-e982278439af';
+DELETE FROM user_preferences WHERE category_id = 'd85f47ee-c40b-51ec-b098-e982278439af' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '83c74245-a574-4901-bf3e-6b431b4f339e');
+UPDATE user_preferences SET category_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE category_id = 'd85f47ee-c40b-51ec-b098-e982278439af';
+UPDATE categories SET parent_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE parent_id = 'd85f47ee-c40b-51ec-b098-e982278439af';
+DELETE FROM categories WHERE id = 'd85f47ee-c40b-51ec-b098-e982278439af';
+-- 'Ceintures' -> 'Ceintures'
+UPDATE listings SET category_id = 'd857a2d6-aad8-4368-8088-407e27a1c7c5' WHERE category_id = 'ea8796e2-d220-52ff-b962-63afc9a6a25c';
+DELETE FROM user_preferences WHERE category_id = 'ea8796e2-d220-52ff-b962-63afc9a6a25c' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'd857a2d6-aad8-4368-8088-407e27a1c7c5');
+UPDATE user_preferences SET category_id = 'd857a2d6-aad8-4368-8088-407e27a1c7c5' WHERE category_id = 'ea8796e2-d220-52ff-b962-63afc9a6a25c';
+UPDATE categories SET parent_id = 'd857a2d6-aad8-4368-8088-407e27a1c7c5' WHERE parent_id = 'ea8796e2-d220-52ff-b962-63afc9a6a25c';
+DELETE FROM categories WHERE id = 'ea8796e2-d220-52ff-b962-63afc9a6a25c';
+-- 'Chapeaux, casquettes et bonnets' -> 'Chapeaux, casquettes et bonnets'
+UPDATE listings SET category_id = 'eaee4196-c9af-4dc6-98a2-f68044f5b089' WHERE category_id = '6d31aaac-96b8-5660-93b6-ee7ffc6ce178';
+DELETE FROM user_preferences WHERE category_id = '6d31aaac-96b8-5660-93b6-ee7ffc6ce178' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = 'eaee4196-c9af-4dc6-98a2-f68044f5b089');
+UPDATE user_preferences SET category_id = 'eaee4196-c9af-4dc6-98a2-f68044f5b089' WHERE category_id = '6d31aaac-96b8-5660-93b6-ee7ffc6ce178';
+UPDATE categories SET parent_id = 'eaee4196-c9af-4dc6-98a2-f68044f5b089' WHERE parent_id = '6d31aaac-96b8-5660-93b6-ee7ffc6ce178';
+DELETE FROM categories WHERE id = '6d31aaac-96b8-5660-93b6-ee7ffc6ce178';
+-- 'Maillots de bain' -> 'Autres'
+UPDATE listings SET category_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE category_id = '3e478d74-a08e-5731-9707-42867984af83';
+DELETE FROM user_preferences WHERE category_id = '3e478d74-a08e-5731-9707-42867984af83' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '83c74245-a574-4901-bf3e-6b431b4f339e');
+UPDATE user_preferences SET category_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE category_id = '3e478d74-a08e-5731-9707-42867984af83';
+UPDATE categories SET parent_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE parent_id = '3e478d74-a08e-5731-9707-42867984af83';
+DELETE FROM categories WHERE id = '3e478d74-a08e-5731-9707-42867984af83';
+-- 'Ensembles' -> 'Autres'
+UPDATE listings SET category_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE category_id = 'c3ebd422-772b-5da4-a10d-c28b8a4d5a7a';
+DELETE FROM user_preferences WHERE category_id = 'c3ebd422-772b-5da4-a10d-c28b8a4d5a7a' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '83c74245-a574-4901-bf3e-6b431b4f339e');
+UPDATE user_preferences SET category_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE category_id = 'c3ebd422-772b-5da4-a10d-c28b8a4d5a7a';
+UPDATE categories SET parent_id = '83c74245-a574-4901-bf3e-6b431b4f339e' WHERE parent_id = 'c3ebd422-772b-5da4-a10d-c28b8a4d5a7a';
+DELETE FROM categories WHERE id = 'c3ebd422-772b-5da4-a10d-c28b8a4d5a7a';
+-- 'Cravates et nœuds papillon' -> 'Autres'
+UPDATE listings SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '4875829f-51e7-59fe-885d-3f4294256486';
+DELETE FROM user_preferences WHERE category_id = '4875829f-51e7-59fe-885d-3f4294256486' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a');
+UPDATE user_preferences SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '4875829f-51e7-59fe-885d-3f4294256486';
+UPDATE categories SET parent_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE parent_id = '4875829f-51e7-59fe-885d-3f4294256486';
+DELETE FROM categories WHERE id = '4875829f-51e7-59fe-885d-3f4294256486';
+
+-- Move gender-specific accessory categories into the standalone Accessoires branch.
+-- Former gender-specific Sacs
+UPDATE listings SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1';
+DELETE FROM user_preferences WHERE category_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7');
+UPDATE user_preferences SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1';
+UPDATE categories SET parent_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE parent_id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1';
+DELETE FROM categories WHERE id = 'ad948d76-aa80-5be7-8f27-45c4c8ab52d1';
+-- Former gender-specific Accessoires
+UPDATE listings SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37';
+DELETE FROM user_preferences WHERE category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a');
+UPDATE user_preferences SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37';
+UPDATE categories SET parent_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE parent_id = '6cf54c8e-d29c-555d-8a29-330d75d52b37';
+DELETE FROM categories WHERE id = '6cf54c8e-d29c-555d-8a29-330d75d52b37';
+-- Former gender-specific Accessoires
+UPDATE listings SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36';
+DELETE FROM user_preferences WHERE category_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a');
+UPDATE user_preferences SET category_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE category_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36';
+UPDATE categories SET parent_id = '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a' WHERE parent_id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36';
+DELETE FROM categories WHERE id = 'b89e2afd-f253-565b-b8c8-e7d9f140bf36';
+-- Former gender-specific Sacs
+UPDATE listings SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b';
+DELETE FROM user_preferences WHERE category_id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7');
+UPDATE user_preferences SET category_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE category_id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b';
+UPDATE categories SET parent_id = '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7' WHERE parent_id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b';
+DELETE FROM categories WHERE id = '353aa7ae-e01d-545c-99c2-9fa3264fdb9b';
+-- Former gender-specific Montres et bijoux
+UPDATE listings SET category_id = '33713b47-24cc-48bd-87a0-bc6bf9026428' WHERE category_id = 'd564afe6-338a-5fcb-acdb-5786b3db0648';
+DELETE FROM user_preferences WHERE category_id = 'd564afe6-338a-5fcb-acdb-5786b3db0648' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '33713b47-24cc-48bd-87a0-bc6bf9026428');
+UPDATE user_preferences SET category_id = '33713b47-24cc-48bd-87a0-bc6bf9026428' WHERE category_id = 'd564afe6-338a-5fcb-acdb-5786b3db0648';
+UPDATE categories SET parent_id = '33713b47-24cc-48bd-87a0-bc6bf9026428' WHERE parent_id = 'd564afe6-338a-5fcb-acdb-5786b3db0648';
+DELETE FROM categories WHERE id = 'd564afe6-338a-5fcb-acdb-5786b3db0648';
+-- Former gender-specific Montres et bijoux
+UPDATE listings SET category_id = '33713b47-24cc-48bd-87a0-bc6bf9026428' WHERE category_id = '09605735-0280-5add-bd7f-d49ad83746ce';
+DELETE FROM user_preferences WHERE category_id = '09605735-0280-5add-bd7f-d49ad83746ce' AND user_id IN (SELECT user_id FROM user_preferences WHERE category_id = '33713b47-24cc-48bd-87a0-bc6bf9026428');
+UPDATE user_preferences SET category_id = '33713b47-24cc-48bd-87a0-bc6bf9026428' WHERE category_id = '09605735-0280-5add-bd7f-d49ad83746ce';
+UPDATE categories SET parent_id = '33713b47-24cc-48bd-87a0-bc6bf9026428' WHERE parent_id = '09605735-0280-5add-bd7f-d49ad83746ce';
+DELETE FROM categories WHERE id = '09605735-0280-5add-bd7f-d49ad83746ce';

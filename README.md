@@ -1,43 +1,34 @@
-# Vestio Backend
+# Vestyy Backend
 
-Vestio Backend is a Spring Boot application providing the RESTful API for the Vestio platform. It handles user authentication, profile management, and item listings.
+Vestyy Backend is a Spring Boot application providing the RESTful API for the Vestyy platform. It handles user authentication, profile management, and item listings.
 
-## Account confirmation and welcome email (Resend)
+## Transactional email Lambda
 
-Successful signups publish a verification-PIN event. After the database transaction
-commits, `EmailService` sends a six-digit confirmation PIN using Resend. After
-confirmation, it sends a personalized French welcome email using the Resend
-Java SDK. Both emails use the shared HTML layout at
-`src/main/resources/templates/email/layout.html`, with body fragments in
-`welcome.html` and `verification.html` in the same directory. `EmailTemplate`
-renders HTML, subject, and plain text; dynamic values are escaped and inserted
-in one pass. Update the layout once to change the branding for every email. It
-uses Vestio’s cream, coral, lime, and black palette. A plain-text version is
-included. The backend confirms the Cognito account only after validating its own PIN.
+The backend invokes the separate `email-function` project directly with AWS Lambda
+`InvocationType=Event` using the nonblocking AWS `LambdaAsyncClient`. The email Lambda owns Resend, the shared French HTML
+layout, all message templates and plain-text alternatives. The backend does not
+load the Resend API key or render email; it only requests delivery through the Lambda.
 
-Configuration is identical across environments:
+Configure `EMAIL_LAMBDA_FUNCTION_NAME` with the environment's `live` alias ARN
+and `EMAIL_ENABLED` (default `true`). Terraform publishes the alias ARN in the
+backend's Parameter Store environment and injects it into production containers.
+The caller's AWS credentials need `lambda:InvokeFunction` on that alias only.
 
-| Setting | Purpose | Default |
-| --- | --- | --- |
-| `RESEND_API_KEY` | Resend credential, supplied through secrets/environment | Empty (delivery skipped with a warning) |
-| `EMAIL_FROM` | Sender on your verified Resend domain | `Vestio <onboarding@resend.dev>` (development only) |
-| `EMAIL_SITE_URL` | Website destination in welcome emails; absolute HTTPS URL | `https://vestio.ma` |
-| `EMAIL_ENABLED` | Enable confirmation and welcome email delivery | `true` |
+Verification, account-confirmed welcome, password reset and password-changed
+emails are requested after their database transaction commits. Rollbacks send
+nothing. PIN events carry the database expiry, so delayed PIN requests are
+skipped after expiry. Welcome delivery uses the account UUID; other auth messages
+use their PIN/reset UUID as the stable delivery ID. The email Lambda passes a
+message-type-prefixed idempotency key to Resend.
 
-The local profile already imports `DEV/RESEND_API_KEY` from AWS Secrets Manager.
-For deployed environments, inject the matching secret as `RESEND_API_KEY` and set
-`EMAIL_FROM` to an address on your verified sending domain. Creating the secret
-alone does not inject it into the running application. The Resend onboarding
-sender can only deliver to the account owner's address; production signups need
-a verified sender. See [Resend’s Java setup](https://resend.com/docs/send-with-java).
-Set `EMAIL_ENABLED=false` in environments where signup must not send real mail;
-tests disable it and exercise delivery with a mocked Resend client.
-
-Delivery uses per-PIN confirmation and per-account welcome idempotency keys and a five-second request timeout.
-Failures log the account ID and exception type without credentials or email content,
-and do not fail signup. Sending is synchronous after commit and may add up to the
-request timeout to signup latency. This is best-effort delivery: there is no durable
-queue or automatic replay after a process crash or provider failure.
+Invocation requests, acceptance and failures are logged with email type and user UUID
+only. Recipients, PINs, template values and exception details are never logged.
+The backend does not wait for AWS to accept the request; completion is handled by
+the async client callback. Invocation failures do not fail committed account actions. There is no database
+outbox: a crash or failed initial invocation after commit can lose a request.
+Users can request another confirmation/reset PIN. Once AWS accepts a request,
+Lambda retries delivery failures and sends exhausted requests to its failure
+queue. See `email-function/README.md` for the contract and deployment sequence.
 
 ## Technologies
 
@@ -127,7 +118,7 @@ GitHub Actions runs all tests and the verification tasks.
 `.github/workflows/ci.yml` follows the image optimizer pipeline and calls
 `yola-org/shared-workflows` for version calculation, Java 25 tests, packaging,
 and Docker publishing. Pull requests to `main` run verification; pushes to
-`main` also publish `vestio/backend` to ECR and create the release tag after
+`main` also publish `vestyy/backend` to ECR and create the release tag after
 publishing succeeds. After tagging, `infra-bump` opens a PR against `aws-infra`
 `dev` to update `backend_image_tag` in `envs/dev/terraform.tfvars`. Manual runs
 perform verification only.
@@ -366,9 +357,9 @@ The original `db/changelog/domains/users.yaml` was rewritten, as requested, with
 not an upgrade migration: databases that already applied `create-users-domain`
 need a separate migration (or an intentional reset) before this version runs.
 Cognito automatic verification and email recovery are disabled; all application
-email is sent by the backend through Resend.
+email is requested by the backend and delivered by the email Lambda through Resend.
 Deploy the matching Cognito configuration and scoped IAM permissions from aws-infra
-before enabling this flow. Configure `RESEND_API_KEY`, `EMAIL_FROM`, and `EMAIL_ENABLED`
+before enabling this flow. Configure `EMAIL_LAMBDA_FUNCTION_NAME` and `EMAIL_ENABLED` in the backend, and the Resend secret and sender in the email Lambda
 for actual mail delivery. Terraform changes are prepared only, not applied.
 
 ### Password reset and shared PIN purposes
