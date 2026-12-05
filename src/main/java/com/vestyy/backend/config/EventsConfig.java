@@ -19,7 +19,8 @@ public class EventsConfig {
         return HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     }
 
-    // Singleton service bean. Local imports dev parameters; deployments supply env vars.
+    // Prod uses APPSYNC_EVENTS_HTTP_ENDPOINT from the infra launch template.
+    // Local imports the dev endpoint from Parameter Store; keep domain names in infra.
     @Bean
     public AppSyncEventsPublisher appSyncEventsPublisher(
             @Value("${APPSYNC_EVENTS_HTTP_ENDPOINT}") URI endpoint,

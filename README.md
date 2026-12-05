@@ -82,6 +82,13 @@ default AWS credentials or `AWS_PROFILE`. Your local identity needs
 `chat` and `notifications` namespaces. Dev/prod continue to receive
 `APPSYNC_EVENTS_HTTP_ENDPOINT` and `APPSYNC_EVENTS_REGION` as environment variables.
 `EventsConfig` injects the resolved endpoint into the singleton publisher.
+The production launch template supplies
+`APPSYNC_EVENTS_HTTP_ENDPOINT=https://appsync.vestyy.com/event`; local development
+reads `https://dev.appsync.vestyy.com/event` from `/DEV/APPSYNC_EVENTS_HTTP_ENDPOINT`.
+These domains are managed by `aws-infra`. Apply the custom-domain infrastructure
+before switching deployed publishers. Keep production configuration injected by
+the launch template; the backend has no hardcoded endpoint or fallback and does
+not read Parameter Store outside the `local` profile.
 Pass the user's ID to `dispatchEvent` and handle its returned
 `CompletableFuture` to observe publication failures.
 

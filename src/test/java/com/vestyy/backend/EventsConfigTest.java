@@ -2,6 +2,9 @@ package com.vestyy.backend;
 
 import org.springframework.core.env.MutablePropertySources;
 import org.springframework.core.env.PropertySource;
+import org.springframework.core.env.SystemEnvironmentPropertySource;
+
+import java.util.Map;
 import io.awspring.cloud.parameterstore.ParameterStorePropertySource;
 import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.core.io.FileSystemResource;
@@ -29,10 +32,23 @@ class EventsConfigTest {
             .withPropertyValues("aws.region=ca-central-1");
 
     @Test
-    void createsSingletonPublisherFromResolvedProperties() {
-        runner.withPropertyValues("APPSYNC_EVENTS_HTTP_ENDPOINT=https://example.appsync-api.ca-central-1.amazonaws.com/event")
+    void createsSingletonPublisherFromProdLaunchTemplateEnvironment() throws Exception {
+        PropertySource<?> base = new YamlPropertySourceLoader()
+                .load("base", new FileSystemResource("src/main/resources/application.yaml")).getFirst();
+        runner.withInitializer(context -> {
+                    context.getEnvironment().setActiveProfiles("prod");
+                    context.getEnvironment().getPropertySources().addLast(base);
+                    context.getEnvironment().getPropertySources().addFirst(
+                            new SystemEnvironmentPropertySource("launchTemplate", Map.of(
+                                    "APPSYNC_EVENTS_HTTP_ENDPOINT", "https://appsync.vestyy.com/event",
+                                    "APPSYNC_EVENTS_REGION", "ca-central-1")));
+                })
                 .run(context -> {
-                    assertThat(context).hasSingleBean(AppSyncEventsPublisher.class);
+                    assertThat(context).hasNotFailed().hasSingleBean(AppSyncEventsPublisher.class);
+                    assertThat(context.getEnvironment().getProperty("APPSYNC_EVENTS_HTTP_ENDPOINT"))
+                            .isEqualTo("https://appsync.vestyy.com/event");
+                    assertThat(context.getEnvironment().getProperty("spring.cloud.aws.parameterstore.enabled", Boolean.class))
+                            .isFalse();
                     assertThat(context.getBean(AppSyncEventsPublisher.class))
                             .isSameAs(context.getBean(AppSyncEventsPublisher.class));
                 });
@@ -56,7 +72,7 @@ class EventsConfigTest {
             assertThat(request.path()).isEqualTo("/DEV/");
             return GetParametersByPathResponse.builder().parameters(
                     Parameter.builder().name("/DEV/APPSYNC_EVENTS_HTTP_ENDPOINT")
-                            .value("https://example.appsync-api.ca-central-1.amazonaws.com/event").build(),
+                            .value("https://dev.appsync.vestyy.com/event").build(),
                     Parameter.builder().name("/DEV/APPSYNC_EVENTS_REGION").value("ca-central-1").build()).build();
         });
         ParameterStorePropertySource parameters = new ParameterStorePropertySource(location.substring("aws-parameterstore:".length()), ssm);
@@ -72,7 +88,7 @@ class EventsConfigTest {
             assertThat(context.getEnvironment().getProperty("spring.cloud.aws.parameterstore.enabled", Boolean.class)).isTrue();
             assertThat(context.getEnvironment().getProperty("spring.cloud.aws.parameterstore.region")).isNotBlank();
             assertThat(context.getEnvironment().getProperty("APPSYNC_EVENTS_HTTP_ENDPOINT"))
-                    .isEqualTo("https://example.appsync-api.ca-central-1.amazonaws.com/event");
+                    .isEqualTo("https://dev.appsync.vestyy.com/event");
         });
     }
 
