@@ -123,7 +123,7 @@ GitHub Actions runs all tests and the verification tasks.
 ## GitHub Actions
 
 `.github/workflows/ci.yml` follows the image optimizer pipeline and calls
-`yola-org/shared-workflows` for version calculation, Java 25 tests, packaging,
+`vestyy-app/shared-workflows` for version calculation, Java 25 tests, packaging,
 and Docker publishing. Pull requests to `main` run verification; pushes to
 `main` also publish `vestyy/backend` to ECR and create the release tag after
 publishing succeeds. After tagging, `infra-bump` opens a PR against `aws-infra`
@@ -132,7 +132,7 @@ perform verification only.
 
 Configure repository secrets `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and
 `INFRA_GITHUB_TOKEN` (release tagging and contents/pull-request write access to
-`yola-org/aws-infra`), plus repository variables `AWS_REGION`
+`vestyy-app/cloud-infrastructure`), plus repository variables `AWS_REGION`
 and `ECR_REGISTRY`, as described in the shared workflows setup guide. The
 shared workflows repository must allow this repository to call its workflows.
 
@@ -231,7 +231,7 @@ gpr.key=YOUR_TOKEN_WITH_READ_PACKAGES
 
 Alternatively, set `GITHUB_ACTOR` and `PACKAGES_READ_TOKEN` (or `GITHUB_TOKEN`).
 CI passes `PACKAGES_READ_TOKEN`, falling back to `INFRA_GITHUB_TOKEN`. Configure
-a token with `read:packages` and access to the `yola-org/vestio-common` package.
+a token with `read:packages` and access to the `vestyy-app/shared-core` package.
 The reusable Gradle workflows in `shared-workflows` must include package authentication.
 
 ### Listing visibility
