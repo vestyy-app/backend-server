@@ -92,6 +92,9 @@ public class AuthService {
         } catch (UsernameExistsException duplicate) {
             // Cognito can retain an account after a local database reset or failed signup commit.
             throw emailAlreadyRegistered();
+        } catch (InvalidPasswordException invalidPassword) {
+            throw new BadRequestException(ErrorCode.ERR_PASSWORD_POLICY,
+                    "Use at least 12 characters, including uppercase and lowercase letters, a number, and a symbol (for example, ! or @).");
         }
 
         // 2. Save user in local DB
