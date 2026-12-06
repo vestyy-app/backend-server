@@ -74,7 +74,15 @@ public class ListingController {
      */
     @GetMapping
     public ResponseEntity<PaginatedResult<ListingSummaryDto>> getAllListings(
-            @RequestParam(defaultValue = "12") @Min(1) @Max(100) int size,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+            @RequestParam(defaultValue = "0") @Min(0) int page) {
+        return ResponseEntity.ok(listingService.getAllListings(size, page));
+    }
+
+    /** Retrieves available listings across all categories, newest first. */
+    @GetMapping("/latest")
+    public ResponseEntity<PaginatedResult<ListingSummaryDto>> getLatestListings(
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
             @RequestParam(defaultValue = "0") @Min(0) int page) {
         return ResponseEntity.ok(listingService.getAllListings(size, page));
     }
@@ -82,7 +90,7 @@ public class ListingController {
     @GetMapping("/search")
     public ResponseEntity<PaginatedResult<ListingSummaryDto>> searchListings(
             @Valid @ModelAttribute ListingSearchFilters filters,
-            @RequestParam(defaultValue = "12") @Min(1) @Max(100) int size,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
             @RequestParam(defaultValue = "0") @Min(0) int page) {
         return ResponseEntity.ok(listingService.searchListings(filters, size, page));
     }
@@ -147,7 +155,7 @@ public class ListingController {
     @AuthRequired
     @GetMapping("/favorites")
     public ResponseEntity<PaginatedResult<ListingSummaryDto>> getFavorites(
-            @RequestParam(defaultValue = "12") @Min(1) @Max(100) int size,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(required = false) @Size(max = 100) List<UUID> listingIds) {
         return ResponseEntity.ok(listingService.getFavorites(size, page, listingIds));
@@ -156,7 +164,7 @@ public class ListingController {
     @AuthRequired
     @GetMapping("/pending")
     public ResponseEntity<PaginatedResult<ListingSummaryDto>> getPendingListingsForUser(
-            @RequestParam(defaultValue = "12") @Min(1) @Max(100) int size,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
             @RequestParam(defaultValue = "0") @Min(0) int page) {
         return ResponseEntity.ok(listingService.getPendingListingsForUser(size, page));
     }
@@ -165,7 +173,7 @@ public class ListingController {
     @GetMapping("/mine")
     public ResponseEntity<PaginatedResult<ListingSummaryDto>> getListingsForCurrentUser(
             @RequestParam(required = false) ListingStatus status,
-            @RequestParam(defaultValue = "12") @Min(1) @Max(100) int size,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
             @RequestParam(defaultValue = "0") @Min(0) int page) {
         return ResponseEntity.ok(listingService.getListingsForCurrentUser(size, page, status));
     }

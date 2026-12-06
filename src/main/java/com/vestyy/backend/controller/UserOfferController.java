@@ -23,14 +23,14 @@ public class UserOfferController {
     @GetMapping("/sent")
     public PaginatedResult<OfferSummaryDto> getSentOffers(
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "12") @Min(1) @Max(100) int size) {
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return offerService.getSentOffers(page, size);
     }
 
     @GetMapping("/received")
     public PaginatedResult<OfferSummaryDto> getReceivedOffers(
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "12") @Min(1) @Max(100) int size) {
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return offerService.getReceivedOffers(page, size);
     }
 }

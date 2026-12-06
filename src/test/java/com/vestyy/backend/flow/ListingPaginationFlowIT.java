@@ -13,6 +13,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class ListingPaginationFlowIT extends AbstractControllerTest {
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
     @Test
     void listingTotalsRespectSearchOwnerAndStatusFilters() throws Exception {
         for (int index = 0; index < 5; index++) createTestListing("Paged coat " + index, testUser, testCity, testCategory);
@@ -46,6 +49,30 @@ class ListingPaginationFlowIT extends AbstractControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @Test
+    void latestListingsArePublicAvailableAndNewestFirstAcrossCategories() throws Exception {
+        Listing older = createTestListing("Older", testUser, testCity, testCategory);
+        var otherCategory = categoryRepository.saveAndFlush(com.vestyy.backend.entity.Category.builder()
+                .id(UUID.randomUUID()).name("Other category").build());
+        Listing newer = createTestListing("Newer", testUser, testCity, otherCategory);
+        Listing pending = createTestListing("Hidden", testUser, testCity, testCategory);
+        pending.setStatus(ListingStatus.PENDING);
+        listingRepository.saveAndFlush(pending);
+        // Set explicit timestamps so ordering never depends on test execution speed.
+        jdbcTemplate.update("UPDATE listings SET created_at = ? WHERE id = ?",
+                java.sql.Timestamp.from(java.time.Instant.parse("2026-01-01T00:00:00Z")), older.getId());
+        jdbcTemplate.update("UPDATE listings SET created_at = ? WHERE id = ?",
+                java.sql.Timestamp.from(java.time.Instant.parse("2026-01-02T00:00:00Z")), newer.getId());
+        mockMvc.perform(get("/api/listings/latest").param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].id").value(newer.getId().toString()))
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.totalPages").value(2));
+        mockMvc.perform(get("/api/listings/latest").param("size", "1").param("page", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].id").value(older.getId().toString()));
     }
 
     @Test
@@ -84,8 +111,18 @@ class ListingPaginationFlowIT extends AbstractControllerTest {
     }
 
     @Test
+    void listingCollectionsDefaultToTwentyItemsPerPage() throws Exception {
+        for (String path : List.of("/api/listings", "/api/listings/latest", "/api/listings/search",
+                "/api/listings/mine", "/api/listings/pending", "/api/listings/favorites")) {
+            mockMvc.perform(get(path).with(authenticatedUser(testUser)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.size").value(20));
+        }
+    }
+
+    @Test
     void rejectsInvalidPaginationOnEveryListingCollection() throws Exception {
-        for (String path : List.of("/api/listings", "/api/listings/search", "/api/listings/mine", "/api/listings/pending", "/api/listings/favorites")) {
+        for (String path : List.of("/api/listings/latest", "/api/listings", "/api/listings/search", "/api/listings/mine", "/api/listings/pending", "/api/listings/favorites")) {
             mockMvc.perform(get(path).with(authenticatedUser(testUser)).param("size", "0"))
                     .andExpect(status().isBadRequest());
             mockMvc.perform(get(path).with(authenticatedUser(testUser)).param("size", "101"))
