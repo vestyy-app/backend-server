@@ -2,19 +2,23 @@ package com.vestyy.backend.flow;
 
 import com.vestio.common.entity.enums.ListingStatus;
 import com.vestyy.backend.controller.AbstractControllerTest;
+import com.vestyy.backend.entity.Category;
 import com.vestyy.backend.entity.Listing;
 import com.vestyy.backend.entity.User;
-import org.junit.jupiter.api.Test;
-
-import java.util.UUID;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class ListingPaginationFlowIT extends AbstractControllerTest {
-    @org.springframework.beans.factory.annotation.Autowired
-    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @Test
     void listingTotalsRespectSearchOwnerAndStatusFilters() throws Exception {
@@ -54,7 +58,7 @@ class ListingPaginationFlowIT extends AbstractControllerTest {
     @Test
     void latestListingsArePublicAvailableAndNewestFirstAcrossCategories() throws Exception {
         Listing older = createTestListing("Older", testUser, testCity, testCategory);
-        var otherCategory = categoryRepository.saveAndFlush(com.vestyy.backend.entity.Category.builder()
+        var otherCategory = categoryRepository.saveAndFlush(Category.builder()
                 .id(UUID.randomUUID()).name("Other category").build());
         Listing newer = createTestListing("Newer", testUser, testCity, otherCategory);
         Listing pending = createTestListing("Hidden", testUser, testCity, testCategory);
@@ -62,9 +66,9 @@ class ListingPaginationFlowIT extends AbstractControllerTest {
         listingRepository.saveAndFlush(pending);
         // Set explicit timestamps so ordering never depends on test execution speed.
         jdbcTemplate.update("UPDATE listings SET created_at = ? WHERE id = ?",
-                java.sql.Timestamp.from(java.time.Instant.parse("2026-01-01T00:00:00Z")), older.getId());
+                Timestamp.from(Instant.parse("2026-01-01T00:00:00Z")), older.getId());
         jdbcTemplate.update("UPDATE listings SET created_at = ? WHERE id = ?",
-                java.sql.Timestamp.from(java.time.Instant.parse("2026-01-02T00:00:00Z")), newer.getId());
+                Timestamp.from(Instant.parse("2026-01-02T00:00:00Z")), newer.getId());
         mockMvc.perform(get("/api/listings/latest").param("size", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].id").value(newer.getId().toString()))
