@@ -358,6 +358,52 @@ listing entities. A nonempty page uses five SQL queries including the filtered
 count, excluding optional category-tree expansion. Authenticated lists also resolve
 the current user. Collection enrichment is limited to the requested page.
 
+`GET /api/listings/{id}/suggestions` and `/api/listings/{id}/publisher-listings`
+are public and use the same `PaginatedResult<ListingSummaryDto>` response. Their
+zero-based `page` defaults to 0; `size` defaults to 4 and accepts 1–24. An unavailable
+or missing source listing returns 404. Candidates must be `AVAILABLE` and exclude
+the source listing.
+
+Suggestions prioritize (1) similar title + exact category + a shared city,
+(2) similar title + exact category elsewhere, (3) exact category + a shared city,
+(4) exact category elsewhere, then (5) shared city in another category.
+Each tier sorts by normalized title trigram similarity descending, then creation
+time and ID descending. There is no unrelated global fallback.
+
+A strong title match starts at `0.30` (inclusive). This is an initial calibration
+against the 24 public listings available on 2026-12-07: the strongest related
+same-category pairs scored approximately 0.316, 0.322 and 0.467, while the largest
+cross-category incidental match scored approximately 0.231. This small sample is
+not a labeled relevance benchmark. Set `LISTING_SUGGESTIONS_TITLE_SIMILARITY_THRESHOLD`
+to tune the threshold; values must be finite and between 0 and 1.
+PostgreSQL uses `pg_trgm` through `listing_title_similarity`. The migration enables
+the extension and adds an available-publisher index. Recommendations require
+PostgreSQL; there is no Java implementation or H2 alias.
+
+Suggestions include at most **two listings per publisher across all pages**.
+Spring Data `@Query` uses Hibernate's JPQL dialect with derived roots and
+`row_number() over (partition by publisher)` to choose each publisher's best two
+before pagination and counting. Filtering after fetching a page would create
+short pages and incorrect totals, so both the card and count queries apply the
+same database cap. The count shares only the candidate eligibility filters and sums
+`min(matching listings, 2)` per publisher, skipping title scoring, sorting and
+window functions. Card fields are projected directly and only that page's
+collections are enriched. MapStruct's `ListingSummaryMapper` and the shared
+`PaginationMapper` produce the response. Nonempty pages require at most six SQL
+queries, including source visibility, the card page, its count, and three bounded
+collection queries.
+
+Publisher results contain all that publisher's other available listings, newest
+first, without the suggestions-only two-item cap. The frontend hides an empty publisher block and independently loads more
+pages in either section. Notification history also uses `PaginatedResult`; its
+unread count comes from the existing `/api/notifications/unread-count` endpoint.
+
+`ListingRecommendationsFlowIT` runs recommendation HTTP, multilingual ranking,
+publisher-cap and pagination tests against a PostgreSQL 17 Testcontainers database.
+This exercises the actual `pg_trgm` implementation and Liquibase migration instead
+of emulating PostgreSQL behavior in H2. Docker is required for these tests; they
+skip when Docker is unavailable. Other backend tests retain their H2 configuration.
+
 ### Email confirmation API and schema
 
 `POST /api/auth/signup` creates an unverified user and emails a PIN after commit.

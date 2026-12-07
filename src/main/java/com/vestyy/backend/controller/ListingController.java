@@ -67,6 +67,20 @@ public class ListingController {
         return ResponseEntity.ok(listingService.getListing(id));
     }
 
+    @GetMapping("/{id}/suggestions")
+    public ResponseEntity<PaginatedResult<ListingSummaryDto>> getSuggestions(@PathVariable UUID id,
+            @RequestParam(defaultValue = "4") @Min(1) @Max(24) int size,
+            @RequestParam(defaultValue = "0") @Min(0) int page) {
+        return ResponseEntity.ok(listingService.getSuggestions(id, size, page));
+    }
+
+    @GetMapping("/{id}/publisher-listings")
+    public ResponseEntity<PaginatedResult<ListingSummaryDto>> getPublisherListings(@PathVariable UUID id,
+            @RequestParam(defaultValue = "4") @Min(1) @Max(24) int size,
+            @RequestParam(defaultValue = "0") @Min(0) int page) {
+        return ResponseEntity.ok(listingService.getPublisherListings(id, size, page));
+    }
+
     /**
      * Endpoint to retrieve a page of available listings.
      *

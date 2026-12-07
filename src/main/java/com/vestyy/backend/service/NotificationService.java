@@ -11,7 +11,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.vestyy.backend.dto.NotificationDto;
-import com.vestyy.backend.dto.NotificationPageDto;
+import com.vestyy.backend.dto.PaginatedResult;
+import com.vestyy.backend.mapper.PaginationMapper;
 import com.vestyy.backend.security.UserContext;
 import com.vestyy.backend.http.errors.ErrorCode;
 import com.vestyy.backend.http.errors.exception.ResourceNotFoundException;
@@ -59,15 +60,13 @@ public class NotificationService {
     }
 
     @Transactional(readOnly = true)
-    public NotificationPageDto list(int page, int size, boolean unreadOnly) {
+    public PaginatedResult<NotificationDto> list(int page, int size, boolean unreadOnly) {
         UUID userId = userContext.getCurrentUser().getId();
         PageRequest pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
         Page<Notification> notifications = unreadOnly
                 ? notificationRepository.findByUserIdAndReadAtIsNull(userId, pageable)
                 : notificationRepository.findByUserId(userId, pageable);
-        return new NotificationPageDto(notifications.getContent().stream().map(NotificationDto::from).toList(),
-                page, size, notifications.getTotalElements(), notifications.getTotalPages(),
-                notificationRepository.countByUserIdAndReadAtIsNull(userId));
+        return PaginationMapper.from(notifications.map(NotificationDto::from));
     }
 
     @Transactional(readOnly = true)

@@ -16,6 +16,9 @@ import com.vestyy.backend.repository.CityRepository;
 import com.vestyy.backend.repository.FavoriteRepository;
 import com.vestyy.backend.repository.ListingRepository;
 import com.vestyy.backend.repository.ListingSummaryRepository;
+import com.vestyy.backend.repository.ListingRecommendationRepository;
+import com.vestyy.backend.mapper.ListingSummaryMapper;
+import org.springframework.data.domain.Page;
 import com.vestyy.backend.repository.ListingSearchSpecification;
 import com.vestyy.backend.repository.SizeRepository;
 import com.vestyy.backend.service.AssetService.UploadedAsset;
@@ -29,6 +32,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import com.vestyy.backend.config.properties.ListingSuggestionProperties;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -59,6 +63,36 @@ public class ListingService {
     private final EntityManagerFactory entityManagerFactory;
     private final NotificationService notificationService;
     private final ListingSummaryRepository listingSummaryRepository;
+    private final ListingRecommendationRepository listingRecommendationRepository;
+    private final ListingSummaryMapper listingSummaryMapper;
+
+    private final ListingSuggestionProperties listingSuggestionProperties;
+
+    @Transactional(readOnly = true)
+    public PaginatedResult<ListingSummaryDto> getSuggestions(UUID id, int size, int page) {
+        requirePublicListing(id);
+        return mapRecommendations(listingRecommendationRepository.suggestions(id, ListingStatus.AVAILABLE, listingSuggestionProperties.titleSimilarityThreshold(), PageRequest.of(page, size)));
+    }
+
+    @Transactional(readOnly = true)
+    public PaginatedResult<ListingSummaryDto> getPublisherListings(UUID id, int size, int page) {
+        requirePublicListing(id);
+        return mapRecommendations(listingRecommendationRepository.publisherListings(id, ListingStatus.AVAILABLE, PageRequest.of(page, size)));
+    }
+
+    private void requirePublicListing(UUID id) {
+        if (!listingRepository.existsByIdAndStatus(id, ListingStatus.AVAILABLE)) {
+            throw new ResourceNotFoundException(ErrorCode.ERR_RESOURCE_NOT_FOUND, "Listing not found");
+        }
+    }
+
+    private PaginatedResult<ListingSummaryDto> mapRecommendations(Page<ListingSummaryDto> page) {
+        if (page.isEmpty()) return PaginationMapper.from(page);
+        List<UUID> ids = page.getContent().stream().map(ListingSummaryDto::getId).toList();
+        return listingSummaryMapper.toPaginatedResult(page,
+                listingRecommendationRepository.colors(ids), listingRecommendationRepository.cities(ids),
+                listingRecommendationRepository.sizes(ids));
+    }
 
     /**
      * Creates a new listing for the currently authenticated user.

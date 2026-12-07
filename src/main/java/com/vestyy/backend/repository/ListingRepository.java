@@ -15,6 +15,8 @@ import java.util.UUID;
 @Repository
 public interface ListingRepository extends JpaRepository<Listing, UUID>, JpaSpecificationExecutor<Listing> {
 
+    boolean existsByIdAndStatus(UUID id, ListingStatus status);
+
     @EntityGraph(type = EntityGraph.EntityGraphType.LOAD, attributePaths = {"user", "category"})
     Optional<Listing> findByIdAndStatus(UUID id, ListingStatus status);
 

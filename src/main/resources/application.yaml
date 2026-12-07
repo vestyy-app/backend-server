@@ -42,6 +42,8 @@ management:
         enabled: true
 
 app:
+  listing-suggestions:
+    title-similarity-threshold: ${LISTING_SUGGESTIONS_TITLE_SIMILARITY_THRESHOLD:0.30}
   currency: MAD
   email:
     enabled: ${EMAIL_ENABLED:true}

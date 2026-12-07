@@ -378,3 +378,22 @@ databaseChangeLog:
             sql: ALTER TABLE listings DROP COLUMN search_vector;
         - sql:
             sql: DROP FUNCTION normalize_listing_search_text(text);
+  - changeSet:
+      id: listing-recommendations-postgresql
+      author: youssef
+      dbms: postgresql
+      changes:
+        - sql:
+            sql: CREATE EXTENSION IF NOT EXISTS pg_trgm;
+        - sql:
+            sql: >-
+              CREATE FUNCTION listing_title_similarity(text, text) RETURNS real
+              LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
+              AS 'SELECT similarity(normalize_listing_search_text($1), normalize_listing_search_text($2))';
+        - sql:
+            sql: CREATE INDEX idx_listing_available_publisher ON listings (user_id, created_at DESC, id DESC) WHERE status = 'AVAILABLE';
+      rollback:
+        - sql:
+            sql: DROP INDEX idx_listing_available_publisher;
+        - sql:
+            sql: DROP FUNCTION listing_title_similarity(text, text);

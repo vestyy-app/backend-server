@@ -38,7 +38,7 @@ class NotificationControllerTest extends AbstractControllerTest {
                 .andExpect(jsonPath("$.items[0].listingId").value(newer.getListingId().toString()))
                 .andExpect(jsonPath("$.totalElements").value(2))
                 .andExpect(jsonPath("$.totalPages").value(2))
-                .andExpect(jsonPath("$.unreadCount").value(1));
+                .andExpect(jsonPath("$.unreadCount").doesNotExist());
         mockMvc.perform(get("/api/notifications").with(authenticatedUser(testUser)).param("size", "1").param("page", "1"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].id").value(older.getId().toString()));
         mockMvc.perform(get("/api/notifications").with(authenticatedUser(testUser)).param("unreadOnly", "true"))
@@ -61,7 +61,9 @@ class NotificationControllerTest extends AbstractControllerTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.readAt").value(readAt));
         mockMvc.perform(get("/api/notifications").with(authenticatedUser(testUser)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].readAt").value(readAt))
-                .andExpect(jsonPath("$.unreadCount").value(0));
+                .andExpect(jsonPath("$.unreadCount").doesNotExist());
+        mockMvc.perform(get("/api/notifications/unread-count").with(authenticatedUser(testUser)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.unreadCount").value(0));
     }
 
     @Test
