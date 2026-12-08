@@ -10,20 +10,29 @@ import com.vestyy.backend.http.common.exception.ResourceNotFoundException;
 import com.vestyy.backend.mapper.catalog.CategoryMapper;
 import com.vestyy.backend.mapper.user.UserMapper;
 import com.vestyy.backend.repository.catalog.CategoryRepository;
+import com.vestyy.backend.repository.listing.ListingRepository;
 import com.vestyy.backend.repository.user.UserPreferenceRepository;
 import com.vestyy.backend.repository.user.UserRepository;
 import com.vestyy.backend.security.auth.UserContext;
 import com.vestyy.backend.service.asset.AssetService;
+import com.vestyy.backend.service.asset.S3AssetsService;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminDeleteUserRequest;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoundException;
 
 /**
  * Service for managing user profiles and preferences.
@@ -40,6 +49,12 @@ public class ProfileService {
     private final UserContext userContext;
     private final UserMapper userMapper;
     private final CategoryMapper categoryMapper;
+    private final ListingRepository listingRepository;
+    private final CognitoIdentityProviderClient cognitoClient;
+    private final S3AssetsService s3AssetsService;
+
+    @Value("${cognito.user-pool-id}")
+    private String userPoolId;
 
     /**
      * Retrieves the profile data of the currently authenticated user.
@@ -49,6 +64,51 @@ public class ProfileService {
     public UserProfileDto getCurrentUserProfile() {
         User user = userContext.getCurrentUser();
         return userMapper.toDto(user);
+    }
+
+    /**
+     * Deletes the authenticated account, its listings and database dependents, and its
+     * Cognito identity. No caller-supplied identifier is used. A Cognito failure rolls
+     * back database deletion; an already missing identity is safe to retry. Asset
+     * cleanup runs only after commit and failures are logged for manual retry.
+     */
+    @Transactional
+    public void deleteCurrentUserProfile() {
+        UUID userId = userContext.getCurrentUser().getId();
+        User user = userRepository.findForUpdateById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.ERR_RESOURCE_NOT_FOUND, "User not found"));
+        List<UUID> listingIds = listingRepository.findIdsByUserId(userId);
+        // Listings reference users without ON DELETE CASCADE, so delete them first.
+        listingRepository.deleteAllByUserId(userId);
+        userRepository.delete(user);
+        userRepository.flush();
+
+        try {
+            cognitoClient.adminDeleteUser(AdminDeleteUserRequest.builder()
+                    .userPoolId(userPoolId).username(userId.toString()).build());
+        } catch (UserNotFoundException alreadyDeleted) {
+            // Recover if Cognito deletion succeeded but a previous database commit failed.
+        } catch (SdkException failure) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Could not delete account. Please try again.", failure);
+        }
+
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    s3AssetsService.deleteUserAssets(userId);
+                } catch (RuntimeException failure) {
+                    log.warn("Asset cleanup failed for deleted user {} ({})", userId, failure.getClass().getSimpleName());
+                }
+                for (UUID listingId : listingIds) {
+                    try {
+                        s3AssetsService.deleteListingAssets(listingId);
+                    } catch (RuntimeException failure) {
+                        log.warn("Asset cleanup failed for deleted listing {} ({})", listingId, failure.getClass().getSimpleName());
+                    }
+                }
+            }
+        });
     }
 
     /**

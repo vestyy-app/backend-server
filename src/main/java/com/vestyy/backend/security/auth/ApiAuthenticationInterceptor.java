@@ -53,6 +53,6 @@ public class ApiAuthenticationInterceptor implements HandlerInterceptor {
             if (user.getPasswordChangedAt() == null) return true;
             Instant authenticatedAt = jwt.hasClaim("auth_time") ? jwt.getClaimAsInstant("auth_time") : jwt.getIssuedAt();
             return authenticatedAt != null && authenticatedAt.isAfter(user.getPasswordChangedAt());
-        }).orElse(true);
+        }).orElse(false);
     }
 }

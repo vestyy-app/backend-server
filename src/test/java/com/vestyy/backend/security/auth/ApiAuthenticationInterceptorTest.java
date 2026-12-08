@@ -49,4 +49,16 @@ class ApiAuthenticationInterceptorTest {
         assertTrue(allow(resetAt.plusSeconds(1), resetAt.plusSeconds(1), resetAt));
         assertTrue(allow(resetAt, resetAt, null));
     }
+    @Test void rejectsSessionsForDeletedAccounts() throws Exception {
+        var users = mock(UserRepository.class);
+        var id = UUID.randomUUID();
+        when(users.findById(id)).thenReturn(Optional.empty());
+        var jwt = Jwt.withTokenValue("token").header("alg", "RS256").subject(id.toString()).build();
+        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of()));
+        var response = new MockHttpServletResponse();
+        assertFalse(new ApiAuthenticationInterceptor(users).preHandle(new MockHttpServletRequest(), response,
+                new HandlerMethod(this, getClass().getMethod("protectedEndpoint"))));
+        assertEquals(401, response.getStatus());
+    }
+
 }
