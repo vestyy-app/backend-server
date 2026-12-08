@@ -569,3 +569,27 @@ Replacing photos returns the listing to `AWAITING_ASSETS` for another check.
 This change requires common `0.9.0`, following the checked `0.8.0` release.
 Publish common before building this branch and deploy the backend before the
 Lambda begins writing the new status. The existing string status column needs no migration.
+
+## Delete the signed-in account
+
+`DELETE /api/profile` requires authentication and returns `204 No Content`. There is no
+user ID parameter: the account is resolved from the authenticated subject. It removes
+the user's listings first, then the account. Existing database foreign-key cascades
+remove preferences, PINs, favorites, offers, chats, messages and notifications. Other
+accounts and their listings remain. Previously issued JWTs for a deleted account are
+rejected with `401` on protected endpoints.
+
+The same transaction calls Cognito `AdminDeleteUser` with the local account UUID
+(Cognito subject), never a caller-supplied email or ID. The backend role needs
+`cognito-idp:AdminDeleteUser` on its environment's user pool before deployment. A Cognito
+failure returns `503` and rolls back database deletion. An already absent Cognito
+identity is treated as success, allowing retries after a partial cross-service failure.
+Cognito and the database do not share a distributed transaction: a database commit
+failure after remote deletion can leave a local account awaiting a retry.
+
+After commit, the backend removes S3 objects under `users/<user-id>/` and each deleted
+listing's `listings/<listing-id>/` prefix, including originals and optimized photos.
+Cleanup failures are logged with the affected UUID and do not undo account deletion.
+There is no durable cleanup queue; operators must retry those prefixes after a failure.
+In-flight optimizer jobs may also need reconciliation if they write after cleanup.
+The frontend must clear its session after a successful deletion.

@@ -31,6 +31,13 @@ public class ProfileController {
         return ResponseEntity.ok(profileService.getCurrentUserProfile());
     }
 
+    /** Deletes only the authenticated user's account and its dependent data. */
+    @DeleteMapping
+    public ResponseEntity<Void> deleteProfile() {
+        profileService.deleteCurrentUserProfile();
+        return ResponseEntity.noContent().build();
+    }
+
     /**
      * Endpoint to update the profile of the currently authenticated user.
      *

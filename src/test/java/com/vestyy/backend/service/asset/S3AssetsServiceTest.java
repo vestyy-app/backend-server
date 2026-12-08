@@ -145,6 +145,33 @@ class S3AssetsServiceTest {
                         "listings/" + ownerId + "/", "listings/" + ownerId + "/");
     }
 
+    @Test
+    void deletesOnlyAssetsUnderTheConfiguredUserAndListingPrefixesAcrossPages() {
+        when(s3.listObjectsV2(any(ListObjectsV2Request.class))).thenAnswer(invocation -> {
+            ListObjectsV2Request request = invocation.getArgument(0);
+            boolean first = request.continuationToken() == null;
+            return ListObjectsV2Response.builder()
+                    .contents(S3Object.builder().key(request.prefix() + (first ? "first.png" : "second.png")).build())
+                    .isTruncated(first).nextContinuationToken(first ? "next" : null).build();
+        });
+        when(s3.listObjectsV2Paginator(ArgumentMatchers.<Consumer<ListObjectsV2Request.Builder>>any())).thenAnswer(invocation -> {
+            Consumer<ListObjectsV2Request.Builder> configure = invocation.getArgument(0);
+            ListObjectsV2Request.Builder request = ListObjectsV2Request.builder();
+            configure.accept(request);
+            return new ListObjectsV2Iterable(s3, request.build());
+        });
+
+        assets.deleteUserAssets(ownerId);
+        assets.deleteListingAssets(assetId);
+
+        ArgumentCaptor<DeleteObjectRequest> deleted = ArgumentCaptor.forClass(DeleteObjectRequest.class);
+        verify(s3, times(4)).deleteObject(deleted.capture());
+        assertThat(deleted.getAllValues()).allMatch(request -> BUCKET.equals(request.bucket()))
+                .extracting(DeleteObjectRequest::key)
+                .containsExactly("users/" + ownerId + "/first.png", "users/" + ownerId + "/second.png",
+                        "listings/" + assetId + "/first.png", "listings/" + assetId + "/second.png");
+    }
+
     private GetObjectRequest downloadRequest(String prefix) {
         return GetObjectRequest.builder().bucket(BUCKET)
                 .key("%s/%s/%s/original.png".formatted(prefix, ownerId, assetId)).build();

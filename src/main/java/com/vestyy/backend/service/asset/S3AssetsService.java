@@ -141,6 +141,24 @@ public class S3AssetsService {
         return listObjects(prefix(awsProperties.s3().listingsPrefix(), listingId));
     }
 
+    /** Removes originals and profile images beneath this user's UUID prefix. */
+    public void deleteUserAssets(UUID userId) {
+        deleteObjects(prefix(awsProperties.s3().usersPrefix(), userId));
+    }
+
+    /** Removes originals and optimized images beneath this listing's UUID prefix. */
+    public void deleteListingAssets(UUID listingId) {
+        deleteObjects(prefix(awsProperties.s3().listingsPrefix(), listingId));
+    }
+
+    private void deleteObjects(String prefix) {
+        // Complete pagination before deleting so mutations cannot affect the listing cursor.
+        for (S3Object object : listObjects(prefix)) {
+            s3Client.deleteObject(DeleteObjectRequest.builder()
+                    .bucket(awsProperties.s3().assetsBucket()).key(object.key()).build());
+        }
+    }
+
     private void putObject(String key, byte[] content, String contentType) {
         s3Client.putObject(PutObjectRequest.builder()
                         .bucket(awsProperties.s3().assetsBucket())
