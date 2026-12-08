@@ -593,3 +593,7 @@ Cleanup failures are logged with the affected UUID and do not undo account delet
 There is no durable cleanup queue; operators must retry those prefixes after a failure.
 In-flight optimizer jobs may also need reconciliation if they write after cleanup.
 The frontend must clear its session after a successful deletion.
+
+### Public seller profiles
+
+`GET /api/users/{id}` is public and returns only `id`, `firstName`, `lastName`, `profileImageKey`, and `joinedAt` (account creation time). The name and photo match the public identity shown on listing cards. `GET /api/users/{id}/listings?page=0&size=20` returns a paginated listing summary envelope with only that seller's `AVAILABLE` listings, ordered by creation date and ID descending. Page must be nonnegative; size is 1–100. Unknown users return 404. Neither endpoint exposes private account fields or unpublished listings.
