@@ -755,7 +755,7 @@ public class ListingControllerTest extends AbstractControllerTest {
 
         @Test
         @EnabledIfEnvironmentVariable(named = "SPRING_DATASOURCE_URL", matches = "jdbc:postgresql:.*")
-        void ranksTitleAndCatalogMatchesAcrossCitiesAndWithinOneCity() throws Exception {
+        void ranksTitleAboveDescriptionAcrossCitiesAndWithinOneCity() throws Exception {
             City otherCity = cityRepository.save(City.builder().id(UUID.randomUUID()).name("Rabat").build());
             Category tShirts = categoryRepository.save(Category.builder().id(UUID.randomUUID()).name("T-shirts").build());
 
@@ -778,8 +778,8 @@ public class ListingControllerTest extends AbstractControllerTest {
             mockMvc.perform(get("/api/listings/search").param("query", "white tshirt"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.items.length()").value(3))
-                    .andExpect(jsonPath("$.items[0].id").value(catalogMatch.getId().toString()))
-                    .andExpect(jsonPath("$.items[1].id").value(titleMatch.getId().toString()))
+                    .andExpect(jsonPath("$.items[0].id").value(titleMatch.getId().toString()))
+                    .andExpect(jsonPath("$.items[1].id").value(catalogMatch.getId().toString()))
                     .andExpect(jsonPath("$.items[2].id").value(descriptionMatch.getId().toString()));
 
             mockMvc.perform(get("/api/listings/search").param("query", "white tee")

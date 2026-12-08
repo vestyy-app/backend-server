@@ -1,6 +1,8 @@
 package com.vestyy.backend.entity;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.vestyy.backend.persistence.ListingNormalizationListener;
 import lombok.*;
 import com.vestio.common.entity.enums.Condition;
 import com.vestio.common.entity.enums.ContactType;
@@ -18,6 +20,7 @@ import java.util.UUID;
 
 /** Collections load eagerly through batched secondary selects, preserving SQL pagination. */
 @Entity
+@EntityListeners(ListingNormalizationListener.class)
 @Table(name = "listings", indexes = {
         @Index(name = "idx_listing_category", columnList = "category_id"),
         @Index(name = "idx_listing_user_created_id", columnList = "user_id, createdAt DESC, id DESC"),
@@ -45,6 +48,18 @@ public class Listing {
 
     @Column(columnDefinition = "CLOB")
     private String description;
+
+    /** ICU-derived title used by database matching and vector generation; excluded from JSON and public getters. */
+    @JsonIgnore
+    @Getter(AccessLevel.NONE)
+    @Column(name = "normalized_title", nullable = false, columnDefinition = "CLOB")
+    private String normalizedTitle;
+
+    /** ICU-derived description; absent descriptions are stored as empty search text without altering display text. */
+    @JsonIgnore
+    @Getter(AccessLevel.NONE)
+    @Column(name = "normalized_description", nullable = false, columnDefinition = "CLOB")
+    private String normalizedDescription;
 
     @Column(nullable = false)
     private BigDecimal price;

@@ -35,8 +35,8 @@ class SchemaMigrationIT {
                 statement.execute("INSERT INTO cities (id, name) VALUES ('" + city + "', 'Test City')");
                 statement.execute("INSERT INTO size_groups (id, name) VALUES ('" + group + "', 'Clothing')");
                 statement.execute("INSERT INTO sizes (id, name, size_group_id) VALUES ('" + size + "', 'M', '" + group + "')");
-                statement.execute("INSERT INTO listings (id, title, price, condition, status, quantity, user_id, category_id, created_at, updated_at) VALUES ('"
-                        + listing + "', 'Test', 10, 'GOOD', 'AVAILABLE', 1, '" + user + "', '" + category + "', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)");
+                statement.execute("INSERT INTO listings (id, title, normalized_title, normalized_description, price, condition, status, quantity, user_id, category_id, created_at, updated_at) VALUES ('"
+                        + listing + "', 'Test', 'test', '', 10, 'GOOD', 'AVAILABLE', 1, '" + user + "', '" + category + "', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)");
                 for (String insert : List.of(
                         "INSERT INTO listing_cities VALUES ('" + listing + "', '" + city + "')",
                         "INSERT INTO listing_sizes VALUES ('" + listing + "', '" + size + "')",

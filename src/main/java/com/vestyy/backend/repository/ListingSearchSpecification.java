@@ -1,9 +1,9 @@
 package com.vestyy.backend.repository;
 
+import com.vestyy.backend.config.properties.ListingSearchProperties;
 import jakarta.persistence.criteria.Subquery;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
-import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
@@ -20,63 +20,56 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
-import java.util.regex.Pattern;
 
+/**
+ * Builds public listing eligibility and ordering for both result and count queries.
+ *
+ * <p>Only available listings qualify. Different filter groups are combined with AND,
+ * while values within a collection filter use OR semantics. Correlated EXISTS queries
+ * avoid multiplying result rows when several cities, sizes, colors or contact types match.
+ *
+ * <p>PostgreSQL uses {@link ListingSearchRanking}; other databases use substring matching
+ * against the same persisted ICU-normalized fields. Ordering is applied only to listing
+ * entity or summary queries, keeping counts free of ordering and recency calculations.
+ */
 public final class ListingSearchSpecification {
-    private static final Pattern WHITE = Pattern.compile("\\bwhite\\b");
-    private static final Pattern T_SHIRT = Pattern.compile("\\b(t[- ]?shirts?|tees?)\\b");
 
     private ListingSearchSpecification() {
     }
 
-    public static Specification<Listing> matching(
-            ListingSearchFilters filters, boolean postgres, Set<UUID> categoryIds) {
+    /**
+     * Creates a specification that applies search eligibility before database pagination.
+     *
+     * <p>A blank original query means browse newest first. A non-blank original query
+     * that normalizes to nothing, such as punctuation alone, matches no listings.
+     * Ranked results sort by score, creation timestamp and ID descending; browse and
+     * substring results sort by creation timestamp and ID descending.
+     *
+     * @param filters original query and explicit filters; null lists are normalized by the DTO
+     * @param postgres whether the active database supports the PostgreSQL search schema and functions
+     * @param categoryIds resolved category IDs, including descendants when requested; empty means unrestricted
+     * @param searchProperties validated ranking weights, candidate thresholds and recency settings
+     * @param normalizedQuery query processed by the same ICU rules as persisted listing text
+     * @return reusable eligibility specification with result-only ordering and identical count predicates
+     */
+    public static Specification<Listing> matching(ListingSearchFilters filters, boolean postgres, Set<UUID> categoryIds, ListingSearchProperties searchProperties, String normalizedQuery) {
         return (listing, query, builder) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(builder.equal(listing.get("status"), ListingStatus.AVAILABLE));
 
             List<Order> ordering = new ArrayList<>();
             if (StringUtils.hasText(filters.query())) {
-                if (postgres) {
-                    HibernateCriteriaBuilder hibernate = (HibernateCriteriaBuilder) builder;
-                    Expression<String> search = hibernate.value(filters.query().strip());
-                    predicates.add(builder.isTrue(hibernate.sql("""
-                            search_vector @@ plainto_tsquery('pg_catalog.simple', normalize_listing_search_text(?))
-                            """, Boolean.class, search)));
-                    if ((Listing.class.equals(query.getResultType()) || ListingSummaryDto.class.equals(query.getResultType()))) {
-                        ordering.add(builder.desc(hibernate.sql("""
-                                ts_filter(search_vector, '{A}') @@
-                                    plainto_tsquery('pg_catalog.simple', normalize_listing_search_text(?))
-                                """, Boolean.class, search)));
-                        ordering.add(builder.desc(hibernate.sql("""
-                                ts_rank_cd(search_vector,
-                                    plainto_tsquery('pg_catalog.simple', normalize_listing_search_text(?)))
-                                """, Float.class, search)));
-
-                        String normalized = normalize(filters.query());
-                        List<Expression<Boolean>> catalogMatches = new ArrayList<>();
-                        if (WHITE.matcher(normalized).find() && filters.colors().isEmpty()) {
-                            catalogMatches.add(colorMatches(query, listing, builder, List.of("white")));
-                        }
-                        if (T_SHIRT.matcher(normalized).find() && filters.categoryId() == null) {
-                            catalogMatches.add(hibernate.sql("normalize_listing_search_text(?) = 'tshirt'",
-                                    Boolean.class, listing.get("category").get("name")));
-                        }
-                        if (!catalogMatches.isEmpty()) {
-                            Expression<Integer> boost = builder.literal(0);
-                            for (Expression<Boolean> catalogMatch : catalogMatches) {
-                                boost = builder.sum(boost, builder.<Integer>selectCase()
-                                        .when(catalogMatch, 1).otherwise(0));
-                            }
-                            ordering.add(builder.desc(boost));
-                        }
+                if (!StringUtils.hasText(normalizedQuery)) {
+                    predicates.add(builder.disjunction());
+                } else if (postgres) {
+                    ListingSearchRanking ranking = new ListingSearchRanking(listing, (HibernateCriteriaBuilder) builder, normalizedQuery, searchProperties);
+                    predicates.add(ranking.matches());
+                    if (Listing.class.equals(query.getResultType()) || ListingSummaryDto.class.equals(query.getResultType())) {
+                        ordering.add(builder.desc(ranking.score()));
                     }
                 } else {
-                    String pattern = "%" + normalize(filters.query())
-                            .replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
-                    predicates.add(builder.or(
-                            builder.like(builder.lower(listing.get("title")), pattern, '!'),
-                            builder.like(builder.lower(listing.get("description")), pattern, '!')));
+                    String pattern = "%" + normalizedQuery.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+                    predicates.add(builder.or(builder.like(listing.get("normalizedTitle"), pattern, '!'), builder.like(listing.get("normalizedDescription"), pattern, '!')));
                 }
             }
             if (!categoryIds.isEmpty()) {
@@ -108,8 +101,7 @@ public final class ListingSearchSpecification {
             }
             if (!filters.contactTypes().isEmpty()) {
                 Subquery<Integer> contactType = query.subquery(Integer.class);
-                contactType.select(builder.literal(1)).where(
-                        contactType.correlate(listing).join("contactTypes").in(filters.contactTypes()));
+                contactType.select(builder.literal(1)).where(contactType.correlate(listing).join("contactTypes").in(filters.contactTypes()));
                 predicates.add(builder.exists(contactType));
             }
             if (filters.minPrice() != null) {
@@ -128,6 +120,15 @@ public final class ListingSearchSpecification {
         };
     }
 
+    /**
+     * Matches at least one selected color without joining the outer query to the color collection.
+     *
+     * @param query owning criteria query used to create the correlated subquery
+     * @param listing outer listing root
+     * @param builder criteria expression builder
+     * @param selectedColors color values compared without case or surrounding whitespace
+     * @return EXISTS predicate that preserves one outer row per listing
+     */
     private static Predicate colorMatches(
             CriteriaQuery<?> query, Root<Listing> listing, CriteriaBuilder builder, List<String> selectedColors) {
         Subquery<Integer> colors = query.subquery(Integer.class);
@@ -137,6 +138,12 @@ public final class ListingSearchSpecification {
         return builder.exists(colors);
     }
 
+    /**
+     * Canonicalizes catalog filter values; full-text queries use the ICU normalization service instead.
+     *
+     * @param value non-null color or gender value
+     * @return stripped, locale-independent lowercase value
+     */
     private static String normalize(String value) {
         return value.strip().toLowerCase(Locale.ROOT);
     }

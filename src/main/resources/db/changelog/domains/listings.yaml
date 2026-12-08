@@ -382,18 +382,115 @@ databaseChangeLog:
       id: listing-recommendations-postgresql
       author: youssef
       dbms: postgresql
+      # Accept the released CREATE-only version when it is already recorded as applied.
+      validCheckSum:
+        - '9:dc3a9c371170141a77406205ceb762d8'
       changes:
         - sql:
             sql: CREATE EXTENSION IF NOT EXISTS pg_trgm;
         - sql:
             sql: >-
-              CREATE FUNCTION listing_title_similarity(text, text) RETURNS real
+              CREATE OR REPLACE FUNCTION listing_title_similarity(text, text) RETURNS real
               LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
               AS 'SELECT similarity(normalize_listing_search_text($1), normalize_listing_search_text($2))';
         - sql:
-            sql: CREATE INDEX idx_listing_available_publisher ON listings (user_id, created_at DESC, id DESC) WHERE status = 'AVAILABLE';
+            sql: CREATE INDEX IF NOT EXISTS idx_listing_available_publisher ON listings (user_id, created_at DESC, id DESC) WHERE status = 'AVAILABLE';
       rollback:
         - sql:
             sql: DROP INDEX idx_listing_available_publisher;
         - sql:
             sql: DROP FUNCTION listing_title_similarity(text, text);
+  - changeSet:
+      id: refresh-listing-title-similarity
+      author: youssef
+      dbms: postgresql
+      runOnChange: true
+      # Update databases where the original recommendation changeset is already applied.
+      changes:
+        - sql:
+            sql: >-
+              CREATE OR REPLACE FUNCTION listing_title_similarity(text, text) RETURNS real
+              LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
+              AS 'SELECT similarity(normalize_listing_search_text($1), normalize_listing_search_text($2))';
+      rollback:
+        # The released definition is also the rollback baseline; preserve the function and dependents.
+        - sql:
+            sql: >-
+              CREATE OR REPLACE FUNCTION listing_title_similarity(text, text) RETURNS real
+              LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
+              AS 'SELECT similarity(normalize_listing_search_text($1), normalize_listing_search_text($2))';
+  - changeSet:
+      id: icu-listing-normalized-text
+      author: youssef
+      changes:
+        - addColumn:
+            tableName: listings
+            columns:
+              - column:
+                  name: normalized_title
+                  type: clob
+              - column:
+                  name: normalized_description
+                  type: clob
+        - customChange:
+            class: com.vestyy.backend.migration.NormalizeListingSearchText
+        - addNotNullConstraint:
+            tableName: listings
+            columnName: normalized_title
+            columnDataType: clob
+        - addNotNullConstraint:
+            tableName: listings
+            columnName: normalized_description
+            columnDataType: clob
+      rollback:
+        - dropColumn:
+            tableName: listings
+            columnName: normalized_description
+        - dropColumn:
+            tableName: listings
+            columnName: normalized_title
+  - changeSet:
+      id: icu-stored-listing-search
+      author: youssef
+      dbms: postgresql
+      changes:
+        - sqlFile:
+            path: db/changelog/sql/icu-listing-search.sql
+            splitStatements: false
+        # Rebuild the stored vector from persisted ICU-normalized fields and backfill existing rows.
+        - sql:
+            sql: DROP INDEX idx_listings_search_vector;
+        - sql:
+            sql: ALTER TABLE listings DROP COLUMN search_vector;
+        - sql:
+            sql: >-
+              ALTER TABLE listings ADD COLUMN search_vector tsvector GENERATED ALWAYS AS (
+                setweight(to_tsvector('pg_catalog.simple', normalized_title), 'A') ||
+                setweight(to_tsvector('pg_catalog.simple', normalized_description), 'D')
+              ) STORED;
+        - sql:
+            sql: CREATE INDEX idx_listings_search_vector ON listings USING GIN (search_vector);
+        - sql:
+            sql: ANALYZE listings;
+      rollback:
+        # Restore the original vector before the normalized columns are removed.
+        - sql:
+            sql: DROP INDEX idx_listings_search_vector;
+        - sql:
+            sql: ALTER TABLE listings DROP COLUMN search_vector;
+        - sql:
+            sql: >-
+              ALTER TABLE listings ADD COLUMN search_vector tsvector GENERATED ALWAYS AS (
+                setweight(to_tsvector('pg_catalog.simple', normalize_listing_search_text(coalesce(title, ''))), 'A') ||
+                setweight(to_tsvector('pg_catalog.simple', normalize_listing_search_text(coalesce(description, ''))), 'D')
+              ) STORED;
+        - sql:
+            sql: CREATE INDEX idx_listings_search_vector ON listings USING GIN (search_vector);
+        - sql:
+            sql: ANALYZE listings;
+        - sql:
+            sql: DROP FUNCTION listing_normalized_fuzzy_score(text, text);
+        - sql:
+            sql: DROP FUNCTION listing_normalized_phonetic_score(text, text);
+        - sql:
+            sql: DROP FUNCTION listing_normalized_phonetic_codes(text);

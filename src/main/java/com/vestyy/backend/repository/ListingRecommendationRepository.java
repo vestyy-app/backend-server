@@ -13,7 +13,13 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 import java.util.UUID;
 
-/** Scalar JPQL projections; collection values are fetched only for the requested page. */
+/**
+ * PostgreSQL-backed listing recommendation projections without eager entity hydration.
+ *
+ * <p>Recommendation ranking compares persisted ICU-normalized titles. Candidate selection,
+ * publisher limits, totals and pagination run in the database. Collection values are loaded
+ * separately for the selected page so joins cannot duplicate listings or inflate totals.
+ */
 public interface ListingRecommendationRepository extends Repository<Listing, UUID> {
 
     // Only eligibility is shared; the count does not need title scores or window ranking.
@@ -31,6 +37,18 @@ public interface ListingRecommendationRepository extends Repository<Listing, UUI
             """;
 
     // Choose each publisher's best two before pagination; the count applies the same cap.
+    /**
+     * Ranks alternatives by category, title similarity and shared city, excluding the source.
+     * Similar category titles with a shared city rank first, followed by similar category titles,
+     * category plus city, category alone and city alone. Similarity, creation time and ID break ties.
+     * Each publisher contributes at most two candidates before pagination; the total applies the same cap.
+     *
+     * @param id source listing ID
+     * @param status required visibility status for both source and candidate listings
+     * @param similarityThreshold minimum normalized-title similarity for the two strongest tiers
+     * @param pageable database page bounds; relevance ordering is defined by the query
+     * @return ranked scalar summaries and the publisher-capped total
+     */
     @Query(value = """
             SELECT new com.vestyy.backend.dto.ListingSummaryDto(
                 l.id, l.title, l.price, l.condition, l.status,
@@ -47,7 +65,7 @@ public interface ListingRecommendationRepository extends Repository<Listing, UUI
                     SELECT l.id AS listingId, l.user.id AS publisherId, l.createdAt AS createdAt,
                         CASE
                             WHEN l.category.id = source.category.id
-                                AND cast(function('listing_title_similarity', l.title, source.title) as double) >= :similarityThreshold
+                                AND cast(function('similarity', l.normalizedTitle, source.normalizedTitle) as double) >= :similarityThreshold
                                 AND l.id IN (
                                     SELECT localListing.id FROM Listing localListing JOIN localListing.cities localCity
                                     WHERE localCity.id IN (
@@ -56,7 +74,7 @@ public interface ListingRecommendationRepository extends Repository<Listing, UUI
                                     )
                                 ) THEN 0
                             WHEN l.category.id = source.category.id
-                                AND cast(function('listing_title_similarity', l.title, source.title) as double) >= :similarityThreshold THEN 1
+                                AND cast(function('similarity', l.normalizedTitle, source.normalizedTitle) as double) >= :similarityThreshold THEN 1
                             WHEN l.category.id = source.category.id
                                 AND l.id IN (
                                     SELECT localListing.id FROM Listing localListing JOIN localListing.cities localCity
@@ -68,7 +86,7 @@ public interface ListingRecommendationRepository extends Repository<Listing, UUI
                             WHEN l.category.id = source.category.id THEN 3
                             ELSE 4
                         END AS tier,
-                        cast(function('listing_title_similarity', l.title, source.title) as double) AS titleScore
+                        cast(function('similarity', l.normalizedTitle, source.normalizedTitle) as double) AS titleScore
             """ + SUGGESTION_CANDIDATES + """
                 ) scored
             ) ranked
@@ -88,6 +106,15 @@ public interface ListingRecommendationRepository extends Repository<Listing, UUI
     Page<ListingSummaryDto> suggestions(@Param("id") UUID id, @Param("status") ListingStatus status,
             @Param("similarityThreshold") double similarityThreshold, Pageable pageable);
 
+    /**
+     * Lists the source publisher's other listings with the requested status, newest first.
+     * Unlike recommendations, these results have no two-listing limit per publisher.
+     *
+     * @param id source listing ID to exclude from results
+     * @param status required status for the source and its publisher's other listings
+     * @param pageable database page bounds
+     * @return scalar publisher listing summaries and the complete matching total
+     */
     @Query(value = """
             SELECT new com.vestyy.backend.dto.ListingSummaryDto(
                 l.id, l.title, l.price, l.condition, l.status,
@@ -110,18 +137,36 @@ public interface ListingRecommendationRepository extends Repository<Listing, UUI
             """)
     Page<ListingSummaryDto> publisherListings(@Param("id") UUID id, @Param("status") ListingStatus status, Pageable pageable);
 
+    /**
+     * Loads color values only for the selected listing IDs, in deterministic listing/value order.
+     *
+     * @param ids non-empty IDs from the current result page
+     * @return scalar listing/value pairs for summary enrichment
+     */
     @Query("""
             SELECT new com.vestyy.backend.dto.ListingSummaryValueDto(l.id, color)
             FROM Listing l JOIN l.colors color WHERE l.id IN :ids ORDER BY l.id, color
             """)
     List<ListingSummaryValueDto> colors(@Param("ids") List<UUID> ids);
 
+    /**
+     * Loads city names only for the selected listing IDs, in deterministic listing/value order.
+     *
+     * @param ids non-empty IDs from the current result page
+     * @return scalar listing/value pairs for summary enrichment
+     */
     @Query("""
             SELECT new com.vestyy.backend.dto.ListingSummaryValueDto(l.id, city.name)
             FROM Listing l JOIN l.cities city WHERE l.id IN :ids ORDER BY l.id, city.name, city.id
             """)
     List<ListingSummaryValueDto> cities(@Param("ids") List<UUID> ids);
 
+    /**
+     * Loads size names only for the selected listing IDs, in deterministic listing/value order.
+     *
+     * @param ids non-empty IDs from the current result page
+     * @return scalar listing/value pairs for summary enrichment
+     */
     @Query("""
             SELECT new com.vestyy.backend.dto.ListingSummaryValueDto(l.id, size.name)
             FROM Listing l JOIN l.sizes size WHERE l.id IN :ids ORDER BY l.id, size.name, size.id

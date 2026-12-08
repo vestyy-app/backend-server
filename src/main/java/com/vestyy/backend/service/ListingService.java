@@ -1,6 +1,7 @@
 package com.vestyy.backend.service;
 
 import com.vestyy.backend.entity.*;
+import com.vestyy.backend.config.properties.ListingSearchProperties;
 import jakarta.persistence.EntityManagerFactory;
 import lombok.RequiredArgsConstructor;
 import com.vestyy.backend.dto.ListingDto;
@@ -67,6 +68,8 @@ public class ListingService {
     private final ListingSummaryMapper listingSummaryMapper;
 
     private final ListingSuggestionProperties listingSuggestionProperties;
+    private final ListingSearchProperties listingSearchProperties;
+    private final ListingNormalizationService listingNormalizationService;
 
     /**
      * Returns available alternatives, excluding the source listing.
@@ -192,7 +195,9 @@ public class ListingService {
 
     /**
      * Searches available listings using the supplied filters. Includes descendant categories
-     * when requested and selects database-specific text matching for PostgreSQL.
+     * when requested. PostgreSQL ranks eligible results using configurable exact, fuzzy,
+     * phonetic and recency weights before pagination; recency alone never admits a result.
+     * Other databases match substrings against the same ICU-normalized columns.
      *
      * @param filters search criteria, including optional category and subcategory expansion
      * @param size maximum items per page; must be positive
@@ -216,8 +221,9 @@ public class ListingService {
                 }
             }
         }
+        String normalizedQuery = listingNormalizationService.normalize(filters.query());
         return PaginationMapper.from(listingSummaryRepository.page(
-                        ListingSearchSpecification.matching(filters, postgres, categoryIds), pageable));
+                ListingSearchSpecification.matching(filters, postgres, categoryIds, listingSearchProperties, normalizedQuery), pageable));
     }
 
     /**

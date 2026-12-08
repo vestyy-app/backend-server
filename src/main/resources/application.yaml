@@ -42,6 +42,14 @@ management:
         enabled: true
 
 app:
+  listing-search:
+    exact-weight: ${LISTING_SEARCH_EXACT_WEIGHT:0.4118}
+    fuzzy-weight: ${LISTING_SEARCH_FUZZY_WEIGHT:0.2941}
+    phonetic-weight: ${LISTING_SEARCH_PHONETIC_WEIGHT:0.1765}
+    recency-weight: ${LISTING_SEARCH_RECENCY_WEIGHT:0.1176}
+    fuzzy-threshold: ${LISTING_SEARCH_FUZZY_THRESHOLD:0.45}
+    phonetic-threshold: ${LISTING_SEARCH_PHONETIC_THRESHOLD:1.0}
+    recency-half-life-days: ${LISTING_SEARCH_RECENCY_HALF_LIFE_DAYS:30}
   listing-suggestions:
     title-similarity-threshold: ${LISTING_SUGGESTIONS_TITLE_SIMILARITY_THRESHOLD:0.30}
   currency: MAD
