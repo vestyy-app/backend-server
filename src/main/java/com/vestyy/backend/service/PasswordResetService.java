@@ -35,6 +35,13 @@ public class PasswordResetService {
     private final ApplicationEventPublisher events;
     @Value("${cognito.user-pool-id}") private String poolId;
 
+    /**
+     * Creates a hashed password-reset PIN valid for ten minutes and emits its email event.
+     * Unverified accounts and requests within the one-minute resend interval are ignored.
+     *
+     * @param email account email address; surrounding whitespace is removed
+     * @throws BadRequestException if the account does not exist
+     */
     @Transactional
     public void request(String email) {
         User user = existingUser(email);
@@ -57,6 +64,16 @@ public class PasswordResetService {
         events.publishEvent(new PasswordResetPinCreated(pin.getId(), user.getId(), user.getEmail(), code, pin.getExpiresAt()));
     }
 
+    /**
+     * Validates the latest reset PIN, sets a permanent Cognito password, records the session
+     * cutoff, removes reset PINs and emits a password-change event. Failed PIN attempts are
+     * committed even on validation failure; five failed attempts exhaust the PIN.
+     *
+     * @param email account email address
+     * @param code PIN from the latest reset email
+     * @param newPassword replacement password satisfying the Cognito password policy
+     * @throws BadRequestException if the account or PIN is invalid, the PIN expired or exhausted its attempts, or the password violates policy
+     */
     @Transactional(noRollbackFor = BadRequestException.class)
     public void reset(String email, String code, String newPassword) {
         var user = existingUser(email);
@@ -80,6 +97,12 @@ public class PasswordResetService {
         events.publishEvent(new PasswordChanged(user.getId(), user.getEmail(), pin.getId()));
     }
 
+    /**
+     * Attempts Cognito global sign-out after the password-reset transaction commits, before
+     * the successful reset response returns. Failures are logged; the database session cutoff remains enforced.
+     *
+     * @param event completed password reset snapshot
+     */
     // Finish revocation before returning the successful reset response.
     @TransactionalEventListener
     public void revokeSessions(PasswordChanged event) {

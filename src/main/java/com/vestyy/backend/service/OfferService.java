@@ -57,18 +57,43 @@ public class OfferService {
     @Value("${app.currency:MAD}")
     private String currency;
 
+    /**
+     * Returns offers sent by the current user, newest first.
+     *
+     * @param page zero-based page index; must be non-negative
+     * @param size maximum items per page; must be positive
+     * @return offer and listing summaries with pagination metadata
+     */
     @Transactional(readOnly = true)
     public PaginatedResult<OfferSummaryDto> getSentOffers(int page, int size) {
         return PaginationMapper.from(offerRepository.findByUser_IdOrderByCreatedAtDescIdDesc(userContext.getCurrentUser().getId(), PageRequest.of(page, size))
                 .map(this::toOfferSummary));
     }
 
+    /**
+     * Returns offers received on the current user's listings, newest first.
+     *
+     * @param page zero-based page index; must be non-negative
+     * @param size maximum items per page; must be positive
+     * @return offer and listing summaries with pagination metadata
+     */
     @Transactional(readOnly = true)
     public PaginatedResult<OfferSummaryDto> getReceivedOffers(int page, int size) {
         return PaginationMapper.from(offerRepository.findByListing_User_IdOrderByCreatedAtDescIdDesc(userContext.getCurrentUser().getId(), PageRequest.of(page, size))
                 .map(this::toOfferSummary));
     }
 
+    /**
+     * Creates a buyer's offer and notifies the listing owner. Locks the listing to serialize
+     * offer creation with listing changes; delivery options must be distinct and offered by the listing.
+     *
+     * @param listingId target listing ID
+     * @param request offer price, delivery options and optional message
+     * @return created offer
+     * @throws ResourceNotFoundException if the listing does not exist
+     * @throws BadRequestException if the buyer owns the listing or delivery options are invalid
+     * @throws ResourceAlreadyExistsException if this buyer already has an offer on the listing
+     */
     @Transactional
     public OfferDto createOffer(UUID listingId, CreateOfferRequest request) {
         User buyer = userContext.getCurrentUser();
@@ -98,6 +123,17 @@ public class OfferService {
         return toOfferDto(saved);
     }
 
+    /**
+     * Updates a pending offer belonging to the current buyer.
+     *
+     * @param listingId listing containing the offer
+     * @param offerId offer ID
+     * @param request replacement price, delivery options and optional message
+     * @return updated offer
+     * @throws ResourceNotFoundException if the listing or its offer does not exist
+     * @throws UnAuthorizedException if the current user is not the buyer
+     * @throws BadRequestException if the offer is no longer pending or delivery options are invalid
+     */
     @Transactional
     public OfferDto updateOffer(UUID listingId, UUID offerId, CreateOfferRequest request) {
         Offer offer = findPendingOfferForBuyer(listingId, offerId);
@@ -105,11 +141,33 @@ public class OfferService {
         return toOfferDto(offer);
     }
 
+    /**
+     * Deletes a pending offer belonging to the current buyer.
+     *
+     * @param listingId listing containing the offer
+     * @param offerId offer ID
+     * @throws ResourceNotFoundException if the listing or its offer does not exist
+     * @throws UnAuthorizedException if the current user is not the buyer
+     * @throws BadRequestException if the offer is no longer pending
+     */
     @Transactional
     public void deleteOffer(UUID listingId, UUID offerId) {
         offerRepository.delete(findPendingOfferForBuyer(listingId, offerId));
     }
 
+    /**
+     * Accepts a pending offer as the listing owner, creates or reuses its chat, and records
+     * an acceptance message and buyer notification. Repeated acceptance returns the existing
+     * accepted offer without duplicating those effects. Notification dispatch failure rolls
+     * back the database changes; chat message events are dispatched after commit.
+     *
+     * @param listingId listing containing the offer
+     * @param offerId offer to accept
+     * @return accepted offer
+     * @throws ResourceNotFoundException if the listing or its offer does not exist
+     * @throws UnAuthorizedException if the current user is not the listing owner
+     * @throws BadRequestException if the offer is neither pending nor already accepted
+     */
     @Transactional
     public OfferDto acceptOffer(UUID listingId, UUID offerId) {
         User currentUser = userContext.getCurrentUser();
@@ -151,6 +209,16 @@ public class OfferService {
         return toOfferDto(offer);
     }
 
+    /**
+     * Refuses a pending offer as the listing owner. Repeated refusal returns the already refused offer.
+     *
+     * @param listingId listing containing the offer
+     * @param offerId offer to refuse
+     * @return refused offer
+     * @throws ResourceNotFoundException if the listing or its offer does not exist
+     * @throws UnAuthorizedException if the current user is not the listing owner
+     * @throws BadRequestException if the offer is neither pending nor already refused
+     */
     @Transactional
     public OfferDto refuseOffer(UUID listingId, UUID offerId) {
         User currentUser = userContext.getCurrentUser();
@@ -220,6 +288,13 @@ public class OfferService {
                 fullName(offer.getUser()), offer.getUser().getProfileImageKey());
     }
 
+    /**
+     * Prevents removing a listing delivery option referenced by any existing offer.
+     *
+     * @param listing listing being edited
+     * @param contactTypes proposed options; null is treated as an empty list
+     * @throws BadRequestException if an existing offer uses a removed option
+     */
     void validateListingContactTypes(Listing listing, List<ContactType> contactTypes) {
         List<ContactType> proposedTypes = contactTypes == null ? List.of() : contactTypes;
         if (listing.getContactTypes() != null && !proposedTypes.containsAll(listing.getContactTypes())) {

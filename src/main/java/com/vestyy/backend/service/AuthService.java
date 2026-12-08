@@ -65,7 +65,8 @@ public class AuthService {
      * Creates the user in AWS Cognito and saves a corresponding user record in the local database.
      *
      * @param request The signup request containing user details and password.
-     * @throws BadRequestException if the email is already registered locally or in Cognito.
+     * @throws BadRequestException if the email is already registered locally or in Cognito,
+     *                            or the password violates Cognito's password policy.
      */
     @Transactional
     public void signup(SignupRequestDto request) {
@@ -116,7 +117,7 @@ public class AuthService {
      *
      * @param request The login request containing email and password.
      * @return The JWT response containing ID, access, and refresh tokens.
-     * @throws UnAuthorizedException if the user is not found in the local database or credentials are invalid.
+     * @throws UnAuthorizedException if the local user is missing, email is unverified or credentials are invalid.
      */
     public JwtResponseDto login(LoginRequestDto request) {
         User user = userRepository.findByEmail(request.getEmail())
@@ -149,6 +150,13 @@ public class AuthService {
         }
     }
 
+    /**
+     * Exchanges a Cognito refresh token for a new token set, supporting refresh-token rotation.
+     *
+     * @param refreshToken refresh token issued by Cognito
+     * @return new ID and access tokens, expiry and any rotated refresh token
+     * @throws UnAuthorizedException if Cognito rejects the token as invalid, expired or reused
+     */
     public JwtResponseDto refresh(String refreshToken) {
         GetTokensFromRefreshTokenRequest request = GetTokensFromRefreshTokenRequest.builder()
                 .clientId(clientId)

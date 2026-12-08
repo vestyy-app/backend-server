@@ -27,6 +27,13 @@ public class EmailVerificationService {
     private final CognitoIdentityProviderClient cognito;
     @Value("${cognito.user-pool-id}") private String poolId;
 
+    /**
+     * Creates a hashed activation PIN valid for ten minutes and emits its email event.
+     * Must be called within the account transaction; callers serialize issuance for existing users.
+     *
+     * @param user account awaiting email verification
+     * @throws BadRequestException if another activation PIN was issued within the last minute
+     */
     public void issue(User user) {
         Instant now = Instant.now();
         var latest = pins.findFirstByUserIdAndPurposeOrderByCreatedAtDesc(user.getId(), PinPurpose.ACCOUNT_ACTIVATION);
@@ -45,11 +52,27 @@ public class EmailVerificationService {
         events.publishEvent(new VerificationPinCreated(pin.getId(), user.getId(), user.getEmail(), code, pin.getExpiresAt()));
     }
 
+    /**
+     * Issues another activation PIN for an existing unverified account. Missing or verified
+     * accounts are ignored; locks the account while checking the resend interval.
+     *
+     * @param email account email address
+     * @throws BadRequestException if the one-minute resend interval has not elapsed
+     */
     @Transactional
     public void resend(String email) {
         users.lockByEmail(email).filter(user -> !user.isEmailVerified()).ifPresent(this::issue);
     }
 
+    /**
+     * Confirms the latest activation PIN in Cognito and locally, removes activation PINs,
+     * and emits the welcome event. Already verified accounts are unchanged. PIN attempts
+     * are committed even on validation failure, with a maximum of five attempts.
+     *
+     * @param email account email address
+     * @param code activation PIN from the latest email
+     * @throws BadRequestException if the account or PIN is invalid, expired or has exhausted its attempts
+     */
     // Commit failed attempts too, so retrying cannot reset the five-attempt limit.
     @Transactional(noRollbackFor = BadRequestException.class)
     public void confirm(String email, String code) {

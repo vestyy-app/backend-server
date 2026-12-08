@@ -21,6 +21,16 @@ public class AssetService {
     private final S3AssetsService s3AssetsService;
     private final SqsEventPublisher sqsEventPublisher;
 
+    /**
+     * Validates and stores a profile image with a new asset ID. Checks size, extension and
+     * JPEG, PNG or WebP signatures against the declared content type.
+     *
+     * @param userId profile owner ID
+     * @param image non-empty image upload
+     * @return profile image key relative to the configured users prefix
+     * @throws ResponseStatusException if validation fails or S3 storage is unavailable
+     * @throws IllegalArgumentException if the uploaded bytes cannot be read
+     */
     public String uploadUserProfileImage(UUID userId, MultipartFile image) {
         if (image.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A non-empty image is required");
@@ -55,10 +65,27 @@ public class AssetService {
         }
     }
 
+    /**
+     * Deletes a stored profile image after checking its key belongs to the supplied user.
+     *
+     * @param userId profile owner ID
+     * @param key image key relative to the users prefix
+     * @throws IllegalArgumentException if the key is outside the user's profile prefix
+     */
     public void deleteUserProfileImage(UUID userId, String key) {
         s3AssetsService.deleteUserProfileImage(userId, key);
     }
 
+    /**
+     * Uploads non-empty listing images after validating all of them against size and extension limits.
+     * Ignores empty files; does not queue optimization or change listing references.
+     *
+     * @param listingId listing receiving the images
+     * @param images uploaded files in display order
+     * @return new asset IDs and S3 object keys, preserving the non-empty files' order
+     * @throws ResponseStatusException if no non-empty files remain or image validation fails
+     * @throws IllegalArgumentException if uploaded bytes cannot be read
+     */
     public List<UploadedAsset> uploadListingImages(UUID listingId, List<MultipartFile> images) {
         List<MultipartFile> files = images.stream()
                 .filter(image -> !image.isEmpty())
@@ -73,6 +100,13 @@ public class AssetService {
                 .toList();
     }
 
+    /**
+     * Publishes uploaded object keys to the image-processing queue.
+     *
+     * @param userId listing owner ID
+     * @param listingId listing receiving the assets
+     * @param assets uploaded assets to process
+     */
     public void queueListingImageOptimization(UUID userId, UUID listingId, List<UploadedAsset> assets) {
         List<String> objectKeys = assets.stream().map(UploadedAsset::objectKey).toList();
         sqsEventPublisher.publishListingAssetsAdded(userId, listingId, objectKeys);

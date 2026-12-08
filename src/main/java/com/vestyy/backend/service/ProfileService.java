@@ -50,6 +50,14 @@ public class ProfileService {
         return userMapper.toDto(user);
     }
 
+    /**
+     * Replaces the current user's profile image. Deletes the previous image after commit,
+     * or the newly uploaded image after rollback; cleanup failures are logged.
+     *
+     * @param image non-empty JPEG, PNG or WebP image matching the upload limits
+     * @return updated user profile
+     * @throws org.springframework.web.server.ResponseStatusException if validation fails or image storage is unavailable
+     */
     @Transactional
     public UserProfileDto uploadProfileImage(MultipartFile image) {
         User user = userContext.getCurrentUser();
@@ -76,8 +84,9 @@ public class ProfileService {
     }
 
     /**
-     * Updates the preferences (favorite categories) for the currently authenticated user.
+     * Updates favorite categories and gender preferences for the current user.
      * This implementation replaces all existing preferences with the new set provided.
+     * Duplicate categories are ignored; gender can be saved without any selected categories.
      *
      * @param dto The DTO containing the list of category IDs to set as preferences.
      * @throws ResourceNotFoundException if any of the specified categories are not found.
@@ -114,9 +123,9 @@ public class ProfileService {
     }
 
     /**
-     * Retrieves the preferences (favorite categories) for the currently authenticated user.
+     * Retrieves favorite categories and gender preferences for the current user.
      *
-     * @return A {@link UserPreferencesDto} containing the list of category IDs.
+     * @return preferences with category IDs, category details and gender; empty when none are saved.
      */
     public UserPreferencesDto getUserPreferences() {
         User user = userContext.getCurrentUser();

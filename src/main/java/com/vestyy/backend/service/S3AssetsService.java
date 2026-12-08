@@ -22,18 +22,46 @@ public class S3AssetsService {
     private final S3Client s3Client;
     private final AwsProperties awsProperties;
 
+    /**
+     * Stores a user asset under the configured users prefix.
+     *
+     * @param userId asset owner ID
+     * @param assetId asset ID
+     * @param fileName single-segment filename used to derive the extension
+     * @param content object bytes
+     * @param contentType S3 object content type
+     * @return full S3 object key
+     * @throws IllegalArgumentException if the filename is empty or contains path separators
+     */
     public String putUserAsset(UUID userId, UUID assetId, String fileName, byte[] content, String contentType) {
         String key = assetKey(awsProperties.s3().usersPrefix(), userId, assetId, fileName);
         putObject(key, content, contentType);
         return key;
     }
 
+    /**
+     * Stores a profile image under the user's profile prefix.
+     *
+     * @param userId profile owner ID
+     * @param assetId new image ID
+     * @param content image bytes
+     * @param extension image extension without the dot
+     * @param contentType image media type
+     * @return image key relative to the configured users prefix
+     */
     public String putUserProfileImage(UUID userId, UUID assetId, byte[] content, String extension, String contentType) {
         String key = userId + "/profile/" + assetId + "." + extension;
         putObject(awsProperties.s3().usersPrefix() + "/" + key, content, contentType);
         return key;
     }
 
+    /**
+     * Deletes an image only when its relative key starts with the supplied user's profile prefix.
+     *
+     * @param userId profile owner ID
+     * @param key image key relative to the configured users prefix
+     * @throws IllegalArgumentException if the key does not belong to the user's profile prefix
+     */
     public void deleteUserProfileImage(UUID userId, String key) {
         if (!key.startsWith(userId + "/profile/")) {
             throw new IllegalArgumentException("Profile image must belong to the current user");
@@ -42,16 +70,47 @@ public class S3AssetsService {
                 .key(awsProperties.s3().usersPrefix() + "/" + key).build());
     }
 
+    /**
+     * Stores a listing original using the flat asset-ID filename layout.
+     *
+     * @param listingId listing ID
+     * @param assetId asset ID
+     * @param fileName single-segment filename used to derive the extension
+     * @param content object bytes
+     * @param contentType S3 object content type
+     * @return full S3 object key
+     * @throws IllegalArgumentException if the filename is empty or contains path separators
+     */
     public String putListingAsset(UUID listingId, UUID assetId, String fileName, byte[] content, String contentType) {
         String key = listingAssetKey(listingId, assetId, fileName);
         putObject(key, content, contentType);
         return key;
     }
 
+    /**
+     * Reads an original user asset from S3.
+     *
+     * @param userId asset owner ID
+     * @param assetId asset ID
+     * @param fileName single-segment filename used to derive the extension
+     * @return stored object bytes
+     * @throws IllegalArgumentException if the filename is empty or contains path separators
+     */
     public byte[] getUserAsset(UUID userId, UUID assetId, String fileName) {
         return getObject(assetKey(awsProperties.s3().usersPrefix(), userId, assetId, fileName));
     }
 
+    /**
+     * Reads a listing original from the flat layout, falling back to the legacy
+     * asset-ID/original layout only when the first lookup returns HTTP 404.
+     *
+     * @param listingId listing ID
+     * @param assetId asset ID
+     * @param fileName single-segment filename used to derive the extension
+     * @return stored object bytes
+     * @throws IllegalArgumentException if the filename is empty or contains path separators
+     * @throws S3Exception if either lookup fails without a usable fallback
+     */
     public byte[] getListingAsset(UUID listingId, UUID assetId, String fileName) {
         try {
             return getObject(listingAssetKey(listingId, assetId, fileName));
@@ -63,10 +122,22 @@ public class S3AssetsService {
         }
     }
 
+    /**
+     * Lists all S3 objects under the user's asset prefix, following S3 pagination.
+     *
+     * @param userId user ID
+     * @return all matching S3 object metadata
+     */
     public List<S3Object> listUserAssets(UUID userId) {
         return listObjects(prefix(awsProperties.s3().usersPrefix(), userId));
     }
 
+    /**
+     * Lists all S3 objects under the listing's asset prefix, following S3 pagination.
+     *
+     * @param listingId listing ID
+     * @return all matching S3 object metadata
+     */
     public List<S3Object> listListingAssets(UUID listingId) {
         return listObjects(prefix(awsProperties.s3().listingsPrefix(), listingId));
     }

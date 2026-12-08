@@ -68,12 +68,36 @@ public class ListingService {
 
     private final ListingSuggestionProperties listingSuggestionProperties;
 
+    /**
+     * Returns available alternatives, excluding the source listing.
+     * Ranks category matches with similar titles and a shared city first, then similar titles
+     * in the category, category and city, category alone, and city alone. Within each tier,
+     * title similarity, creation time and ID break ties. The configured title threshold
+     * determines strong matches; at most two listings per publisher qualify before pagination.
+     * Requires PostgreSQL title-similarity support.
+     *
+     * @param id available source listing ID
+     * @param size maximum items per page; must be positive
+     * @param page zero-based page index; must be non-negative
+     * @return ranked listing summaries and pagination metadata
+     * @throws ResourceNotFoundException if the source listing is missing or is not available
+     */
     @Transactional(readOnly = true)
     public PaginatedResult<ListingSummaryDto> getSuggestions(UUID id, int size, int page) {
         requirePublicListing(id);
         return mapRecommendations(listingRecommendationRepository.suggestions(id, ListingStatus.AVAILABLE, listingSuggestionProperties.titleSimilarityThreshold(), PageRequest.of(page, size)));
     }
 
+    /**
+     * Returns the source publisher's other available listings, newest first.
+     * Excludes the source listing and does not apply the suggestion limit per publisher.
+     *
+     * @param id available source listing ID
+     * @param size maximum items per page; must be positive
+     * @param page zero-based page index; must be non-negative
+     * @return publisher listing summaries and pagination metadata
+     * @throws ResourceNotFoundException if the source listing is missing or is not available
+     */
     @Transactional(readOnly = true)
     public PaginatedResult<ListingSummaryDto> getPublisherListings(UUID id, int size, int page) {
         requirePublicListing(id);
@@ -95,11 +119,13 @@ public class ListingService {
     }
 
     /**
-     * Creates a new listing for the currently authenticated user.
+     * Creates a listing owned by the current user in AWAITING_ASSETS status and notifies the owner.
+     * The request cannot override the initial status; selected sizes must match the category's size group.
      *
      * @param dto The listing data transfer object.
      * @return The created listing as a {@link ListingDto}.
-     * @throws ResourceNotFoundException if the specified city or category is not found.
+     * @throws ResourceNotFoundException if the category, a city or a size is not found.
+     * @throws BadRequestException if a selected size does not belong to the category's size group.
      */
     @Transactional
     public ListingDto createListing(ListingDto dto) {
@@ -138,11 +164,11 @@ public class ListingService {
     }
 
     /**
-     * Retrieves a specific listing by its unique identifier.
+     * Retrieves an available listing by its unique identifier.
      *
      * @param id The UUID of the listing.
      * @return The listing as a {@link ListingDto}.
-     * @throws ResourceNotFoundException if the listing is not found.
+     * @throws ResourceNotFoundException if the listing is missing or is not available.
      */
     @Transactional(readOnly = true)
     public ListingDto getListing(UUID id) {
@@ -151,13 +177,28 @@ public class ListingService {
         return listingMapper.toDto(listing);
     }
 
-    /** Retrieves a database-paginated page of available listings, newest first. */
+    /**
+     * Retrieves available listings, newest first, with ID as a stable tie-breaker.
+     *
+     * @param size maximum items per page; must be positive
+     * @param page zero-based page index; must be non-negative
+     * @return listing summaries and pagination metadata
+     */
     @Transactional(readOnly = true)
     public PaginatedResult<ListingSummaryDto> getAllListings(int size, int page) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
         return PaginationMapper.from(listingSummaryRepository.available(pageable));
     }
 
+    /**
+     * Searches available listings using the supplied filters. Includes descendant categories
+     * when requested and selects database-specific text matching for PostgreSQL.
+     *
+     * @param filters search criteria, including optional category and subcategory expansion
+     * @param size maximum items per page; must be positive
+     * @param page zero-based page index; must be non-negative
+     * @return matching listing summaries and pagination metadata
+     */
     @Transactional(readOnly = true)
     public PaginatedResult<ListingSummaryDto> searchListings(ListingSearchFilters filters, int size, int page) {
         Pageable pageable = PageRequest.of(page, size);
@@ -186,8 +227,9 @@ public class ListingService {
      * @param id  The UUID of the listing to update.
      * @param dto The updated listing data.
      * @return The updated listing as a {@link ListingDto}.
-     * @throws ResourceNotFoundException if the listing is not found.
+     * @throws ResourceNotFoundException if the listing or a referenced category, city or size is not found.
      * @throws UnAuthorizedException     if the current user is not the owner of the listing.
+     * @throws BadRequestException if sizes do not match the category or a removed delivery option is used by an offer.
      */
     @Transactional
     public ListingDto updateListing(UUID id, ListingDto dto) {
@@ -236,11 +278,35 @@ public class ListingService {
         }
     }
 
+    /**
+     * Appends the image references of a listing owned by the current user.
+     * Uploads originals, changes the listing status to AWAITING_ASSETS, and queues image
+     * optimization. Holds the listing lock through queue publication.
+     *
+     * @param id listing ID
+     * @param images images to upload; at least one must be non-empty
+     * @return listing with the updated image references and status
+     * @throws ResourceNotFoundException if the listing does not exist
+     * @throws UnAuthorizedException if the current user does not own the listing
+     * @throws org.springframework.web.server.ResponseStatusException if image validation fails
+     */
     @Transactional
     public ListingDto uploadAssets(UUID id, List<MultipartFile> images) {
         return saveAssets(id, images, false);
     }
 
+    /**
+     * Replaces the image references of a listing owned by the current user.
+     * Uploads originals, changes the listing status to AWAITING_ASSETS, and queues image
+     * optimization. Holds the listing lock through queue publication.
+     *
+     * @param id listing ID
+     * @param images images to upload; at least one must be non-empty
+     * @return listing with the updated image references and status
+     * @throws ResourceNotFoundException if the listing does not exist
+     * @throws UnAuthorizedException if the current user does not own the listing
+     * @throws org.springframework.web.server.ResponseStatusException if image validation fails
+     */
     @Transactional
     public ListingDto replaceAssets(UUID id, List<MultipartFile> images) {
         return saveAssets(id, images, true);
@@ -328,9 +394,12 @@ public class ListingService {
     }
 
     /**
-     * Retrieves the current user's favorited listings in reverse chronological order.
+     * Retrieves the current user's available favorited listings, most recently saved first.
      *
-     * @return The saved listing summaries.
+     * @param size maximum items per page; must be positive
+     * @param page zero-based page index; must be non-negative
+     * @param listingIds optional listing IDs to match; null includes all favorites, an empty list matches none
+     * @return saved listing summaries and pagination metadata
      */
     @Transactional(readOnly = true)
     public PaginatedResult<ListingSummaryDto> getFavorites(int size, int page, List<UUID> listingIds) {
@@ -349,6 +418,13 @@ public class ListingService {
         return listing;
     }
 
+    /**
+     * Returns the current user's AWAITING_ASSETS, PENDING and REJECTED_CONTENT listings, newest first.
+     *
+     * @param size maximum items per page; must be positive
+     * @param page zero-based page index; must be non-negative
+     * @return listing summaries and pagination metadata
+     */
     @Transactional(readOnly = true)
     public PaginatedResult<ListingSummaryDto> getPendingListingsForUser(int size, int page) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
@@ -356,6 +432,14 @@ public class ListingService {
                 List.of(ListingStatus.AWAITING_ASSETS, ListingStatus.PENDING, ListingStatus.REJECTED_CONTENT), pageable));
     }
 
+    /**
+     * Returns the current user's listings, newest first, optionally restricted to one status.
+     *
+     * @param size maximum items per page; must be positive
+     * @param page zero-based page index; must be non-negative
+     * @param status status filter, or null to include all statuses
+     * @return listing summaries and pagination metadata
+     */
     @Transactional(readOnly = true)
     public PaginatedResult<ListingSummaryDto> getListingsForCurrentUser(int size, int page, ListingStatus status) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));

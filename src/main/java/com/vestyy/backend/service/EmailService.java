@@ -25,21 +25,45 @@ public class EmailService {
     private final EmailProperties properties;
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
+    /**
+     * Requests a password-reset email after the PIN transaction commits.
+     * Delivery is asynchronous through Lambda when email is enabled; invocation failures are logged.
+     *
+     * @param event reset PIN and expiry snapshot
+     */
     @TransactionalEventListener
     public void sendPasswordReset(PasswordResetPinCreated event) {
         send("password-reset", event.id(), event.userId(), event.email(), pinValues(event.pin(), event.expiresAt()));
     }
 
+    /**
+     * Requests a password-change confirmation email after the reset transaction commits.
+     * Delivery is asynchronous through Lambda when email is enabled; invocation failures are logged.
+     *
+     * @param event completed password reset snapshot
+     */
     @TransactionalEventListener
     public void sendPasswordChanged(PasswordChanged event) {
         send("password-changed", event.resetId(), event.userId(), event.email(), Map.of());
     }
 
+    /**
+     * Requests a verification email after the PIN transaction commits.
+     * Delivery is asynchronous through Lambda when email is enabled; invocation failures are logged.
+     *
+     * @param event verification PIN and expiry snapshot
+     */
     @TransactionalEventListener
     public void sendVerification(VerificationPinCreated event) {
         send("verification", event.id(), event.userId(), event.email(), pinValues(event.pin(), event.expiresAt()));
     }
 
+    /**
+     * Requests a welcome email after the account activation transaction commits.
+     * Delivery is asynchronous through Lambda when email is enabled; invocation failures are logged.
+     *
+     * @param event activated account snapshot
+     */
     @TransactionalEventListener
     public void sendWelcome(AccountCreated event) {
         send("welcome", event.userId(), event.userId(), event.email(), Map.of("firstName", event.firstName() == null ? "" : event.firstName()));

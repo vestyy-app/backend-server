@@ -21,6 +21,14 @@ public class SqsEventPublisher {
     private final AwsProperties awsProperties;
     private final ObjectMapper objectMapper;
 
+    /**
+     * Serializes and sends a listing-assets event to the configured image-processing queue.
+     *
+     * @param userId listing owner ID
+     * @param listingId listing receiving the assets
+     * @param objectKeys full S3 keys of uploaded originals
+     * @throws InternalException if the event cannot be serialized
+     */
     public void publishListingAssetsAdded(UUID userId, UUID listingId, List<String> objectKeys) {
         try {
             publish(awsProperties.sqs().queues().imageProcessing(), objectMapper.writeValueAsString(

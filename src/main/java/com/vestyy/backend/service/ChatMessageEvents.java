@@ -18,6 +18,12 @@ public class ChatMessageEvents {
     private final ApplicationEventPublisher events;
     private final AppSyncEventsPublisher publisher;
 
+    /**
+     * Snapshots a persisted message and participant IDs into an application event for delivery
+     * after the enclosing transaction commits. Does not retain managed entities in the event.
+     *
+     * @param message saved and flushed message with its chat and participants available
+     */
     public void publish(Message message) {
         ChatEvent.Payload payload = new ChatEvent.Payload(message.getId(), message.getChat().getId(),
                 message.getSender() == null ? null : message.getSender().getId(), message.getContent(),
@@ -27,6 +33,12 @@ public class ChatMessageEvents {
                 message.getChat().getOwner().getId(), message.getChat().getBuyer().getId()));
     }
 
+    /**
+     * Dispatches the saved message asynchronously to both participants after commit.
+     * Dispatch failures are logged and do not undo the committed message.
+     *
+     * @param saved message event and participant ID snapshot
+     */
     @TransactionalEventListener
     public void afterCommit(SavedMessage saved) {
         // Snapshot IDs and payload before commit; never dereference JPA entities here.
