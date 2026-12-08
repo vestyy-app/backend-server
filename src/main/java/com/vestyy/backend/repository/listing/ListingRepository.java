@@ -1,0 +1,34 @@
+package com.vestyy.backend.repository.listing;
+
+import com.vestio.common.entity.enums.ListingStatus;
+import com.vestyy.backend.entity.listing.Listing;
+import jakarta.persistence.LockModeType;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public interface ListingRepository extends JpaRepository<Listing, UUID>, JpaSpecificationExecutor<Listing> {
+
+    boolean existsByIdAndStatus(UUID id, ListingStatus status);
+
+    @EntityGraph(type = EntityGraph.EntityGraphType.LOAD, attributePaths = {"user", "category"})
+    Optional<Listing> findByIdAndStatus(UUID id, ListingStatus status);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Listing> findForUpdateById(UUID id);
+
+    /**
+     * Locks the listing for the duration of a favorite mutation.
+     *
+     * @param id The UUID of the listing.
+     * @return The locked listing, if it exists.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Listing> findForFavoriteMutationById(UUID id);
+
+}

@@ -30,6 +30,34 @@ Users can request another confirmation/reset PIN. Once AWS accepts a request,
 Lambda retries delivery failures and sends exhausted requests to its failure
 queue. See `email-function/README.md` for the contract and deployment sequence.
 
+## Backend package organization
+
+Java packages are organized by component, then domain. Production code lives under
+`com.vestyy.backend`; tests mirror the same component/domain layout.
+
+| Component | Example packages | Responsibility |
+| --- | --- | --- |
+| `controller` | `controller.listing`, `controller.auth` | HTTP endpoints and request handling |
+| `service` | `service.listing`, `service.offer`, `service.asset` | Business operations and integrations |
+| `repository` | `repository.listing`, `repository.catalog` | Persistence queries and search ranking |
+| `entity` | `entity.listing`, `entity.user`, `entity.catalog` | Database mappings |
+| `dto` | `dto.listing`, `dto.auth`, `dto.common` | API contracts and shared pagination |
+| `mapper` | `mapper.listing`, `mapper.catalog`, `mapper.common` | Entity and projection mapping |
+| `event` | `event.auth` | Account and email-event snapshots |
+| `config` | `config.auth`, `config.listing`, `config.infrastructure` | Domain configuration and properties |
+| `security` | `security.auth` | Authentication, authorization and current-user context |
+| `http` | `http.common`, `http.common.exception` | Shared error contracts and exception handling |
+| `persistence` / `migration` | `persistence.listing`, `migration.listing` | Entity lifecycle hooks and data backfills |
+
+Domains include auth, user, catalog, listing, offer, chat, notification, email and asset.
+Cross-domain utilities and shared test fixtures use `common` within their component.
+Business flow tests use `flow.<domain>`. Dependencies across domains use explicit imports.
+
+`EntityPackage` and `ConfigurationPackage` anchor entity/property scanning at component
+roots so moving one domain does not narrow discovery to that domain alone. JPQL DTO names
+and Liquibase custom-change class names follow the same package structure. The ICU backfill
+changeset accepts its pre-refactor checksum for databases that already applied the old class path.
+
 ## Technologies
 
 - **Java 17**
@@ -254,6 +282,79 @@ A listing must match at least one value within each selected filter, and all
 selected filters must match. Color matching ignores case and surrounding whitespace.
 Empty lists impose no restriction. Results remain
 unique when multiple colors, cities, sizes or contact types match, including across pages.
+
+### Weighted listing search (PostgreSQL)
+
+Search combines four signals before SQL pagination. Semantic matching is intentionally excluded:
+
+| Signal | Default weight | Definition |
+| --- | ---: | --- |
+| Exact keywords | 41.18% | All normalized query words appear in the title (1), or across title and description (0.65). |
+| Fuzzy text | 29.41% | Minimum `pg_trgm.word_similarity` across query words; title score or 0.65 times the combined text score, whichever is greater. |
+| Phonetic | 17.65% | Fraction of query words with overlapping Double Metaphone codes, using the same title preference. |
+| Recency | 11.76% | `1 / (1 + ageDays / halfLifeDays)`; default half-life is 30 days and future dates are capped at 1. |
+
+The default weights total 100%. The final score is `0.4118 * exact + 0.2941 * fuzzy + 0.1765 * phonetic + 0.1176 * recency`.
+Scores combine rather than forming fixed tiers: a result matching multiple signals can beat one matching only a single signal.
+Timestamp and listing ID descending provide deterministic tie-breakers.
+
+A result must qualify on at least one enabled text signal: exact keywords, fuzzy score at least 0.45,
+or phonetic score at least 1. Recency never makes unrelated listings eligible. All explicit filters
+and AVAILABLE status remain mandatory, and the count query uses the same eligibility rules.
+Blank queries keep newest-first browsing. H2 matches substrings in the same ICU-normalized columns; ranking
+integration tests run against PostgreSQL rather than emulating its functions in Java.
+
+Weights, thresholds and recency half-life are configurable under `app.listing-search` using
+`LISTING_SEARCH_EXACT_WEIGHT`, `LISTING_SEARCH_FUZZY_WEIGHT`, `LISTING_SEARCH_PHONETIC_WEIGHT`,
+`LISTING_SEARCH_RECENCY_WEIGHT`, `LISTING_SEARCH_FUZZY_THRESHOLD`,
+`LISTING_SEARCH_PHONETIC_THRESHOLD` and `LISTING_SEARCH_RECENCY_HALF_LIFE_DAYS`.
+Weights are relative values between 0 and 1, normalized by their sum; defaults are 0.4118/0.2941/0.1765/0.1176 (total 1).
+At least one text weight must be positive. Thresholds must be in (0, 1] and the half-life must be positive.
+
+### ICU4J search normalization and persisted fields
+
+`ListingNormalizationService` uses pinned ICU4J 79.1 rules for both listing text and queries:
+Unicode NFKC case folding, diacritic removal, Latin accent folding, Arabic tatweel removal,
+punctuation/whitespace collapse, and the existing t-shirt/tee aliases. Arabic stays in Arabic;
+there is no translation or cross-script transliteration. For example, `Straße ﬂeur ＴＥＥ`
+becomes `strasse fleur tshirt`, and `قَـمِيص أَزْرَق` becomes `قميص ازرق`.
+
+Original `title` and `description` remain unchanged for display. A Spring-managed JPA listener
+stores `normalized_title` and `normalized_description` on every insert/update, including saves
+outside `ListingService`. The listener overwrites these derived fields from the originals.
+API DTOs do not expose or accept the derived fields. The entity also explicitly ignores them
+for JSON serialization/deserialization and has no public getters for them. JPA uses field access,
+so SQL search can still reference these mapped columns. Native SQL imports must populate them
+using the same service; bulk SQL bypasses JPA listeners.
+
+A Liquibase Java custom change backfills existing rows in batches of 500 using the very same
+normalization service, before adding non-null constraints. It does not load entities, send events,
+or change original text. SQL cannot reproduce the full ICU pipeline, so there is no SQL-only
+approximation for existing data. This Java migration requires normal Liquibase execution;
+an SQL-only migration export cannot perform its ICU backfill.
+
+PostgreSQL generates the STORED `search_vector` from those two normalized columns (title weight A,
+description weight D) and maintains it automatically. Search uses the stored vector for exact
+matching and title-only boosts; fuzzy and phonetic functions consume persisted normalized text
+directly. Recommendations also compare normalized titles with `pg_trgm.similarity`.
+Query text is normalized once in Java and bound as a parameter; it is not repeatedly unaccented in SQL.
+H2 uses the same persisted normalization with substring matching, while ranking runs on PostgreSQL.
+
+`pg_trgm` provides fuzzy similarity and `fuzzystrmatch` provides Latin Double Metaphone codes.
+Arabic supports exact and fuzzy matching; unsupported phonetic codes do not match each other.
+Only the three ICU-input SQL scoring helpers are added. SQL normalization helpers and the
+intermediate unaccent-vector migration have been removed from this pending branch. Already
+released migrations remain unchanged; vector rollback reuses their original normalization function.
+
+The final vector migration rewrites the listings table and rebuilds its GIN index once; schedule upgrades
+appropriately for large datasets. Rollback restores the prior vector before dropping normalized columns.
+Changing ICU versions or normalization rules requires a new full backfill and vector refresh so old
+and new listings use the same rules.
+
+`ListingSearchRankingFlowIT` covers exact, typo and sound-alike results, accents, Arabic, recency,
+filters, counts, pagination, and title/description updates on PostgreSQL 17. Docker is required.
+Candidate scoring evaluates text functions on filtered listings; benchmark production query volumes
+before increasing search traffic, since the existing full-text index alone cannot accelerate every fuzzy or phonetic path.
 
 ### Offer notifications
 
