@@ -30,6 +30,34 @@ Users can request another confirmation/reset PIN. Once AWS accepts a request,
 Lambda retries delivery failures and sends exhausted requests to its failure
 queue. See `email-function/README.md` for the contract and deployment sequence.
 
+## Backend package organization
+
+Java packages are organized by component, then domain. Production code lives under
+`com.vestyy.backend`; tests mirror the same component/domain layout.
+
+| Component | Example packages | Responsibility |
+| --- | --- | --- |
+| `controller` | `controller.listing`, `controller.auth` | HTTP endpoints and request handling |
+| `service` | `service.listing`, `service.offer`, `service.asset` | Business operations and integrations |
+| `repository` | `repository.listing`, `repository.catalog` | Persistence queries and search ranking |
+| `entity` | `entity.listing`, `entity.user`, `entity.catalog` | Database mappings |
+| `dto` | `dto.listing`, `dto.auth`, `dto.common` | API contracts and shared pagination |
+| `mapper` | `mapper.listing`, `mapper.catalog`, `mapper.common` | Entity and projection mapping |
+| `event` | `event.auth` | Account and email-event snapshots |
+| `config` | `config.auth`, `config.listing`, `config.infrastructure` | Domain configuration and properties |
+| `security` | `security.auth` | Authentication, authorization and current-user context |
+| `http` | `http.common`, `http.common.exception` | Shared error contracts and exception handling |
+| `persistence` / `migration` | `persistence.listing`, `migration.listing` | Entity lifecycle hooks and data backfills |
+
+Domains include auth, user, catalog, listing, offer, chat, notification, email and asset.
+Cross-domain utilities and shared test fixtures use `common` within their component.
+Business flow tests use `flow.<domain>`. Dependencies across domains use explicit imports.
+
+`EntityPackage` and `ConfigurationPackage` anchor entity/property scanning at component
+roots so moving one domain does not narrow discovery to that domain alone. JPQL DTO names
+and Liquibase custom-change class names follow the same package structure. The ICU backfill
+changeset accepts its pre-refactor checksum for databases that already applied the old class path.
+
 ## Technologies
 
 - **Java 17**

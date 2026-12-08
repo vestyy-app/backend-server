@@ -422,6 +422,9 @@ databaseChangeLog:
   - changeSet:
       id: icu-listing-normalized-text
       author: youssef
+      # Preserve compatibility with the pre-refactor custom-change class package.
+      validCheckSum:
+        - '9:57732c7cf0f2e24bf8308634cd7275f6'
       changes:
         - addColumn:
             tableName: listings
@@ -433,7 +436,7 @@ databaseChangeLog:
                   name: normalized_description
                   type: clob
         - customChange:
-            class: com.vestyy.backend.migration.NormalizeListingSearchText
+            class: com.vestyy.backend.migration.listing.NormalizeListingSearchText
         - addNotNullConstraint:
             tableName: listings
             columnName: normalized_title
