@@ -83,7 +83,7 @@ public class AuthControllerTest extends AbstractControllerTest {
         request.setLastName("Doe");
         request.setEmail("john.doe@example.com");
         request.setPassword("Password123!");
-        request.setGender("invalid-gender");
+        request.setGender("OTHER");
         mockMvc.perform(post("/api/auth/signup")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))

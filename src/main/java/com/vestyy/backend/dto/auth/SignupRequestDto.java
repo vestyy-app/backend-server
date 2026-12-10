@@ -9,7 +9,7 @@ import java.util.UUID;
 @Data
 public class SignupRequestDto {
     private UUID cityId;
-    @Pattern(regexp = "FEMALE|MALE|OTHER")
+    @Pattern(regexp = "FEMALE|MALE")
     private String gender;
     @NotBlank
     private String firstName;
