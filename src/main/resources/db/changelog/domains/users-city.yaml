@@ -1,0 +1,37 @@
+databaseChangeLog:
+  - changeSet:
+      id: add-city-reference-to-user
+      author: youssef
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: city_id
+                  type: UUID
+                  constraints:
+                    nullable: true
+                    foreignKeyName: fk_users_city
+                    referencedTableName: cities
+                    referencedColumnNames: id
+        - sql:
+            sql: >-
+              UPDATE users SET city_id = (SELECT cities.id FROM cities
+              WHERE LOWER(TRIM(cities.name)) = LOWER(TRIM(users.city)))
+              WHERE city IS NOT NULL
+        - dropColumn:
+            tableName: users
+            columnName: city
+      rollback:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: city
+                  type: VARCHAR(255)
+        - dropForeignKeyConstraint:
+            baseTableName: users
+            constraintName: fk_users_city
+        - dropColumn:
+            tableName: users
+            columnName: city_id

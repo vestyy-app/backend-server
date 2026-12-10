@@ -28,7 +28,8 @@ public class PublicProfileService {
     @Transactional(readOnly = true)
     public PublicUserProfileDto getProfile(UUID id) {
         User user = requireUser(id);
-        return new PublicUserProfileDto(user.getId(), user.getFirstName(), user.getLastName(), user.getProfileImageKey(), user.getCreatedAt());
+        String cityName = user.getCity() != null ? user.getCity().getName() : null;
+        return new PublicUserProfileDto(user.getId(), user.getFirstName(), user.getLastName(), user.getProfileImageKey(), cityName, user.getCreatedAt());
     }
 
     /** Lists this seller's available listings, newest first with a stable ID tie-breaker. */

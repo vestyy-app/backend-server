@@ -4,4 +4,11 @@ import java.time.Instant;
 import java.util.UUID;
 
 /** Public seller identity only; contact and account details stay private. */
-public record PublicUserProfileDto(UUID id, String firstName, String lastName, String profileImageKey, Instant joinedAt) { }
+public record PublicUserProfileDto(
+        UUID id,
+        String firstName,
+        String lastName,
+        String profileImageKey,
+        String city,
+        Instant joinedAt
+) { }

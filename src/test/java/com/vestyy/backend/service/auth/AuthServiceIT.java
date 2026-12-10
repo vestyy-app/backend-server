@@ -7,6 +7,7 @@ import com.vestyy.backend.entity.user.User;
 import com.vestyy.backend.event.auth.AccountCreated;
 import com.vestyy.backend.event.auth.VerificationPinCreated;
 import com.vestyy.backend.http.common.exception.BadRequestException;
+import com.vestyy.backend.http.common.exception.ResourceNotFoundException;
 import com.vestyy.backend.http.common.exception.UnAuthorizedException;
 import com.vestyy.backend.service.common.AbstractServiceIT;
 import jakarta.persistence.EntityManager;
@@ -21,6 +22,7 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
@@ -61,6 +63,40 @@ public class AuthServiceIT extends AbstractServiceIT {
         assertFalse(user.isEmailVerified());
         assertEquals(request.getEmail(), created.email());
         assertTrue(created.pin().matches("[0-9]{6}"));
+    }
+
+    @Test
+    void signupSavesSelectedCity() {
+        SignupRequestDto request = new SignupRequestDto();
+        request.setFirstName("Jane");
+        request.setLastName("Doe");
+        request.setEmail("city-signup@example.com");
+        request.setPassword("Password123!");
+        request.setCityId(testCity.getId());
+        UUID userId = UUID.randomUUID();
+        when(cognitoClient.signUp(any(SignUpRequest.class)))
+                .thenReturn(SignUpResponse.builder().userSub(userId.toString()).build());
+
+        authService.signup(request);
+        entityManager.flush();
+        entityManager.clear();
+
+        User user = userRepository.findById(userId).orElseThrow();
+        assertEquals(testCity.getId(), user.getCity().getId());
+    }
+
+    @Test
+    void signupRejectsUnknownCityBeforeCreatingCognitoAccount() {
+        SignupRequestDto request = new SignupRequestDto();
+        request.setFirstName("Jane");
+        request.setLastName("Doe");
+        request.setEmail("invalid-city@example.com");
+        request.setPassword("Password123!");
+        request.setCityId(UUID.randomUUID());
+
+        assertThrows(ResourceNotFoundException.class, () -> authService.signup(request));
+        verifyNoInteractions(cognitoClient);
+        assertTrue(userRepository.findByEmail(request.getEmail()).isEmpty());
     }
 
     @Test

@@ -149,6 +149,40 @@ class ProfileDeletionControllerTest extends AbstractControllerTest {
         verifyNoInteractions(assets);
     }
 
+    @Test
+    void databaseUserDeletionCascadesToListingsAndDependents() {
+        User other = otherUser("cascade-other@example.com");
+        Listing owned = createTestListing("Deleted seller listing", testUser, testCity, testCategory);
+        Listing secondOwned = createTestListing("Another deleted seller listing", testUser, testCity, testCategory);
+        Listing unrelated = createTestListing("Other seller listing", other, testCity, testCategory);
+        addAccountData(other, owned);
+        addConversation(other, owned);
+        jdbc.update("insert into listing_asset_keys (listing_id, position, asset_key) values (?, 0, ?)",
+                owned.getId(), UUID.randomUUID());
+        jdbc.update("insert into listing_sizes (listing_id, size_id) values (?, ?)", owned.getId(), testSize.getId());
+        jdbc.update("insert into favorites (id, user_id, listing_id) values (?, ?, ?)",
+                UUID.randomUUID(), other.getId(), unrelated.getId());
+
+        // Bypass the service: the database foreign key must enforce this on its own.
+        assertThat(jdbc.update("delete from users where id = ?", testUser.getId())).isEqualTo(1);
+
+        assertThat(userRepository.existsById(testUser.getId())).isFalse();
+        assertThat(listingRepository.existsById(owned.getId())).isFalse();
+        assertThat(listingRepository.existsById(secondOwned.getId())).isFalse();
+        assertThat(listingRepository.existsById(unrelated.getId())).isTrue();
+        assertThat(userRepository.existsById(other.getId())).isTrue();
+        for (String table : new String[]{"listing_asset_keys", "listing_sizes", "listing_cities",
+                "listing_colors", "listing_contact_types", "favorites", "offers", "chats"}) {
+            assertThat(jdbc.queryForObject("select count(*) from " + table + " where listing_id = ?",
+                    Integer.class, owned.getId())).as(table).isZero();
+        }
+        assertThat(jdbc.queryForObject("select count(*) from messages", Integer.class)).isZero();
+        assertThat(countForUser("favorites", other.getId())).isEqualTo(1);
+        assertThat(countForUser("pins", other.getId())).isEqualTo(1);
+        assertThat(cityRepository.existsById(testCity.getId())).isTrue();
+        verifyNoInteractions(cognitoClient, assets);
+    }
+
     private User otherUser(String email) {
         return userRepository.save(User.builder().id(UUID.randomUUID()).email(email).firstName("Other").lastName("User").build());
     }

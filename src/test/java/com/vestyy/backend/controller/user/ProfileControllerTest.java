@@ -151,7 +151,7 @@ public class ProfileControllerTest extends AbstractControllerTest {
     public void getProfileShouldReturnUserProfile() throws Exception {
         testUser.setAge(25);
         testUser.setGender("MALE");
-        testUser.setCity("Paris");
+        testUser.setCity(testCity);
         userRepository.save(testUser);
 
         mockMvc.perform(get("/api/profile")
@@ -162,7 +162,8 @@ public class ProfileControllerTest extends AbstractControllerTest {
                 .andExpect(jsonPath("$.lastName").value(testUser.getLastName()))
                 .andExpect(jsonPath("$.age").value(25))
                 .andExpect(jsonPath("$.gender").value("MALE"))
-                .andExpect(jsonPath("$.city").value("Paris"));
+                .andExpect(jsonPath("$.cityId").value(testCity.getId().toString()))
+                .andExpect(jsonPath("$.cityName").value(testCity.getName()));
     }
 
     @Test
@@ -213,10 +214,50 @@ public class ProfileControllerTest extends AbstractControllerTest {
     }
 
     @Test
+    void cityCanBeClearedExplicitlyButOmittedCityIsPreserved() throws Exception {
+        testUser.setCity(testCity);
+        userRepository.save(testUser);
+
+        mockMvc.perform(put("/api/profile")
+                        .with(authenticatedUser(testUser))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"bio\":\"Updated bio\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cityId").value(testCity.getId().toString()));
+
+        mockMvc.perform(put("/api/profile")
+                        .with(authenticatedUser(testUser))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cityId\":null}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cityId").doesNotExist())
+                .andExpect(jsonPath("$.cityName").isEmpty());
+
+        mockMvc.perform(get("/api/profile").with(authenticatedUser(testUser)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cityId").doesNotExist())
+                .andExpect(jsonPath("$.cityName").isEmpty());
+        assertThat(userRepository.findById(testUser.getId()).orElseThrow().getCity()).isNull();
+    }
+
+    @Test
+    void unknownCityIsRejectedWithoutChangingTheSavedCity() throws Exception {
+        testUser.setCity(testCity);
+        userRepository.save(testUser);
+        mockMvc.perform(put("/api/profile")
+                        .with(authenticatedUser(testUser))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cityId\":\"00000000-0000-4000-8000-000000000099\"}"))
+                .andExpect(status().isNotFound());
+        assertThat(userRepository.findById(testUser.getId()).orElseThrow().getCity().getId())
+                .isEqualTo(testCity.getId());
+    }
+
+    @Test
     public void sequentialUpdatesViaControllerShouldWorkCorrectly() throws Exception {
         // 1. Update Profile City
         UserProfileDto cityDto = UserProfileDto.builder()
-                .city("Casablanca")
+                .cityId(testCity.getId())
                 .build();
 
         mockMvc.perform(put("/api/profile")
@@ -224,7 +265,8 @@ public class ProfileControllerTest extends AbstractControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(cityDto)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.city").value("Casablanca"));
+                .andExpect(jsonPath("$.cityId").value(testCity.getId().toString()))
+                .andExpect(jsonPath("$.cityName").value(testCity.getName()));
 
         // 2. Update Profile Gender
         UserProfileDto genderDto = UserProfileDto.builder()
@@ -237,7 +279,7 @@ public class ProfileControllerTest extends AbstractControllerTest {
                         .content(objectMapper.writeValueAsString(genderDto)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.gender").value("MALE"))
-                .andExpect(jsonPath("$.city").value("Casablanca")); // Still there
+                .andExpect(jsonPath("$.cityId").value(testCity.getId().toString())); // Still there
 
         // 3. Update Preferences
         UserPreferencesDto prefDto = new UserPreferencesDto();

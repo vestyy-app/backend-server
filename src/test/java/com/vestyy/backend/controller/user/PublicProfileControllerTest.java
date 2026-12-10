@@ -18,6 +18,7 @@ class PublicProfileControllerTest extends AbstractControllerTest {
         testUser.setPhoneNumber("private-phone");
         testUser.setBio("Private profile field");
         testUser.setProfileImageKey(testUser.getId() + "/profile/photo.png");
+        testUser.setCity(testCity);
         testUser = userRepository.saveAndFlush(testUser);
         mockMvc.perform(get("/api/users/{id}", testUser.getId()))
                 .andExpect(status().isOk())
@@ -25,6 +26,7 @@ class PublicProfileControllerTest extends AbstractControllerTest {
                 .andExpect(jsonPath("$.firstName").value(testUser.getFirstName()))
                 .andExpect(jsonPath("$.lastName").value(testUser.getLastName()))
                 .andExpect(jsonPath("$.profileImageKey").value(testUser.getProfileImageKey()))
+                .andExpect(jsonPath("$.city").value(testCity.getName()))
                 .andExpect(jsonPath("$.joinedAt").value(testUser.getCreatedAt().toString()))
                 .andExpect(jsonPath("$.email").doesNotExist())
                 .andExpect(jsonPath("$.phoneNumber").doesNotExist())

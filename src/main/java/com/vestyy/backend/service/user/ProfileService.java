@@ -3,6 +3,7 @@ package com.vestyy.backend.service.user;
 import com.vestyy.backend.dto.user.UserPreferencesDto;
 import com.vestyy.backend.dto.user.UserProfileDto;
 import com.vestyy.backend.entity.catalog.Category;
+import com.vestyy.backend.entity.catalog.City;
 import com.vestyy.backend.entity.user.User;
 import com.vestyy.backend.entity.user.UserPreference;
 import com.vestyy.backend.http.common.ErrorCode;
@@ -10,6 +11,7 @@ import com.vestyy.backend.http.common.exception.ResourceNotFoundException;
 import com.vestyy.backend.mapper.catalog.CategoryMapper;
 import com.vestyy.backend.mapper.user.UserMapper;
 import com.vestyy.backend.repository.catalog.CategoryRepository;
+import com.vestyy.backend.repository.catalog.CityRepository;
 import com.vestyy.backend.repository.listing.ListingRepository;
 import com.vestyy.backend.repository.user.UserPreferenceRepository;
 import com.vestyy.backend.repository.user.UserRepository;
@@ -46,6 +48,7 @@ public class ProfileService {
     private final AssetService assetService;
     private final UserPreferenceRepository userPreferenceRepository;
     private final CategoryRepository categoryRepository;
+    private final CityRepository cityRepository;
     private final UserContext userContext;
     private final UserMapper userMapper;
     private final CategoryMapper categoryMapper;
@@ -78,8 +81,7 @@ public class ProfileService {
         User user = userRepository.findForUpdateById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.ERR_RESOURCE_NOT_FOUND, "User not found"));
         List<UUID> listingIds = listingRepository.findIdsByUserId(userId);
-        // Listings reference users without ON DELETE CASCADE, so delete them first.
-        listingRepository.deleteAllByUserId(userId);
+        // Database cascades remove owned listings and their dependent records.
         userRepository.delete(user);
         userRepository.flush();
 
@@ -218,6 +220,15 @@ public class ProfileService {
     public UserProfileDto updateProfile(UserProfileDto dto) {
         User user = userContext.getCurrentUser();
         userMapper.updateUserFromDto(dto, user);
+
+        if (dto.getCityId() != null) {
+            City city = cityRepository.findById(dto.getCityId())
+                    .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.ERR_RESOURCE_NOT_FOUND, "City not found"));
+            user.setCity(city);
+        } else if (dto.isCityIdProvided()) {
+            user.setCity(null);
+        }
+
         user = userRepository.save(user);
         return userMapper.toDto(user);
     }

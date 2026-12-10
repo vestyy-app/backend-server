@@ -4,6 +4,9 @@ import com.vestyy.backend.dto.auth.JwtResponseDto;
 import com.vestyy.backend.dto.auth.LoginRequestDto;
 import com.vestyy.backend.dto.auth.SignupRequestDto;
 import com.vestyy.backend.entity.user.User;
+import com.vestyy.backend.entity.catalog.City;
+import com.vestyy.backend.repository.catalog.CityRepository;
+import com.vestyy.backend.http.common.exception.ResourceNotFoundException;
 import com.vestyy.backend.http.common.ErrorCode;
 import com.vestyy.backend.http.common.exception.BadRequestException;
 import com.vestyy.backend.http.common.exception.InternalException;
@@ -33,6 +36,7 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.*;
 public class AuthService {
 
     private final UserRepository userRepository;
+    private final CityRepository cityRepository;
     private final CognitoIdentityProviderClient cognitoClient;
     private final UserMapper userMapper;
     private final EmailVerificationService verification;
@@ -73,6 +77,9 @@ public class AuthService {
             throw emailAlreadyRegistered();
         }
 
+        City city = request.getCityId() == null ? null : cityRepository.findById(request.getCityId())
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.ERR_RESOURCE_NOT_FOUND, "City not found"));
+
         // 1. Create user in Cognito
         AttributeType emailAttr = AttributeType.builder().name("email").value(request.getEmail()).build();
 
@@ -100,6 +107,7 @@ public class AuthService {
         // 2. Save user in local DB
         User user = userMapper.signupRequestToUser(request);
         user.setId(UUID.fromString(response.userSub()));
+        user.setCity(city);
 
         userRepository.save(user);
         verification.issue(user);

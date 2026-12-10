@@ -13,7 +13,11 @@ import org.mapstruct.ReportingPolicy;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING, unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface UserMapper {
+    @Mapping(source = "city.id", target = "cityId")
+    @Mapping(source = "city.name", target = "cityName")
     UserProfileDto toDto(User user);
+
+    @Mapping(target = "city", ignore = true)
     User toEntity(UserProfileDto dto);
 
     @Mapping(target = "id", ignore = true)
@@ -30,5 +34,6 @@ public interface UserMapper {
     @Mapping(target = "emailVerified", ignore = true)
     @Mapping(target = "email", ignore = true)
     @Mapping(target = "profileImageKey", ignore = true)
+    @Mapping(target = "city", ignore = true)
     void updateUserFromDto(UserProfileDto dto, @MappingTarget User user);
 }

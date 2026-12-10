@@ -4,6 +4,8 @@ databaseChangeLog:
   - include:
       file: db/changelog/domains/users.yaml
   - include:
+      file: db/changelog/domains/users-city.yaml
+  - include:
       file: db/changelog/domains/listings.yaml
   - include:
       file: db/changelog/domains/offers.yaml
@@ -11,3 +13,5 @@ databaseChangeLog:
       file: db/changelog/domains/messaging.yaml
   - include:
       file: db/changelog/domains/notifications.yaml
+  - include:
+      file: db/changelog/domains/user-listings-cascade.yaml

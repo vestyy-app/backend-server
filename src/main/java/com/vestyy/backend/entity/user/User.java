@@ -1,5 +1,6 @@
 package com.vestyy.backend.entity.user;
 
+import com.vestyy.backend.entity.catalog.City;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.UUID;
@@ -36,7 +37,9 @@ public class User {
 
     private Integer age;
     private String gender;
-    private String city;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "city_id")
+    private City city;
     private String bio;
     private String phoneNumber;
     @Column(length = 512)

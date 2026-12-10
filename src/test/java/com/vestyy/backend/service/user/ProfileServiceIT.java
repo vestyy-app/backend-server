@@ -140,12 +140,13 @@ public class ProfileServiceIT extends AbstractServiceIT {
     public void sequentialUpdatesShouldWorkCorrectly() {
         // 1. Update Profile City
         UserProfileDto profileDto = UserProfileDto.builder()
-                .city("Casablanca")
+                .cityId(testCity.getId())
                 .build();
         profileService.updateProfile(profileDto);
 
         User user = userRepository.findByEmail(TEST_EMAIL).orElseThrow();
-        assertEquals("Casablanca", user.getCity());
+        assertNotNull(user.getCity());
+        assertEquals(testCity.getId(), user.getCity().getId());
 
         // 2. Update Profile Gender
         profileDto = UserProfileDto.builder()
@@ -155,7 +156,8 @@ public class ProfileServiceIT extends AbstractServiceIT {
 
         user = userRepository.findByEmail(TEST_EMAIL).orElseThrow();
         assertEquals("MALE", user.getGender());
-        assertEquals("Casablanca", user.getCity()); // Ensure Casablanca was not overwritten by null
+        assertNotNull(user.getCity());
+        assertEquals(testCity.getId(), user.getCity().getId()); // Ensure city was not overwritten by null
 
         // 3. Update Preferences
         UserPreferencesDto prefDto = new UserPreferencesDto();
@@ -176,6 +178,7 @@ public class ProfileServiceIT extends AbstractServiceIT {
         user = userRepository.findByEmail(TEST_EMAIL).orElseThrow();
         assertEquals(30, user.getAge());
         assertEquals("MALE", user.getGender());
-        assertEquals("Casablanca", user.getCity());
+        assertNotNull(user.getCity());
+        assertEquals(testCity.getId(), user.getCity().getId());
     }
 }
