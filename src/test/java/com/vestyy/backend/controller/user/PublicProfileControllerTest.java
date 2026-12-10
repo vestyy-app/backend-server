@@ -50,6 +50,23 @@ class PublicProfileControllerTest extends AbstractControllerTest {
     }
 
     @Test
+    void unicodeSlugsAreSharedByProfilesAndListingResponses() throws Exception {
+        User seller = userRepository.saveAndFlush(User.builder().id(UUID.randomUUID())
+                .email("unicode@example.com").firstName("Unicode").lastName("Seller")
+                .slug("نورة-بن-علي-2").build());
+        Listing listing = createTestListing("Unicode seller", seller, testCity, testCategory);
+        mockMvc.perform(get("/api/users/{slug}", seller.getSlug()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.slug").value(seller.getSlug()));
+        mockMvc.perform(get("/api/users/{slug}/listings", seller.getSlug()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].sellerSlug").value(seller.getSlug()));
+        mockMvc.perform(get("/api/listings/{id}", listing.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sellerSlug").value(seller.getSlug()));
+    }
+
+    @Test
     void changingNamesDoesNotChangeOrOverrideThePersistedSlug() throws Exception {
         mockMvc.perform(put("/api/profile").with(authenticatedUser(testUser))
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)

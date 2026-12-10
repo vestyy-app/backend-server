@@ -19,15 +19,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class PublicProfileController {
     private final PublicProfileService profiles;
 
-    @GetMapping("/{id}")
-    public PublicUserProfileDto getProfile(@PathVariable String id) {
-        return profiles.getProfile(id);
+    @GetMapping("/{slug}")
+    public PublicUserProfileDto getProfile(@PathVariable String slug) {
+        return profiles.getProfile(slug);
     }
 
-    @GetMapping("/{id}/listings")
-    public PaginatedResult<ListingSummaryDto> getListings(@PathVariable String id,
+    @GetMapping("/{slug}/listings")
+    public PaginatedResult<ListingSummaryDto> getListings(@PathVariable String slug,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return profiles.getListings(id, page, size);
+        return profiles.getListings(slug, page, size);
     }
 }
