@@ -59,6 +59,7 @@ public class AuthServiceIT extends AbstractServiceIT {
         User user = userRepository.findById(UUID.fromString(userId)).orElseThrow();
         assertEquals(request.getEmail(), user.getEmail());
         assertEquals(userId, user.getId().toString());
+        assertNull(user.getGender());
         VerificationPinCreated created = applicationEvents.stream(VerificationPinCreated.class).findFirst().orElseThrow();
         assertFalse(user.isEmailVerified());
         assertEquals(request.getEmail(), created.email());
@@ -66,13 +67,14 @@ public class AuthServiceIT extends AbstractServiceIT {
     }
 
     @Test
-    void signupSavesSelectedCity() {
+    void signupSavesSelectedCityAndGender() {
         SignupRequestDto request = new SignupRequestDto();
         request.setFirstName("Jane");
         request.setLastName("Doe");
         request.setEmail("city-signup@example.com");
         request.setPassword("Password123!");
         request.setCityId(testCity.getId());
+        request.setGender("FEMALE");
         UUID userId = UUID.randomUUID();
         when(cognitoClient.signUp(any(SignUpRequest.class)))
                 .thenReturn(SignUpResponse.builder().userSub(userId.toString()).build());
@@ -83,6 +85,7 @@ public class AuthServiceIT extends AbstractServiceIT {
 
         User user = userRepository.findById(userId).orElseThrow();
         assertEquals(testCity.getId(), user.getCity().getId());
+        assertEquals("FEMALE", user.getGender());
     }
 
     @Test

@@ -77,6 +77,20 @@ public class AuthControllerTest extends AbstractControllerTest {
     }
 
     @Test
+    void signupRejectsUnsupportedGender() throws Exception {
+        SignupRequestDto request = new SignupRequestDto();
+        request.setFirstName("John");
+        request.setLastName("Doe");
+        request.setEmail("john.doe@example.com");
+        request.setPassword("Password123!");
+        request.setGender("invalid-gender");
+        mockMvc.perform(post("/api/auth/signup")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     public void loginShouldReturnTokens() throws Exception {
         LoginRequestDto request = new LoginRequestDto();
         request.setEmail("john.doe@example.com");

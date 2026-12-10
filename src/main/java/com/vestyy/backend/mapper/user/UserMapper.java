@@ -23,7 +23,6 @@ public interface UserMapper {
     @Mapping(target = "slug", ignore = true)
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "age", ignore = true)
-    @Mapping(target = "gender", ignore = true)
     @Mapping(target = "city", ignore = true)
     @Mapping(target = "bio", ignore = true)
     @Mapping(target = "phoneNumber", ignore = true)
