@@ -1,12 +1,16 @@
 package com.vestyy.backend.config.auth;
 
+import com.vestyy.backend.entity.user.User;
+import com.vestyy.backend.repository.user.UserRepository;
+import com.vestyy.backend.service.user.UserSlugService;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.stereotype.Component;
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserResponse;
@@ -23,7 +27,9 @@ public class LocalDataInitializer implements CommandLineRunner {
     private static final List<String> ACCOUNTS = List.of("admin", "admin2", "admin3", "admin4", "admin5");
     private static final String DEFAULT_PASSWORD = "!Password123";
 
-    private final JdbcTemplate jdbcTemplate;
+    private final UserRepository users;
+    private final UserSlugService userSlugs;
+    private final PlatformTransactionManager transactionManager;
     private final CognitoIdentityProviderClient cognitoClient;
 
     @Value("${cognito.user-pool-id}")
@@ -34,17 +40,25 @@ public class LocalDataInitializer implements CommandLineRunner {
         for (String account : ACCOUNTS) {
             String email = account + "@example.com";
             UUID userId = ensureCognitoUserId(email, account);
-            jdbcTemplate.update("""
-                    INSERT INTO users (id, email, first_name, last_name, email_verified, created_at, updated_at)
-                    VALUES (?, ?, ?, 'Dev', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-                    ON CONFLICT (email) DO NOTHING
-                    """, userId, email, account);
-            UUID existingId = jdbcTemplate.queryForObject(
-                    "SELECT id FROM users WHERE email = ?", UUID.class, email);
-            if (!userId.equals(existingId)) {
-                throw new IllegalStateException("Dev user ID does not match its Cognito account: " + email);
-            }
-            jdbcTemplate.update("UPDATE users SET email_verified = true WHERE id = ?", userId);
+            new TransactionTemplate(transactionManager).executeWithoutResult(transaction -> {
+                // Share the allocation lock with signup and concurrent local startups.
+                users.lockSlugAllocation();
+                User user = users.findByEmail(email).orElse(null);
+                if (user == null) {
+                    user = User.builder()
+                            .id(userId)
+                            .email(email)
+                            .firstName(account)
+                            .lastName("Dev")
+                            .slug(userSlugs.allocate(account, "Dev"))
+                            .emailVerified(true)
+                            .build();
+                } else if (!userId.equals(user.getId())) {
+                    throw new IllegalStateException("Dev user ID does not match its Cognito account: " + email);
+                }
+                user.setEmailVerified(true);
+                users.saveAndFlush(user);
+            });
         }
     }
 

@@ -51,7 +51,7 @@ public interface ListingRecommendationRepository extends Repository<Listing, UUI
     @Query(value = """
             SELECT new com.vestyy.backend.dto.listing.ListingSummaryDto(
                 l.id, l.title, l.price, l.condition, l.status,
-                seller.id, seller.firstName, seller.lastName, seller.profileImageKey,
+                seller.id, seller.slug, seller.firstName, seller.lastName, seller.profileImageKey,
                 cover, l.createdAt, category.name, substring(l.description, 1, 160))
             FROM (
                 SELECT scored.listingId AS listingId, scored.createdAt AS createdAt,
@@ -117,7 +117,7 @@ public interface ListingRecommendationRepository extends Repository<Listing, UUI
     @Query(value = """
             SELECT new com.vestyy.backend.dto.listing.ListingSummaryDto(
                 l.id, l.title, l.price, l.condition, l.status,
-                seller.id, seller.firstName, seller.lastName, seller.profileImageKey,
+                seller.id, seller.slug, seller.firstName, seller.lastName, seller.profileImageKey,
                 cover, l.createdAt, category.name, substring(l.description, 1, 160))
             FROM Listing l
             JOIN l.user seller JOIN l.category category

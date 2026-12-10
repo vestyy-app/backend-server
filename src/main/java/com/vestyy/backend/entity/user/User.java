@@ -30,6 +30,9 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
+    @Column(nullable = false, unique = true, length = 128, updatable = false)
+    private String slug;
+
     @Column(nullable = false)
     private boolean emailVerified;
 

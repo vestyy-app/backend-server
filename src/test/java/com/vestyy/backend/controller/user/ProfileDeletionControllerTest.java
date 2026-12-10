@@ -184,7 +184,7 @@ class ProfileDeletionControllerTest extends AbstractControllerTest {
     }
 
     private User otherUser(String email) {
-        return userRepository.save(User.builder().id(UUID.randomUUID()).email(email).firstName("Other").lastName("User").build());
+        return userRepository.save(User.builder().slug("fixture-" + java.util.UUID.randomUUID()).id(UUID.randomUUID()).email(email).firstName("Other").lastName("User").build());
     }
 
     private void addAccountData(User user, Listing favorite) {

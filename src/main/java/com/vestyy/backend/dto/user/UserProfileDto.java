@@ -17,6 +17,8 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor(onConstructor_ = @JsonCreator(mode = JsonCreator.Mode.DISABLED))
 public class UserProfileDto {
     private UUID id;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private String slug;
     private String firstName;
     private String lastName;
     private String email;

@@ -78,7 +78,7 @@ public class ListingSummaryRepository {
         cover.on(builder.equal(cover.index(), 0));
         query.select(builder.construct(ListingSummaryDto.class,
                 listing.get("id"), listing.get("title"), listing.get("price"), listing.get("condition"),
-                listing.get("status"), user.get("id"), user.get("firstName"), user.get("lastName"),
+                listing.get("status"), user.get("id"), user.get("slug"), user.get("firstName"), user.get("lastName"),
                 user.get("profileImageKey"), cover, listing.get("createdAt"),
                 listing.get("category").get("name"), builder.substring(listing.get("description"), 1, 160)));
         Predicate predicate = spec.toPredicate(listing, query, builder);

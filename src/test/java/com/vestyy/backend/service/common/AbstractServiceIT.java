@@ -180,7 +180,7 @@ public abstract class AbstractServiceIT {
     }
 
     protected User createTestUser(String email) {
-        User user = User.builder().emailVerified(true)
+        User user = User.builder().slug("fixture-" + java.util.UUID.randomUUID()).emailVerified(true)
                 .id(UUID.randomUUID())
                 .email(email)
                 .firstName("Test")

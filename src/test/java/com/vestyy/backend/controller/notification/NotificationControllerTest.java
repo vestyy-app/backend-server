@@ -104,7 +104,7 @@ class NotificationControllerTest extends AbstractControllerTest {
     }
 
     private User otherUser() {
-        return userRepository.save(User.builder().id(UUID.randomUUID())
+        return userRepository.save(User.builder().slug("fixture-" + java.util.UUID.randomUUID()).id(UUID.randomUUID())
                 .email("other@example.com").firstName("Other").lastName("User").build());
     }
 

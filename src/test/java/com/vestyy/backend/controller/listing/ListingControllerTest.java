@@ -477,7 +477,7 @@ public class ListingControllerTest extends AbstractControllerTest {
     }
 
     private User createSeller() {
-        return userRepository.save(User.builder()
+        return userRepository.save(User.builder().slug("fixture-" + java.util.UUID.randomUUID())
                 .id(UUID.randomUUID())
                 .email("seller@example.com")
                 .firstName("Test")

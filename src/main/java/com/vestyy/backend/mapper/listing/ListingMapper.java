@@ -12,6 +12,7 @@ public interface ListingMapper {
     @Mapping(source = "category.id", target = "categoryId")
     @Mapping(source = "category.name", target = "categoryName")
     @Mapping(source = "user.id", target = "userId")
+    @Mapping(source = "user.slug", target = "sellerSlug")
     @Mapping(source = "user.firstName", target = "sellerFirstName")
     @Mapping(source = "user.lastName", target = "sellerLastName")
     @Mapping(source = "user.profileImageKey", target = "sellerProfileImageKey")

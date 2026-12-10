@@ -16,6 +16,12 @@ import org.springframework.stereotype.Repository;
 public interface UserRepository extends JpaRepository<User, UUID> {
     Optional<User> findByEmail(String email);
 
+    Optional<User> findBySlug(String slug);
+    boolean existsBySlug(String slug);
+
+    @Query(value = "select id from user_slug_lock where id = 1 for update", nativeQuery = true)
+    Integer lockSlugAllocation();
+
     boolean existsByEmailIgnoreCase(String email);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

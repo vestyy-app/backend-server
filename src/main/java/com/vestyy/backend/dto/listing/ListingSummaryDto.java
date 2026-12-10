@@ -20,6 +20,7 @@ public class ListingSummaryDto {
     private final Condition condition;
     private final ListingStatus status;
     private final UUID userId;
+    private final String sellerSlug;
     private final String sellerFirstName;
     private final String sellerLastName;
     private final String sellerProfileImageKey;

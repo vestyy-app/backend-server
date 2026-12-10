@@ -20,6 +20,7 @@ public interface UserMapper {
     @Mapping(target = "city", ignore = true)
     User toEntity(UserProfileDto dto);
 
+    @Mapping(target = "slug", ignore = true)
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "age", ignore = true)
     @Mapping(target = "gender", ignore = true)
@@ -35,5 +36,6 @@ public interface UserMapper {
     @Mapping(target = "email", ignore = true)
     @Mapping(target = "profileImageKey", ignore = true)
     @Mapping(target = "city", ignore = true)
+    @Mapping(target = "slug", ignore = true)
     void updateUserFromDto(UserProfileDto dto, @MappingTarget User user);
 }

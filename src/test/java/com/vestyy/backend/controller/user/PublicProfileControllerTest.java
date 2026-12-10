@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class PublicProfileControllerTest extends AbstractControllerTest {
@@ -35,6 +36,32 @@ class PublicProfileControllerTest extends AbstractControllerTest {
     }
 
     @Test
+    void profilesAndListingsCanBeResolvedByPersistedSlug() throws Exception {
+        createTestListing("Slug listing", testUser, testCity, testCategory);
+        mockMvc.perform(get("/api/users/{slug}", testUser.getSlug()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(testUser.getId().toString()))
+                .andExpect(jsonPath("$.slug").value(testUser.getSlug()));
+        mockMvc.perform(get("/api/users/{slug}/listings", testUser.getSlug()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].sellerSlug").value(testUser.getSlug()));
+        mockMvc.perform(get("/api/users/{slug}", "missing-seller"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void changingNamesDoesNotChangeOrOverrideThePersistedSlug() throws Exception {
+        mockMvc.perform(put("/api/profile").with(authenticatedUser(testUser))
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"firstName\":\"Changed\",\"slug\":\"someone-else\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.slug").value(testUser.getSlug()));
+        mockMvc.perform(get("/api/users/{slug}", testUser.getSlug()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.firstName").value("Changed"));
+    }
+
+    @Test
     void publicListingsArePaginatedAndNeverIncludePrivateStatusesOrOtherSellers() throws Exception {
         createTestListing("First available", testUser, testCity, testCategory);
         createTestListing("Second available", testUser, testCity, testCategory);
@@ -44,7 +71,7 @@ class PublicProfileControllerTest extends AbstractControllerTest {
             hidden.setStatus(status);
             listingRepository.save(hidden);
         }
-        User other = userRepository.save(User.builder().id(UUID.randomUUID()).email("other@example.com")
+        User other = userRepository.save(User.builder().slug("fixture-" + java.util.UUID.randomUUID()).id(UUID.randomUUID()).email("other@example.com")
                 .firstName("Other").lastName("Seller").build());
         createTestListing("Other seller", other, testCity, testCategory);
         String first = mockMvc.perform(get("/api/users/{id}/listings", testUser.getId()).param("size", "1"))

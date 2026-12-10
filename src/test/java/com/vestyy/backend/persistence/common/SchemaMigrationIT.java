@@ -29,7 +29,8 @@ class SchemaMigrationIT {
                 String city = "00000000-0000-0000-0000-000000000004";
                 String group = "00000000-0000-0000-0000-000000000005";
                 String size = "00000000-0000-0000-0000-000000000006";
-                statement.execute("INSERT INTO users (id, first_name, last_name, email) VALUES ('" + user + "', 'Test', 'User', 'schema@test.local')");
+                statement.execute("INSERT INTO users (id, first_name, last_name, email, slug) VALUES ('" + user + "', 'Test', 'User', 'schema@test.local', 'test-user')");
+                assertThrows(SQLException.class, () -> statement.execute("INSERT INTO users (id, first_name, last_name, email, slug) VALUES ('00000000-0000-0000-0000-000000000099', 'Test', 'User', 'duplicate@test.local', 'test-user')"));
                 statement.execute("INSERT INTO categories (id, name) VALUES ('" + category + "', 'Tops')");
                 statement.execute("INSERT INTO cities (id, name) VALUES ('" + city + "', 'Test City')");
                 statement.execute("INSERT INTO size_groups (id, name) VALUES ('" + group + "', 'Clothing')");

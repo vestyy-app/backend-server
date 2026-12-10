@@ -100,7 +100,7 @@ public abstract class AbstractControllerTest {
     }
 
     private void initializeDefaultData() {
-        testUser = User.builder()
+        testUser = User.builder().slug("fixture-" + java.util.UUID.randomUUID())
                 .id(UUID.randomUUID())
                 .email(TEST_EMAIL)
                 .firstName("Test")

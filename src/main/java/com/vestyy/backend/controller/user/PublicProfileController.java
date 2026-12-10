@@ -6,7 +6,6 @@ import com.vestyy.backend.dto.user.PublicUserProfileDto;
 import com.vestyy.backend.service.user.PublicProfileService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,12 +20,12 @@ public class PublicProfileController {
     private final PublicProfileService profiles;
 
     @GetMapping("/{id}")
-    public PublicUserProfileDto getProfile(@PathVariable UUID id) {
+    public PublicUserProfileDto getProfile(@PathVariable String id) {
         return profiles.getProfile(id);
     }
 
     @GetMapping("/{id}/listings")
-    public PaginatedResult<ListingSummaryDto> getListings(@PathVariable UUID id,
+    public PaginatedResult<ListingSummaryDto> getListings(@PathVariable String id,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return profiles.getListings(id, page, size);

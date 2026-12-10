@@ -137,7 +137,7 @@ class ListingPaginationFlowIT extends AbstractControllerTest {
     }
 
     private User otherUser() {
-        return userRepository.saveAndFlush(User.builder().id(UUID.randomUUID()).email("pagination-owner@example.com")
+        return userRepository.saveAndFlush(User.builder().slug("fixture-" + java.util.UUID.randomUUID()).id(UUID.randomUUID()).email("pagination-owner@example.com")
                 .firstName("Other").lastName("Owner").emailVerified(true).build());
     }
 }

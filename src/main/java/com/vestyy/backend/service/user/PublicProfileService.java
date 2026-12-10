@@ -26,22 +26,27 @@ public class PublicProfileService {
 
     /** Returns only the identity fields already exposed on public listing cards. */
     @Transactional(readOnly = true)
-    public PublicUserProfileDto getProfile(UUID id) {
-        User user = requireUser(id);
+    public PublicUserProfileDto getProfile(String identifier) {
+        User user = requireUser(identifier);
         String cityName = user.getCity() != null ? user.getCity().getName() : null;
-        return new PublicUserProfileDto(user.getId(), user.getFirstName(), user.getLastName(), user.getProfileImageKey(), cityName, user.getCreatedAt());
+        return new PublicUserProfileDto(user.getId(), user.getSlug(), user.getFirstName(), user.getLastName(), user.getProfileImageKey(), cityName, user.getCreatedAt());
     }
 
     /** Lists this seller's available listings, newest first with a stable ID tie-breaker. */
     @Transactional(readOnly = true)
-    public PaginatedResult<ListingSummaryDto> getListings(UUID id, int page, int size) {
-        requireUser(id);
+    public PaginatedResult<ListingSummaryDto> getListings(String identifier, int page, int size) {
+        UUID id = requireUser(identifier).getId();
         return PaginationMapper.from(listings.forUser(id, List.of(ListingStatus.AVAILABLE),
                 PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"))));
     }
 
-    private User requireUser(UUID id) {
-        return users.findById(id).orElseThrow(() ->
-                new ResourceNotFoundException(ErrorCode.ERR_RESOURCE_NOT_FOUND, "User not found"));
+    private User requireUser(String identifier) {
+        return users.findBySlug(identifier).or(() -> {
+            try {
+                return users.findById(UUID.fromString(identifier));
+            } catch (IllegalArgumentException invalidId) {
+                return java.util.Optional.empty();
+            }
+        }).orElseThrow(() -> new ResourceNotFoundException(ErrorCode.ERR_RESOURCE_NOT_FOUND, "User not found"));
     }
 }

@@ -6,6 +6,7 @@ import java.util.UUID;
 /** Public seller identity only; contact and account details stay private. */
 public record PublicUserProfileDto(
         UUID id,
+        String slug,
         String firstName,
         String lastName,
         String profileImageKey,

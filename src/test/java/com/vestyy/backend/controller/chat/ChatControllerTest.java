@@ -348,7 +348,7 @@ class ChatControllerTest extends AbstractControllerTest {
     }
 
     private User user(String email, String firstName, String lastName) {
-        return userRepository.saveAndFlush(User.builder().id(UUID.randomUUID()).email(email)
+        return userRepository.saveAndFlush(User.builder().slug("fixture-" + java.util.UUID.randomUUID()).id(UUID.randomUUID()).email(email)
                 .firstName(firstName).lastName(lastName).build());
     }
 

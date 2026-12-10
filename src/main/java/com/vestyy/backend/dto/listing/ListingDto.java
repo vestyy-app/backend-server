@@ -62,6 +62,7 @@ public class ListingDto {
     private String categoryName;
     private List<UUID> sizeIds;
     private UUID userId;
+    private String sellerSlug;
     private String sellerFirstName;
     private String sellerLastName;
     private String sellerProfileImageKey;

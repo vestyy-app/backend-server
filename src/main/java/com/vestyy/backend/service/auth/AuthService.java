@@ -4,6 +4,7 @@ import com.vestyy.backend.dto.auth.JwtResponseDto;
 import com.vestyy.backend.dto.auth.LoginRequestDto;
 import com.vestyy.backend.dto.auth.SignupRequestDto;
 import com.vestyy.backend.entity.user.User;
+import com.vestyy.backend.service.user.UserSlugService;
 import com.vestyy.backend.entity.catalog.City;
 import com.vestyy.backend.repository.catalog.CityRepository;
 import com.vestyy.backend.http.common.exception.ResourceNotFoundException;
@@ -39,6 +40,7 @@ public class AuthService {
     private final CityRepository cityRepository;
     private final CognitoIdentityProviderClient cognitoClient;
     private final UserMapper userMapper;
+    private final UserSlugService userSlugs;
     private final EmailVerificationService verification;
 
     @Value("${cognito.client-id}")
@@ -108,6 +110,7 @@ public class AuthService {
         User user = userMapper.signupRequestToUser(request);
         user.setId(UUID.fromString(response.userSub()));
         user.setCity(city);
+        user.setSlug(userSlugs.allocate(user.getFirstName(), user.getLastName()));
 
         userRepository.save(user);
         verification.issue(user);

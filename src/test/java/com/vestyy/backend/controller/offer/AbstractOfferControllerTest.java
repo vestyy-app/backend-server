@@ -45,7 +45,7 @@ public abstract class AbstractOfferControllerTest extends AbstractControllerTest
     }
 
     protected User createBuyer(String email) {
-        return userRepository.save(User.builder()
+        return userRepository.save(User.builder().slug("fixture-" + java.util.UUID.randomUUID())
                 .id(UUID.randomUUID())
                 .email(email)
                 .firstName("Offer")

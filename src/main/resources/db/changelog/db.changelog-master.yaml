@@ -15,3 +15,5 @@ databaseChangeLog:
       file: db/changelog/domains/notifications.yaml
   - include:
       file: db/changelog/domains/user-listings-cascade.yaml
+  - include:
+      file: db/changelog/domains/users-slug.yaml

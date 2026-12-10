@@ -1,0 +1,45 @@
+databaseChangeLog:
+  - changeSet:
+      id: add-unique-user-profile-slugs
+      author: youssef
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: slug
+                  type: VARCHAR(128)
+        - customChange:
+            class: com.vestyy.backend.persistence.user.BackfillUserSlugs
+        - addUniqueConstraint:
+            tableName: users
+            columnNames: slug
+            constraintName: uq_users_slug
+        - addNotNullConstraint:
+            tableName: users
+            columnName: slug
+            columnDataType: VARCHAR(128)
+        - createTable:
+            tableName: user_slug_lock
+            columns:
+              - column:
+                  name: id
+                  type: INT
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+        - insert:
+            tableName: user_slug_lock
+            columns:
+              - column:
+                  name: id
+                  valueNumeric: 1
+      rollback:
+        - dropTable:
+            tableName: user_slug_lock
+        - dropUniqueConstraint:
+            tableName: users
+            constraintName: uq_users_slug
+        - dropColumn:
+            tableName: users
+            columnName: slug

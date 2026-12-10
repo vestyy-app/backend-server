@@ -67,7 +67,7 @@ class ListingRecommendationsFlowIT extends AbstractControllerTest {
     ListingService listingService;
 
     private User seller() {
-        return userRepository.save(User.builder().id(UUID.randomUUID()).firstName("Other").lastName("Seller")
+        return userRepository.save(User.builder().slug("fixture-" + java.util.UUID.randomUUID()).id(UUID.randomUUID()).firstName("Other").lastName("Seller")
                 .email(UUID.randomUUID() + "@example.com").build());
     }
 
@@ -194,7 +194,7 @@ class ListingRecommendationsFlowIT extends AbstractControllerTest {
         Listing hidden = createTestListing("Sold", testUser, testCity, testCategory);
         hidden.setStatus(ListingStatus.SOLD);
         listingRepository.save(hidden);
-        User another = User.builder().id(UUID.randomUUID()).firstName("Other").lastName("Seller")
+        User another = User.builder().slug("fixture-" + java.util.UUID.randomUUID()).id(UUID.randomUUID()).firstName("Other").lastName("Seller")
                 .email("other@example.com").build();
         userRepository.save(another);
         createTestListing("Other publisher", another, testCity, testCategory);
