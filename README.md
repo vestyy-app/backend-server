@@ -514,6 +514,19 @@ skip when Docker is unavailable. Other backend tests retain their H2 configurati
 ### Email confirmation API and schema
 
 `POST /api/auth/signup` creates an unverified user and emails a PIN after commit.
+If Cognito already has that email but neither its subject UUID nor its email is
+linked to a local user, signup deletes the orphan by its canonical Cognito username
+and retries once. Existing local accounts remain duplicate-signup errors.
+Signup and orphan cleanup share the database signup-allocation lock, preventing a
+concurrent signup's uncommitted identity from being mistaken for an orphan.
+
+On login, a missing local user triggers Cognito password verification first. Only
+successful, complete authentication can remove a Cognito-only identity. Login then
+returns the usual `401 ERR_UNAUTHORIZED` without tokens; the user must sign up again.
+Invalid passwords, unconfirmed identities, and incomplete authentication challenges
+do not trigger deletion. Reconciliation failures return `503`, and an identity
+linked to any local user by subject or case-insensitive email is never deleted.
+
 `POST /api/auth/confirm-email` accepts `{ "email": "...", "pin": "123456" }`.
 `POST /api/auth/resend-confirmation` accepts `{ "email": "..." }`.
 PINs expire after 10 minutes, allow five guesses, and can be resent after 60 seconds.

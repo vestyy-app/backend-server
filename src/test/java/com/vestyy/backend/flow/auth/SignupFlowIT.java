@@ -21,9 +21,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
-import software.amazon.awssdk.services.cognitoidentityprovider.model.SignUpRequest;
-import software.amazon.awssdk.services.cognitoidentityprovider.model.SignUpResponse;
-import software.amazon.awssdk.services.cognitoidentityprovider.model.UsernameExistsException;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.*;
 
 /** Uses real HTTP so container ERROR dispatches run through the security chain. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -49,18 +47,82 @@ class SignupFlowIT extends AbstractServiceIT {
     }
 
     @Test
-    void cognitoOnlyDuplicateReturnsBadRequestWithoutCreatingLocalUser() throws Exception {
+    void cognitoOnlyDuplicateIsRecreatedBeforeTheLocalUserIsSaved() throws Exception {
+        UUID oldId = UUID.randomUUID(), newId = UUID.randomUUID();
         when(cognitoClient.signUp(any(SignUpRequest.class)))
                 .thenThrow(UsernameExistsException.builder()
                         .message("User already exists")
+                        .build())
+                .thenReturn(SignUpResponse.builder().userSub(newId.toString()).build());
+        when(cognitoClient.adminGetUser(any(AdminGetUserRequest.class)))
+                .thenReturn(AdminGetUserResponse.builder()
+                        .username("canonical-orphan")
+                        .userAttributes(
+                                AttributeType.builder()
+                                        .name("sub")
+                                        .value(oldId.toString())
+                                        .build(),
+                                AttributeType.builder()
+                                        .name("email")
+                                        .value("cognito-only@example.com")
+                                        .build())
                         .build());
         HttpResponse<String> response = signup("cognito-only@example.com");
-        assertEquals(400, response.statusCode());
-        assertTrue(response.body().contains("ERR_EMAIL_ALREADY_ASSOCIATED_WITH_ANOTHER_ACCOUNT"));
-        assertTrue(response.body().contains("This email is already associated with an account."));
-        assertTrue(userRepository.findByEmail("cognito-only@example.com").isEmpty());
-        verify(cognitoClient).signUp(any(SignUpRequest.class));
-        verifyNoMoreInteractions(cognitoClient);
+        assertEquals(200, response.statusCode());
+        var user = userRepository.findByEmail("cognito-only@example.com").orElseThrow();
+        assertEquals(newId, user.getId());
+        assertFalse(user.isEmailVerified());
+        assertTrue(userRepository.findById(oldId).isEmpty());
+        verify(cognitoClient)
+                .adminDeleteUser(AdminDeleteUserRequest.builder()
+                        .userPoolId("ca-central-1_test")
+                        .username("canonical-orphan")
+                        .build());
+        verify(cognitoClient, times(2)).signUp(any(SignUpRequest.class));
+    }
+
+    @Test
+    void authenticatedOrphanLoginRemovesIdentityAndReturnsNoTokens() throws Exception {
+        String email = "orphan-http-login@example.com";
+        when(cognitoClient.adminInitiateAuth(any(AdminInitiateAuthRequest.class)))
+                .thenReturn(AdminInitiateAuthResponse.builder()
+                        .authenticationResult(AuthenticationResultType.builder()
+                                .accessToken("never-returned-access")
+                                .idToken("never-returned-id")
+                                .refreshToken("never-returned-refresh")
+                                .expiresIn(3600)
+                                .build())
+                        .build());
+        when(cognitoClient.adminGetUser(any(AdminGetUserRequest.class)))
+                .thenReturn(AdminGetUserResponse.builder()
+                        .username("http-orphan")
+                        .userAttributes(
+                                AttributeType.builder()
+                                        .name("sub")
+                                        .value(UUID.randomUUID().toString())
+                                        .build(),
+                                AttributeType.builder()
+                                        .name("email")
+                                        .value(email)
+                                        .build())
+                        .build());
+        HttpResponse<String> response = client.send(
+                HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/auth/login"))
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString("""
+                        {"email":"orphan-http-login@example.com","password":"Password123!"}
+                        """))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(401, response.statusCode());
+        assertTrue(response.body().contains("ERR_UNAUTHORIZED"));
+        assertFalse(response.body().contains("never-returned"));
+        verify(cognitoClient)
+                .adminDeleteUser(AdminDeleteUserRequest.builder()
+                        .userPoolId("ca-central-1_test")
+                        .username("http-orphan")
+                        .build());
+        assertTrue(userRepository.findByEmail(email).isEmpty());
     }
 
     @Test
