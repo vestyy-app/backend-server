@@ -138,6 +138,36 @@ class StoreControllerTest extends AbstractControllerTest {
             assertThat(grantCount()).isEqualTo(1);
         }
 
+        @ParameterizedTest
+        @ValueSource(strings = {"OWNER", "MANAGER"})
+        void neitherOwnersNorManagersCanDemoteTheStoreOwner(String actorRole) throws Exception {
+            assign("MANAGER");
+            long activities = jdbc.queryForObject("SELECT COUNT(*) FROM store_activity", Long.class);
+            User actor = actorRole.equals("OWNER") ? testUser : member;
+            mockMvc.perform(put("/api/account/stores/{id}/members/{userId}", shop.getId(), testUser.getId())
+                            .with(authenticatedUser(actor))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"type\":\"MANAGER\"}"))
+                    .andExpect(status().isConflict());
+            assertThat(stores.findById(shop.getId()).orElseThrow().getOwner().getId())
+                    .isEqualTo(testUser.getId());
+            assertThat(jdbc.queryForObject(
+                            "SELECT permission_type FROM permissions WHERE resource_id=? AND user_id=?",
+                            String.class,
+                            shop.getId(),
+                            testUser.getId()))
+                    .isEqualTo("OWNER");
+            assertThat(jdbc.queryForObject(
+                            "SELECT permission_type FROM permissions WHERE resource_id=? AND user_id=?",
+                            String.class,
+                            shop.getId(),
+                            member.getId()))
+                    .isEqualTo("MANAGER");
+            assertThat(grantCount()).isEqualTo(2);
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM store_activity", Long.class))
+                    .isEqualTo(activities);
+        }
+
         @Test
         void managerCannotRemoveTheOwnerOrGrantOwnership() throws Exception {
             assign("MANAGER");

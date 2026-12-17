@@ -12,11 +12,15 @@ import com.vestyy.backend.event.auth.AccountCreated;
 import com.vestyy.backend.repository.notification.NotificationRepository;
 import com.vestyy.backend.repository.store.StoreInvitationRepository;
 import com.vestyy.backend.repository.store.StoreRepository;
+import java.util.Locale;
 import java.util.UUID;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
@@ -36,6 +40,9 @@ class StoreInvitationsIT extends AbstractControllerTest {
 
     @Autowired
     PlatformTransactionManager transactions;
+
+    @Autowired
+    JdbcTemplate jdbc;
 
     Store store;
 
@@ -82,6 +89,48 @@ class StoreInvitationsIT extends AbstractControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"status\":\"" + response + "\"}"))
                 .andExpect(status().is(expected));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "MANAGER"})
+    void existingMembersCannotBeInvitedAgainEvenWithDifferentEmailCase(String targetRole) throws Exception {
+        User member = recipient("existing-member@example.com");
+        var accepted = invite(member.getEmail());
+        String acceptedId = accepted.get("id").asString();
+        respond(member, acceptedId, "ACCEPTED", 200);
+        User target = targetRole.equals("OWNER") ? testUser : member;
+        long invitationCount = invitations.count();
+        long notificationCount = notifications.count();
+        long grants = jdbc.queryForObject("SELECT COUNT(*) FROM permissions", Long.class);
+        long activities = jdbc.queryForObject("SELECT COUNT(*) FROM store_activity", Long.class);
+
+        mockMvc.perform(post("/api/account/stores/{id}/invitations", store.getId())
+                        .with(authenticatedUser(testUser))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + target.getEmail().toUpperCase(Locale.ROOT)
+                                + "\",\"type\":\"MANAGER\"}"))
+                .andExpect(status().isConflict());
+
+        assertThat(invitations.count()).isEqualTo(invitationCount);
+        assertThat(notifications.count()).isEqualTo(notificationCount);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM permissions", Long.class))
+                .isEqualTo(grants);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM store_activity", Long.class))
+                .isEqualTo(activities);
+        assertThat(invitations
+                        .findById(UUID.fromString(acceptedId))
+                        .orElseThrow()
+                        .getStatus()
+                        .name())
+                .isEqualTo("ACCEPTED");
+        assertThat(stores.findById(store.getId()).orElseThrow().getOwner().getId())
+                .isEqualTo(testUser.getId());
+        assertThat(jdbc.queryForObject(
+                        "SELECT permission_type FROM permissions WHERE resource_id=? AND user_id=?",
+                        String.class,
+                        store.getId(),
+                        member.getId()))
+                .isEqualTo("MANAGER");
     }
 
     @Test

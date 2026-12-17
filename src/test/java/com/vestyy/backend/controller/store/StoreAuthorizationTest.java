@@ -1,8 +1,10 @@
 package com.vestyy.backend.controller.store;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -11,15 +13,23 @@ import com.vestyy.backend.entity.store.StoreCapability;
 import com.vestyy.backend.entity.user.AccountType;
 import com.vestyy.backend.entity.user.User;
 import com.vestyy.backend.service.permission.PermissionService;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 class StoreAuthorizationTest extends AbstractControllerTest {
     @MockitoSpyBean
     private PermissionService permissions;
+
+    @Autowired
+    JdbcTemplate jdbc;
 
     private UUID storeId;
 
@@ -37,6 +47,41 @@ class StoreAuthorizationTest extends AbstractControllerTest {
                 .getContentAsString();
         storeId = UUID.fromString(objectMapper.readTree(json).get("id").asText());
         clearInvocations(permissions);
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "not-a-uuid",
+                "550e8400-e29b-41d4-a716-44665544000Z",
+                "550e8400-e29b-41d4-a716-446655440000-extra"
+            })
+    void malformedTargetIdsCannotFallBackToAnOwnedSelectedStore(String malformedId) throws Exception {
+        long activities = jdbc.queryForObject("SELECT COUNT(*) FROM store_activity", Long.class);
+        long invitations = jdbc.queryForObject("SELECT COUNT(*) FROM store_invitations", Long.class);
+        long grants = jdbc.queryForObject("SELECT COUNT(*) FROM permissions", Long.class);
+        String path = "/api/account/stores/" + malformedId;
+        var requests = List.of(
+                get(path),
+                put(path).content("{\"shopName\":\"Denied\"}"),
+                delete(path),
+                post(path + "/invitations").content("{\"email\":\"new@example.com\",\"type\":\"MANAGER\"}"),
+                put(path + "/members/" + testUser.getId()).content("{\"type\":\"MANAGER\"}"));
+        for (var request : requests) {
+            mockMvc.perform(request.with(authenticatedUser(testUser))
+                            .header("X-Store-Id", storeId)
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isForbidden());
+        }
+        verifyNoInteractions(permissions);
+        assertThat(jdbc.queryForObject("SELECT shop_name FROM stores WHERE id=?", String.class, storeId))
+                .isEqualTo("Single authorization");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM store_activity", Long.class))
+                .isEqualTo(activities);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM store_invitations", Long.class))
+                .isEqualTo(invitations);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM permissions", Long.class))
+                .isEqualTo(grants);
     }
 
     @Test
