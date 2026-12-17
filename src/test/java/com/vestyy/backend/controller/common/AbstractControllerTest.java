@@ -1,5 +1,8 @@
 package com.vestyy.backend.controller.common;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+
 import com.vestio.common.entity.enums.Condition;
 import com.vestio.common.entity.enums.ContactType;
 import com.vestio.common.entity.enums.ListingStatus;
@@ -33,9 +36,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient;
 import tools.jackson.databind.ObjectMapper;
-
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -82,12 +82,70 @@ public abstract class AbstractControllerTest {
     protected Size testSize;
     protected SizeGroup testSizeGroup;
 
+    /** Exercises invitation acceptance before using established-member permissions in domain tests. */
+    protected void acceptStoreInvitation(User recipient, UUID storeId) throws Exception {
+        recipient.setEmailVerified(true);
+        userRepository.saveAndFlush(recipient);
+        var response = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
+                                "/api/account/store-invitations")
+                        .with(authenticatedUser(recipient)))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status()
+                        .isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        for (var invitation : objectMapper.readTree(response)) {
+            if (storeId.toString().equals(invitation.get("storeId").asString())) {
+                mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
+                                        "/api/account/store-invitations/{id}/response",
+                                        invitation.get("id").asString())
+                                .with(authenticatedUser(recipient))
+                                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                                .content("{\"status\":\"ACCEPTED\"}"))
+                        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status()
+                                .isOk());
+                return;
+            }
+        }
+        throw new AssertionError("Pending invitation not found");
+    }
+
+    protected void assignAcceptedStoreMember(UUID storeId, User recipient, String role) throws Exception {
+        var members = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
+                                "/api/account/stores/{id}/members", storeId)
+                        .with(authenticatedUser(testUser)))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        for (var member : objectMapper.readTree(members)) {
+            if (recipient.getId().toString().equals(member.get("userId").asString())) {
+                mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(
+                                        "/api/account/stores/{id}/members/{userId}", storeId, recipient.getId())
+                                .with(authenticatedUser(testUser))
+                                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                                .content("{\"type\":\"" + role + "\"}"))
+                        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status()
+                                .isOk());
+                return;
+            }
+        }
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
+                                "/api/account/stores/{id}/invitations", storeId)
+                        .with(authenticatedUser(testUser))
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                java.util.Map.of("email", recipient.getEmail(), "type", role))))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status()
+                        .isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status")
+                        .value("PENDING"));
+        acceptStoreInvitation(recipient, storeId);
+    }
+
     @BeforeEach
     public void setup() {
-        when(publisher.dispatchNotificationEvent(any()))
-                .thenReturn(CompletableFuture.completedFuture(null));
-        when(publisher.dispatchEvent(any(), any()))
-                .thenReturn(CompletableFuture.completedFuture(null));
+        when(publisher.dispatchNotificationEvent(any())).thenReturn(CompletableFuture.completedFuture(null));
+        when(publisher.dispatchEvent(any(), any())).thenReturn(CompletableFuture.completedFuture(null));
         listingRepository.deleteAll();
         userPreferenceRepository.deleteAll();
         userRepository.deleteAll();
@@ -100,7 +158,8 @@ public abstract class AbstractControllerTest {
     }
 
     private void initializeDefaultData() {
-        testUser = User.builder().slug("fixture-" + java.util.UUID.randomUUID())
+        testUser = User.builder()
+                .slug("fixture-" + UUID.randomUUID())
                 .id(UUID.randomUUID())
                 .email(TEST_EMAIL)
                 .firstName("Test")
@@ -114,10 +173,8 @@ public abstract class AbstractControllerTest {
                 .build();
         cityRepository.save(testCity);
 
-        testSizeGroup = SizeGroup.builder()
-                .id(UUID.randomUUID())
-                .name("Clothing")
-                .build();
+        testSizeGroup =
+                SizeGroup.builder().id(UUID.randomUUID()).name("Clothing").build();
         sizeGroupRepository.save(testSizeGroup);
 
         testSize = Size.builder()
@@ -167,6 +224,7 @@ public abstract class AbstractControllerTest {
 
     protected RequestPostProcessor authenticatedUser(User user) {
         return SecurityMockMvcRequestPostProcessors.jwt()
-                .jwt(jwt -> jwt.subject(user.getId().toString()).claim("username", user.getId().toString()));
+                .jwt(jwt -> jwt.subject(user.getId().toString())
+                        .claim("username", user.getId().toString()));
     }
 }

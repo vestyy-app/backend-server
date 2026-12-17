@@ -1,9 +1,17 @@
 package com.vestyy.backend.service.asset;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import com.vestio.common.error.InternalException;
 import com.vestyy.backend.config.infrastructure.AwsProperties;
 import com.vestyy.backend.config.infrastructure.AwsProperties.Queues;
 import com.vestyy.backend.config.infrastructure.AwsProperties.Sqs;
-import com.vestyy.backend.http.common.exception.InternalException;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -14,14 +22,6 @@ import software.amazon.awssdk.services.sqs.model.SendMessageRequest;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.exc.InvalidDefinitionException;
 import tools.jackson.databind.json.JsonMapper;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 
 class SqsEventPublisherTest {
 
@@ -43,8 +43,8 @@ class SqsEventPublisherTest {
         ArgumentCaptor<SendMessageRequest> request = ArgumentCaptor.forClass(SendMessageRequest.class);
         verify(sqs).sendMessage(request.capture());
         assertThat(request.getValue().queueUrl()).isEqualTo(QUEUE_URL);
-        assertThat(mapper.readTree(request.getValue().messageBody())).isEqualTo(mapper.valueToTree(
-                new ExpectedEvent(userId, listingId, keys)));
+        assertThat(mapper.readTree(request.getValue().messageBody()))
+                .isEqualTo(mapper.valueToTree(new ExpectedEvent(userId, listingId, keys)));
     }
 
     @Test
@@ -58,11 +58,10 @@ class SqsEventPublisherTest {
                 .hasCause(failure)
                 .isInstanceOfSatisfying(InternalException.class, exception -> {
                     assertThat(exception.getMessage()).isEqualTo("Could not serialize listing-assets event");
-                    assertThat(exception.getHttpStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+                    assertThat(exception.getStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR.value());
                 });
         verifyNoInteractions(sqs);
     }
 
-    private record ExpectedEvent(UUID userId, UUID listingId, List<String> assetKeys) {
-    }
+    private record ExpectedEvent(UUID userId, UUID listingId, List<String> assetKeys) {}
 }

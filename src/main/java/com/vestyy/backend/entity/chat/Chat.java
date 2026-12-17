@@ -13,13 +13,18 @@ import org.hibernate.annotations.CreationTimestamp;
 @Getter
 @Setter
 @Entity
-@Table(name = "chats", uniqueConstraints = {
-        @UniqueConstraint(name = "uq_chats_listing_buyer", columnNames = {"listing_id", "buyer_id"}),
-        @UniqueConstraint(name = "uq_chats_offer", columnNames = "offer_id")
-}, indexes = {
-        @Index(name = "idx_chats_owner", columnList = "owner_id"),
-        @Index(name = "idx_chats_buyer", columnList = "buyer_id")
-})
+@Table(
+        name = "chats",
+        uniqueConstraints = {
+            @UniqueConstraint(
+                    name = "uq_chats_listing_buyer",
+                    columnNames = {"listing_id", "buyer_id"}),
+            @UniqueConstraint(name = "uq_chats_offer", columnNames = "offer_id")
+        },
+        indexes = {
+            @Index(name = "idx_chats_owner", columnList = "owner_id"),
+            @Index(name = "idx_chats_buyer", columnList = "buyer_id")
+        })
 public class Chat {
 
     @Id
@@ -45,4 +50,11 @@ public class Chat {
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
+
+    @PrePersist
+    private void validateOwner() {
+        if (listing == null || owner == null || !listing.getOwner().getId().equals(owner.getId())) {
+            throw new IllegalArgumentException("The chat owner must own the listing's publishing identity");
+        }
+    }
 }

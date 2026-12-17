@@ -1,5 +1,14 @@
 package com.vestyy.backend.controller.offer;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.vestyy.backend.entity.listing.Listing;
 import com.vestyy.backend.entity.user.User;
 import java.math.BigDecimal;
@@ -16,15 +25,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.MediaType;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class OfferControllerTest extends AbstractOfferControllerTest {
 
@@ -54,20 +54,21 @@ class OfferControllerTest extends AbstractOfferControllerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "{}",
-            "{\"deliveryTypes\":[\"MEETUP\"],\"message\":\"Offer\"}",
-            "{\"price\":0,\"deliveryTypes\":[\"MEETUP\"],\"message\":\"Offer\"}",
-            "{\"price\":-1,\"deliveryTypes\":[\"MEETUP\"],\"message\":\"Offer\"}",
-            "{\"price\":1.001,\"deliveryTypes\":[\"MEETUP\"],\"message\":\"Offer\"}",
-            "{\"price\":100000000000000000,\"deliveryTypes\":[\"MEETUP\"],\"message\":\"Offer\"}",
-            "{\"price\":1,\"deliveryTypes\":[\"MEETUP\"]}",
-            "{\"price\":1,\"deliveryTypes\":[\"MEETUP\"],\"message\":null}",
-            "{\"price\":1,\"message\":\"Offer\"}",
-            "{\"price\":1,\"deliveryTypes\":null,\"message\":\"Offer\"}",
-            "{\"price\":1,\"deliveryTypes\":[],\"message\":\"Offer\"}",
-            "{\"price\":1,\"deliveryTypes\":[\"MEETUP\",null],\"message\":\"Offer\"}"
-    })
+    @ValueSource(
+            strings = {
+                "{}",
+                "{\"deliveryTypes\":[\"MEETUP\"],\"message\":\"Offer\"}",
+                "{\"price\":0,\"deliveryTypes\":[\"MEETUP\"],\"message\":\"Offer\"}",
+                "{\"price\":-1,\"deliveryTypes\":[\"MEETUP\"],\"message\":\"Offer\"}",
+                "{\"price\":1.001,\"deliveryTypes\":[\"MEETUP\"],\"message\":\"Offer\"}",
+                "{\"price\":100000000000000000,\"deliveryTypes\":[\"MEETUP\"],\"message\":\"Offer\"}",
+                "{\"price\":1,\"deliveryTypes\":[\"MEETUP\"]}",
+                "{\"price\":1,\"deliveryTypes\":[\"MEETUP\"],\"message\":null}",
+                "{\"price\":1,\"message\":\"Offer\"}",
+                "{\"price\":1,\"deliveryTypes\":null,\"message\":\"Offer\"}",
+                "{\"price\":1,\"deliveryTypes\":[],\"message\":\"Offer\"}",
+                "{\"price\":1,\"deliveryTypes\":[\"MEETUP\",null],\"message\":\"Offer\"}"
+            })
     void rejectsInvalidRequestFields(String body) throws Exception {
         submitOffer(buyer, listing.getId(), body)
                 .andExpect(status().isBadRequest())
@@ -86,8 +87,8 @@ class OfferControllerTest extends AbstractOfferControllerTest {
     @ValueSource(strings = {"\"PARCEL\"", "\"MEETUP\",\"PARCEL\"", "\"MEETUP\",\"MEETUP\""})
     void rejectsSelectionsThatAreNotDistinctListingOptions(String deliveryTypes) throws Exception {
         submitOffer(buyer, listing.getId(), """
-                {"price":25.50,"deliveryTypes":[%s],"message":"Offer"}
-                """.formatted(deliveryTypes))
+                        {"price":25.50,"deliveryTypes":[%s],"message":"Offer"}
+                        """.formatted(deliveryTypes))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("ERR_INVALID_OFFER_DELIVERY_TYPES"));
         assertEquals(0, offerCount());
@@ -111,7 +112,8 @@ class OfferControllerTest extends AbstractOfferControllerTest {
                 .andExpect(jsonPath("$.message").value("You already made an offer on this listing"))
                 .andExpect(jsonPath("$.path").value("/api/listings/" + listing.getId() + "/offers"));
         assertEquals(1, offerCount());
-        assertEquals(new BigDecimal("25.50"), jdbcTemplate.queryForObject("SELECT price FROM offers", BigDecimal.class));
+        assertEquals(
+                new BigDecimal("25.50"), jdbcTemplate.queryForObject("SELECT price FROM offers", BigDecimal.class));
 
         User secondBuyer = createBuyer("second-buyer@example.com");
         submitOffer(secondBuyer, listing.getId(), VALID_OFFER).andExpect(status().isCreated());
@@ -127,13 +129,18 @@ class OfferControllerTest extends AbstractOfferControllerTest {
             Callable<Integer> submit = () -> {
                 start.await(5, TimeUnit.SECONDS);
                 return submitOffer(buyer, listing.getId(), VALID_OFFER)
-                        .andReturn().getResponse().getStatus();
+                        .andReturn()
+                        .getResponse()
+                        .getStatus();
             };
 
             Future<Integer> first = executor.submit(submit);
             Future<Integer> second = executor.submit(submit);
-            assertEquals(List.of(201, 409), List.of(first.get(10, TimeUnit.SECONDS),
-                    second.get(10, TimeUnit.SECONDS)).stream().sorted().toList());
+            assertEquals(
+                    List.of(201, 409),
+                    List.of(first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS)).stream()
+                            .sorted()
+                            .toList());
         }
         assertEquals(1, offerCount());
     }
@@ -141,11 +148,13 @@ class OfferControllerTest extends AbstractOfferControllerTest {
     @Test
     void databaseRejectsDuplicateBuyerAndListing() throws Exception {
         submitOffer(buyer, listing.getId(), VALID_OFFER).andExpect(status().isCreated());
-        assertThrows(DuplicateKeyException.class, () -> jdbcTemplate.update("""
-                INSERT INTO offers (id, user_id, listing_id, price, delivery_types, message)
-                SELECT ?, user_id, listing_id, price, delivery_types, message FROM offers
-                WHERE user_id = ? AND listing_id = ?
-                """, UUID.randomUUID(), buyer.getId(), listing.getId()));
+        assertThrows(
+                DuplicateKeyException.class,
+                () -> jdbcTemplate.update("""
+                                INSERT INTO offers (id, user_id, listing_id, price, delivery_types, message)
+                                SELECT ?, user_id, listing_id, price, delivery_types, message FROM offers
+                                WHERE user_id = ? AND listing_id = ?
+                                """, UUID.randomUUID(), buyer.getId(), listing.getId()));
         assertEquals(1, offerCount());
     }
 
@@ -157,16 +166,22 @@ class OfferControllerTest extends AbstractOfferControllerTest {
                 {"price":30.25,"deliveryTypes":["MEETUP"],"message":"Updated offer"}
                 """;
 
-        mockMvc.perform(put(path, listing.getId(), offerId).with(authenticatedUser(testUser))
-                        .contentType(MediaType.APPLICATION_JSON).content(updatedOffer))
+        mockMvc.perform(put(path, listing.getId(), offerId)
+                        .with(authenticatedUser(testUser))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updatedOffer))
                 .andExpect(status().isUnauthorized());
-        mockMvc.perform(put(path, listing.getId(), offerId).with(authenticatedUser(buyer))
-                        .contentType(MediaType.APPLICATION_JSON).content(updatedOffer.replace("MEETUP", "PARCEL")))
+        mockMvc.perform(put(path, listing.getId(), offerId)
+                        .with(authenticatedUser(buyer))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updatedOffer.replace("MEETUP", "PARCEL")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("ERR_INVALID_OFFER_DELIVERY_TYPES"));
 
-        mockMvc.perform(put(path, listing.getId(), offerId).with(authenticatedUser(buyer))
-                        .contentType(MediaType.APPLICATION_JSON).content(updatedOffer))
+        mockMvc.perform(put(path, listing.getId(), offerId)
+                        .with(authenticatedUser(buyer))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updatedOffer))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(offerId.toString()))
                 .andExpect(jsonPath("$.status").value("PENDING"))
@@ -186,8 +201,10 @@ class OfferControllerTest extends AbstractOfferControllerTest {
         mockMvc.perform(put(path + "/accept", listing.getId(), offerId).with(authenticatedUser(testUser)))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(put(path, listing.getId(), offerId).with(authenticatedUser(buyer))
-                        .contentType(MediaType.APPLICATION_JSON).content(VALID_OFFER))
+        mockMvc.perform(put(path, listing.getId(), offerId)
+                        .with(authenticatedUser(buyer))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_OFFER))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("ERR_OFFER_NOT_PENDING"));
 
@@ -212,8 +229,8 @@ class OfferControllerTest extends AbstractOfferControllerTest {
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.error").value("ERR_RESOURCE_NOT_FOUND"));
         }
-        assertEquals("PENDING", jdbcTemplate.queryForObject(
-                "SELECT status FROM offers WHERE id = ?", String.class, offerId));
+        assertEquals(
+                "PENDING",
+                jdbcTemplate.queryForObject("SELECT status FROM offers WHERE id = ?", String.class, offerId));
     }
-
 }

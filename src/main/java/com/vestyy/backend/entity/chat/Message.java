@@ -1,6 +1,5 @@
 package com.vestyy.backend.entity.chat;
 
-import com.vestyy.backend.entity.chat.SystemMessageType;
 import com.vestyy.backend.entity.user.User;
 import jakarta.persistence.*;
 import java.time.Instant;
@@ -15,10 +14,12 @@ import org.hibernate.type.SqlTypes;
 @Getter
 @Setter
 @Entity
-@Table(name = "messages", indexes = {
-        @Index(name = "idx_messages_chat_created", columnList = "chat_id, created_at, id"),
-        @Index(name = "idx_messages_sender", columnList = "sender_id")
-})
+@Table(
+        name = "messages",
+        indexes = {
+            @Index(name = "idx_messages_chat_created", columnList = "chat_id, created_at, id"),
+            @Index(name = "idx_messages_sender", columnList = "sender_id")
+        })
 public class Message {
     public static final int MAX_CONTENT_LENGTH = 4000;
 
@@ -78,8 +79,10 @@ public class Message {
             return;
         }
         UUID senderId = sender.getId();
-        if (senderId == null || (!senderId.equals(chat.getOwner().getId())
-                && !senderId.equals(chat.getBuyer().getId()))) {
+        if (senderId == null
+                || (chat.getListing().getStore() == null
+                        && !senderId.equals(chat.getOwner().getId())
+                        && !senderId.equals(chat.getBuyer().getId()))) {
             throw new IllegalArgumentException("The sender must be the chat owner or buyer");
         }
     }

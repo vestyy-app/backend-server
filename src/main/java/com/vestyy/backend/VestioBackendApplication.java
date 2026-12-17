@@ -15,5 +15,4 @@ public class VestioBackendApplication {
     public static void main(String[] args) {
         SpringApplication.run(VestioBackendApplication.class, args);
     }
-
 }

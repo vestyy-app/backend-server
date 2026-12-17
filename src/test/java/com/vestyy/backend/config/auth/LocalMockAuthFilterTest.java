@@ -1,5 +1,9 @@
 package com.vestyy.backend.config.auth;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Collections;
@@ -12,10 +16,6 @@ import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.context.SecurityContextHolder;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 
 class LocalMockAuthFilterTest {
 
@@ -44,7 +44,8 @@ class LocalMockAuthFilterTest {
         assertThat(Collections.list(wrapped.getHeaderNames())).containsExactly("X-Test");
         assertThat(wrapped.getHeader("X-Test")).isEqualTo("one");
         assertThat(Collections.list(wrapped.getHeaders("X-Test"))).containsExactly("one", "two");
-        assertThat(SecurityContextHolder.getContext().getAuthentication().getPrincipal()).isEqualTo("local@example.com");
+        assertThat(SecurityContextHolder.getContext().getAuthentication().getPrincipal())
+                .isEqualTo("local@example.com");
     }
 
     @ParameterizedTest

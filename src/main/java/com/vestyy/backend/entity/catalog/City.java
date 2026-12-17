@@ -13,7 +13,8 @@ import lombok.*;
 @Builder
 public class City {
     @Id
-    private UUID id;
+    @Builder.Default
+    private UUID id = UUID.randomUUID();
 
     @Column(nullable = false, unique = true)
     private String name;

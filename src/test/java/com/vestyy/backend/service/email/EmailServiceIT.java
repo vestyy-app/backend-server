@@ -1,5 +1,9 @@
 package com.vestyy.backend.service.email;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
@@ -31,18 +35,23 @@ import org.springframework.transaction.support.TransactionTemplate;
 import software.amazon.awssdk.services.lambda.LambdaAsyncClient;
 import software.amazon.awssdk.services.lambda.model.InvokeRequest;
 import software.amazon.awssdk.services.lambda.model.InvokeResponse;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
 
 @SpringJUnitConfig(EmailServiceIT.Config.class)
 class EmailServiceIT {
-    @Autowired ApplicationEventPublisher events;
-    @Autowired PlatformTransactionManager transactionManager;
-    @Autowired LambdaAsyncClient lambda;
-    @Autowired ObjectProvider<LambdaAsyncClient> provider;
+    @Autowired
+    ApplicationEventPublisher events;
+
+    @Autowired
+    PlatformTransactionManager transactionManager;
+
+    @Autowired
+    LambdaAsyncClient lambda;
+
+    @Autowired
+    ObjectProvider<LambdaAsyncClient> provider;
+
     private final AccountCreated account = new AccountCreated(UUID.randomUUID(), "jane@example.com", "Jane <&>");
 
     private final Logger logger = (Logger) LoggerFactory.getLogger(EmailService.class);
@@ -54,7 +63,9 @@ class EmailServiceIT {
         logs.start();
         logger.addAppender(logs);
         reset(lambda);
-        when(lambda.invoke(any(InvokeRequest.class))).thenReturn(CompletableFuture.completedFuture(InvokeResponse.builder().statusCode(202).build()));
+        when(lambda.invoke(any(InvokeRequest.class)))
+                .thenReturn(CompletableFuture.completedFuture(
+                        InvokeResponse.builder().statusCode(202).build()));
     }
 
     @AfterEach
@@ -64,14 +75,57 @@ class EmailServiceIT {
     }
 
     @Test
+    void invitationEmailUsesTheCorrectVariantAfterCommit() throws Exception {
+        UUID id = UUID.randomUUID();
+        var existing = new com.vestio.common.event.StoreInvitationCreatedEvent(
+                UUID.randomUUID(),
+                id,
+                UUID.randomUUID(),
+                "Sage",
+                account.userId(),
+                "Nora",
+                account.email(),
+                account.userId(),
+                "EDITOR");
+        committed(existing);
+        var captured = ArgumentCaptor.forClass(InvokeRequest.class);
+        verify(lambda).invoke(captured.capture());
+        var payload = JsonMapper.builder()
+                .build()
+                .readTree(captured.getValue().payload().asUtf8String());
+        assertEquals("store-invitation", payload.get("type").asString());
+        reset(lambda);
+        when(lambda.invoke(any(InvokeRequest.class)))
+                .thenReturn(CompletableFuture.completedFuture(
+                        InvokeResponse.builder().statusCode(202).build()));
+        var signup = new com.vestio.common.event.StoreInvitationCreatedEvent(
+                UUID.randomUUID(),
+                id,
+                UUID.randomUUID(),
+                "Sage",
+                account.userId(),
+                "Nora",
+                "future@example.com",
+                null,
+                "MANAGER");
+        committed(signup);
+        verify(lambda).invoke(captured.capture());
+        payload = JsonMapper.builder()
+                .build()
+                .readTree(captured.getValue().payload().asUtf8String());
+        assertEquals("store-invitation-signup", payload.get("type").asString());
+    }
+
+    @Test
     void returnsBeforeAwsCompletesAndLogsAcceptanceOnlyAfterCompletion() {
-        var pending = new CompletableFuture<InvokeResponse>();
+        CompletableFuture<InvokeResponse> pending = new CompletableFuture<InvokeResponse>();
         when(lambda.invoke(any(InvokeRequest.class))).thenReturn(pending);
         assertTimeoutPreemptively(Duration.ofSeconds(2), () -> committed(account));
         verify(lambda).invoke(any(InvokeRequest.class));
         assertFalse(pending.isDone());
         assertLogged("requested", "welcome");
-        assertFalse(logs.list.stream().anyMatch(event -> event.getFormattedMessage().contains("accepted")));
+        assertFalse(
+                logs.list.stream().anyMatch(event -> event.getFormattedMessage().contains("accepted")));
         pending.complete(InvokeResponse.builder().statusCode(202).build());
         assertLogged("accepted", "welcome");
         assertNoSensitiveLogs();
@@ -79,47 +133,66 @@ class EmailServiceIT {
 
     @Test
     void logsTypeAndUserIdForEveryEmailWithoutLoggingDeliveryArguments() {
-        var service = new EmailService(provider, new EmailProperties(true, "email:live"));
+        EmailService service = new EmailService(provider, new EmailProperties(true, "email:live"));
         UUID pinId = UUID.randomUUID();
-        service.sendVerification(new VerificationPinCreated(pinId, account.userId(), account.email(), "012345", Instant.now().plusSeconds(600)));
-        service.sendPasswordReset(new PasswordResetPinCreated(pinId, account.userId(), account.email(), "123456", Instant.now().plusSeconds(600)));
+        service.sendVerification(new VerificationPinCreated(
+                pinId,
+                account.userId(),
+                account.email(),
+                "012345",
+                Instant.now().plusSeconds(600)));
+        service.sendPasswordReset(new PasswordResetPinCreated(
+                pinId,
+                account.userId(),
+                account.email(),
+                "123456",
+                Instant.now().plusSeconds(600)));
         service.sendPasswordChanged(new PasswordChanged(account.userId(), account.email(), pinId));
         service.sendWelcome(account);
-        for (var type : new String[]{"verification", "password-reset", "password-changed", "welcome"}) {
+        for (String type : new String[] {"verification", "password-reset", "password-changed", "welcome"}) {
             assertLogged("requested", type);
             assertLogged("accepted", type);
         }
-        assertFalse(logs.list.stream().anyMatch(event -> event.getFormattedMessage().contains(pinId.toString())));
+        assertFalse(
+                logs.list.stream().anyMatch(event -> event.getFormattedMessage().contains(pinId.toString())));
         assertNoSensitiveLogs();
     }
 
     @Test
     void logsAsyncFailureWithoutExceptionDetailsAndDoesNotFailCommittedSignup() {
-        var pending = new CompletableFuture<InvokeResponse>();
+        CompletableFuture<InvokeResponse> pending = new CompletableFuture<InvokeResponse>();
         when(lambda.invoke(any(InvokeRequest.class))).thenReturn(pending);
         assertDoesNotThrow(() -> committed(account));
         pending.completeExceptionally(new IllegalStateException(account.email() + " 012345 " + account.firstName()));
         assertLogged("failed", "welcome");
-        assertFalse(logs.list.stream().anyMatch(event -> event.getFormattedMessage().contains("accepted")));
+        assertFalse(
+                logs.list.stream().anyMatch(event -> event.getFormattedMessage().contains("accepted")));
         assertNoSensitiveLogs();
     }
 
     @Test
     void rejectedInvocationIsLoggedAsFailure() {
-        when(lambda.invoke(any(InvokeRequest.class))).thenReturn(
-                CompletableFuture.completedFuture(InvokeResponse.builder().statusCode(500).build()));
+        when(lambda.invoke(any(InvokeRequest.class)))
+                .thenReturn(CompletableFuture.completedFuture(
+                        InvokeResponse.builder().statusCode(500).build()));
         committed(account);
         assertLogged("failed", "welcome");
         assertNoSensitiveLogs();
     }
 
     private void assertLogged(String outcome, String type) {
-        assertTrue(logs.list.stream().anyMatch(event -> event.getFormattedMessage().equals(
-                "Email Lambda invocation " + outcome + ": type=" + type + ", userId=" + account.userId())));
+        assertTrue(logs.list.stream()
+                .anyMatch(event -> event.getFormattedMessage()
+                        .equals("Email Lambda invocation "
+                                + outcome
+                                + ": type="
+                                + type
+                                + ", userId="
+                                + account.userId())));
     }
 
     private void assertNoSensitiveLogs() {
-        for (var event : logs.list) {
+        for (ILoggingEvent event : logs.list) {
             String message = event.getFormattedMessage();
             assertFalse(message.contains(account.email()));
             assertFalse(message.contains(account.firstName()));
@@ -132,7 +205,8 @@ class EmailServiceIT {
     @Test
     void requestsWelcomeOnlyAfterCommitWithStableIdAndLiteralValues() {
         committed(account);
-        var payload = JsonMapper.builder().build().readTree(capture().payload().asUtf8String());
+        JsonNode payload =
+                JsonMapper.builder().build().readTree(capture().payload().asUtf8String());
         assertEquals("welcome", payload.path("type").asText());
         assertEquals(account.userId().toString(), payload.path("deliveryId").asText());
         assertEquals(account.firstName(), payload.path("firstName").asText());
@@ -141,10 +215,12 @@ class EmailServiceIT {
 
     @Test
     void sendsVerificationWithOriginalExpiryAndPin() {
-        var expires = Instant.now().plusSeconds(600);
-        var event = new VerificationPinCreated(UUID.randomUUID(), account.userId(), account.email(), "012345", expires);
+        Instant expires = Instant.now().plusSeconds(600);
+        VerificationPinCreated event =
+                new VerificationPinCreated(UUID.randomUUID(), account.userId(), account.email(), "012345", expires);
         committed(event);
-        var payload = JsonMapper.builder().build().readTree(capture().payload().asUtf8String());
+        JsonNode payload =
+                JsonMapper.builder().build().readTree(capture().payload().asUtf8String());
         assertEquals("verification", payload.path("type").asText());
         assertEquals("012345", payload.path("pin").asText());
         assertEquals(expires.toString(), payload.path("expiresAt").asText());
@@ -152,11 +228,18 @@ class EmailServiceIT {
 
     @Test
     void requestsPasswordEmailsThroughLambda() {
-        var service = new EmailService(provider, new EmailProperties(true, "email:live"));
-        service.sendPasswordReset(new PasswordResetPinCreated(UUID.randomUUID(), account.userId(), account.email(), "123456", Instant.now().plusSeconds(600)));
+        EmailService service = new EmailService(provider, new EmailProperties(true, "email:live"));
+        service.sendPasswordReset(new PasswordResetPinCreated(
+                UUID.randomUUID(),
+                account.userId(),
+                account.email(),
+                "123456",
+                Instant.now().plusSeconds(600)));
         assertTrue(capture().payload().asUtf8String().contains("password-reset"));
         reset(lambda);
-        when(lambda.invoke(any(InvokeRequest.class))).thenReturn(CompletableFuture.completedFuture(InvokeResponse.builder().statusCode(202).build()));
+        when(lambda.invoke(any(InvokeRequest.class)))
+                .thenReturn(CompletableFuture.completedFuture(
+                        InvokeResponse.builder().statusCode(202).build()));
         service.sendPasswordChanged(new PasswordChanged(account.userId(), account.email(), UUID.randomUUID()));
         assertTrue(capture().payload().asUtf8String().contains("password-changed"));
     }
@@ -195,7 +278,7 @@ class EmailServiceIT {
     }
 
     private InvokeRequest capture() {
-        var request = ArgumentCaptor.forClass(InvokeRequest.class);
+        ArgumentCaptor<InvokeRequest> request = ArgumentCaptor.forClass(InvokeRequest.class);
         verify(lambda).invoke(request.capture());
         assertEquals("email:live", request.getValue().functionName());
         assertEquals("Event", request.getValue().invocationTypeAsString());
@@ -205,11 +288,18 @@ class EmailServiceIT {
     @Configuration(proxyBeanMethods = false)
     @EnableTransactionManagement
     static class Config {
-        @Bean LambdaAsyncClient lambda() { return mock(LambdaAsyncClient.class); }
-        @Bean EmailService emailService(ObjectProvider<LambdaAsyncClient> lambda) {
+        @Bean
+        LambdaAsyncClient lambda() {
+            return mock(LambdaAsyncClient.class);
+        }
+
+        @Bean
+        EmailService emailService(ObjectProvider<LambdaAsyncClient> lambda) {
             return new EmailService(lambda, new EmailProperties(true, "email:live"));
         }
-        @Bean PlatformTransactionManager transactionManager() {
+
+        @Bean
+        PlatformTransactionManager transactionManager() {
             return new DataSourceTransactionManager(new DriverManagerDataSource("jdbc:h2:mem:emailtest", "sa", ""));
         }
     }

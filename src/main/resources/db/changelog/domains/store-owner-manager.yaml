@@ -1,0 +1,18 @@
+databaseChangeLog:
+  - changeSet:
+      id: store-owner-manager-roles
+      author: codex
+      changes:
+        - sql:
+            sql: |
+              UPDATE permissions SET permission_type = 'MANAGER' WHERE permission_type = 'EDITOR';
+              UPDATE store_invitations SET role = 'MANAGER' WHERE role = 'EDITOR';
+              ALTER TABLE permissions DROP CONSTRAINT ck_permission_type;
+              ALTER TABLE permissions ADD CONSTRAINT ck_permission_type CHECK (permission_type IN ('OWNER', 'MANAGER'));
+              ALTER TABLE store_invitations ADD CONSTRAINT ck_store_invitation_role CHECK (role = 'MANAGER');
+      rollback:
+        - sql:
+            sql: |
+              ALTER TABLE store_invitations DROP CONSTRAINT ck_store_invitation_role;
+              ALTER TABLE permissions DROP CONSTRAINT ck_permission_type;
+              ALTER TABLE permissions ADD CONSTRAINT ck_permission_type CHECK (permission_type IN ('OWNER', 'MANAGER', 'EDITOR'));

@@ -1,5 +1,9 @@
 package com.vestyy.backend.service.common;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 import com.vestio.common.entity.enums.Condition;
 import com.vestio.common.entity.enums.ContactType;
 import com.vestio.common.entity.enums.ListingStatus;
@@ -34,10 +38,6 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient;
-
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 @Slf4j
 @SpringBootTest
@@ -81,10 +81,8 @@ public abstract class AbstractServiceIT {
 
     @BeforeEach
     public void setup() {
-        when(publisher.dispatchNotificationEvent(any()))
-                .thenReturn(CompletableFuture.completedFuture(null));
-        when(publisher.dispatchEvent(any(), any()))
-                .thenReturn(CompletableFuture.completedFuture(null));
+        when(publisher.dispatchNotificationEvent(any())).thenReturn(CompletableFuture.completedFuture(null));
+        when(publisher.dispatchEvent(any(), any())).thenReturn(CompletableFuture.completedFuture(null));
         SecurityContextHolder.clearContext();
         listingRepository.deleteAll();
         userPreferenceRepository.deleteAll();
@@ -107,10 +105,8 @@ public abstract class AbstractServiceIT {
                 .build();
         cityRepository.save(testCity);
 
-        testSizeGroup = SizeGroup.builder()
-                .id(UUID.randomUUID())
-                .name("Clothing")
-                .build();
+        testSizeGroup =
+                SizeGroup.builder().id(UUID.randomUUID()).name("Clothing").build();
         sizeGroupRepository.save(testSizeGroup);
 
         testSize = Size.builder()
@@ -180,7 +176,9 @@ public abstract class AbstractServiceIT {
     }
 
     protected User createTestUser(String email) {
-        User user = User.builder().slug("fixture-" + java.util.UUID.randomUUID()).emailVerified(true)
+        User user = User.builder()
+                .slug("fixture-" + UUID.randomUUID())
+                .emailVerified(true)
                 .id(UUID.randomUUID())
                 .email(email)
                 .firstName("Test")

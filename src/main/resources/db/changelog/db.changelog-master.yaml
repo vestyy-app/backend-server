@@ -17,3 +17,17 @@ databaseChangeLog:
       file: db/changelog/domains/user-listings-cascade.yaml
   - include:
       file: db/changelog/domains/users-slug.yaml
+  - include:
+      file: db/changelog/domains/user-account-type.yaml
+  - include:
+      file: db/changelog/domains/user-tours.yaml
+  - include:
+      file: db/changelog/domains/stores.yaml
+  - include:
+      file: db/changelog/domains/permissions.yaml
+  - include:
+      file: db/changelog/domains/store-publishers.yaml
+  - include:
+      file: db/changelog/domains/store-invitations.yaml
+  - include:
+      file: db/changelog/domains/store-owner-manager.yaml

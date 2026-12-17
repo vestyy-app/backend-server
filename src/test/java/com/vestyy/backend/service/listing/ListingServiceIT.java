@@ -1,17 +1,18 @@
 package com.vestyy.backend.service.listing;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.vestio.common.entity.Notification;
 import com.vestio.common.entity.enums.Condition;
 import com.vestio.common.entity.enums.ContactType;
 import com.vestio.common.entity.enums.ListingStatus;
 import com.vestio.common.entity.enums.NotificationType;
+import com.vestio.common.error.ResourceNotFoundException;
 import com.vestyy.backend.dto.listing.ListingDto;
 import com.vestyy.backend.dto.listing.ListingSummaryDto;
 import com.vestyy.backend.entity.catalog.Category;
 import com.vestyy.backend.entity.listing.Listing;
 import com.vestyy.backend.entity.user.User;
-import com.vestyy.backend.http.common.exception.ResourceNotFoundException;
-import com.vestyy.backend.http.common.exception.UnAuthorizedException;
 import com.vestyy.backend.repository.notification.NotificationRepository;
 import com.vestyy.backend.service.common.AbstractServiceIT;
 import java.math.BigDecimal;
@@ -24,9 +25,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.mock;
+import org.springframework.web.server.ResponseStatusException;
 
 @Transactional
 public class ListingServiceIT extends AbstractServiceIT {
@@ -39,7 +38,9 @@ public class ListingServiceIT extends AbstractServiceIT {
 
     @Test
     public void createListingShouldPersistListing() {
+        UUID suppliedId = UUID.randomUUID();
         ListingDto dto = ListingDto.builder()
+                .id(suppliedId)
                 .title("Cool T-shirt")
                 .price(new BigDecimal("19.99"))
                 .quantity(1)
@@ -53,6 +54,7 @@ public class ListingServiceIT extends AbstractServiceIT {
         ListingDto created = listingService.createListing(dto);
 
         assertNotNull(created.getId());
+        assertNotEquals(suppliedId, created.getId());
         assertEquals("Cool T-shirt", created.getTitle());
         assertEquals(ListingStatus.AWAITING_ASSETS, created.getStatus());
         assertEquals(testUser.getId(), created.getUserId());
@@ -118,8 +120,11 @@ public class ListingServiceIT extends AbstractServiceIT {
     @Test
     void updatesListingCategoryAndReplacesAssociatedSizes() {
         Listing listing = createTestListing("Original", testUser, testCity, testCategory);
-        Category replacement = categoryRepository.save(Category.builder().id(UUID.randomUUID())
-                .name("Replacement").sizeGroup(testSizeGroup).build());
+        Category replacement = categoryRepository.save(Category.builder()
+                .id(UUID.randomUUID())
+                .name("Replacement")
+                .sizeGroup(testSizeGroup)
+                .build());
         ListingDto changes = ListingDto.builder()
                 .title("Updated")
                 .price(new BigDecimal("12.00"))
@@ -140,11 +145,15 @@ public class ListingServiceIT extends AbstractServiceIT {
     }
 
     @ParameterizedTest
-    @CsvSource({"city, One or more cities not found", "size, One or more sizes not found",
-            "category, Category not found"})
+    @CsvSource({
+        "city, One or more cities not found",
+        "size, One or more sizes not found",
+        "category, Category not found"
+    })
     void rejectsUnknownCatalogReferencesOnCreateAndUpdate(String reference, String expectedMessage) {
         Listing listing = createTestListing("Original", testUser, testCity, testCategory);
         UUID unknown = UUID.randomUUID();
+        String missingMessage = "category".equals(reference) ? expectedMessage + ": " + unknown : expectedMessage;
         ListingDto dto = ListingDto.builder()
                 .title(listing.getTitle())
                 .price(listing.getPrice())
@@ -156,10 +165,14 @@ public class ListingServiceIT extends AbstractServiceIT {
                 .sizeIds("size".equals(reference) ? List.of(unknown) : List.of(testSize.getId()))
                 .build();
 
-        assertEquals(expectedMessage, assertThrows(ResourceNotFoundException.class,
-                () -> listingService.createListing(dto)).getMessage());
-        assertEquals(expectedMessage, assertThrows(ResourceNotFoundException.class,
-                () -> listingService.updateListing(listing.getId(), dto)).getMessage());
+        assertEquals(
+                missingMessage,
+                assertThrows(ResourceNotFoundException.class, () -> listingService.createListing(dto))
+                        .getMessage());
+        assertEquals(
+                missingMessage,
+                assertThrows(ResourceNotFoundException.class, () -> listingService.updateListing(listing.getId(), dto))
+                        .getMessage());
     }
 
     @Test
@@ -193,7 +206,8 @@ public class ListingServiceIT extends AbstractServiceIT {
         Listing otherPending = createPendingListing("Other pending listing", otherUser);
         createTestListing("My available listing", testUser, testCity, testCategory);
 
-        List<ListingSummaryDto> listings = listingService.getPendingListingsForUser(12, 0).items();
+        List<ListingSummaryDto> listings =
+                listingService.getPendingListingsForUser(12, 0).items();
 
         assertEquals(1, listings.size());
         ListingSummaryDto result = listings.getFirst();
@@ -204,7 +218,11 @@ public class ListingServiceIT extends AbstractServiceIT {
         assertEquals(List.of(testSize.getName()), result.getSizeNames());
 
         setupSecurityContext(otherUser);
-        assertEquals(List.of(otherPending.getId()), listingService.getPendingListingsForUser(12, 0).items().stream().map(ListingSummaryDto::getId).toList());
+        assertEquals(
+                List.of(otherPending.getId()),
+                listingService.getPendingListingsForUser(12, 0).items().stream()
+                        .map(ListingSummaryDto::getId)
+                        .toList());
     }
 
     @Test
@@ -214,8 +232,16 @@ public class ListingServiceIT extends AbstractServiceIT {
         Listing older = createPendingListing("Older pending listing", testUser);
         Listing newer = createPendingListing("Newer pending listing", testUser);
 
-        assertEquals(List.of(newer.getId()), listingService.getPendingListingsForUser(1, 0).items().stream().map(ListingSummaryDto::getId).toList());
-        assertEquals(List.of(older.getId()), listingService.getPendingListingsForUser(1, 1).items().stream().map(ListingSummaryDto::getId).toList());
+        assertEquals(
+                List.of(newer.getId()),
+                listingService.getPendingListingsForUser(1, 0).items().stream()
+                        .map(ListingSummaryDto::getId)
+                        .toList());
+        assertEquals(
+                List.of(older.getId()),
+                listingService.getPendingListingsForUser(1, 1).items().stream()
+                        .map(ListingSummaryDto::getId)
+                        .toList());
         assertTrue(listingService.getPendingListingsForUser(1, 2).items().isEmpty());
     }
 
@@ -234,12 +260,10 @@ public class ListingServiceIT extends AbstractServiceIT {
         // Switch user
         setupSecurityContext(createTestUser("other@example.com"));
 
-        ListingDto updateDto = ListingDto.builder()
-                .title("Try to update")
-                .build();
+        ListingDto updateDto = ListingDto.builder().title("Try to update").build();
 
         // When & Then
-        assertThrows(UnAuthorizedException.class, () -> listingService.updateListing(listing.getId(), updateDto));
+        assertThrows(ResponseStatusException.class, () -> listingService.updateListing(listing.getId(), updateDto));
     }
 
     @Test
@@ -251,6 +275,6 @@ public class ListingServiceIT extends AbstractServiceIT {
         setupSecurityContext(createTestUser("other@example.com"));
 
         // When & Then
-        assertThrows(UnAuthorizedException.class, () -> listingService.deleteListing(listing.getId()));
+        assertThrows(ResponseStatusException.class, () -> listingService.deleteListing(listing.getId()));
     }
 }

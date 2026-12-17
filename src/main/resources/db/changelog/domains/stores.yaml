@@ -1,0 +1,184 @@
+# Store ownership, opening hours, and activity history.
+databaseChangeLog:
+  - changeSet:
+      id: create-stores-domain
+      author: codex
+      changes:
+
+        # stores: Store identity and settings; owner_id is the authoritative owner.
+        - createTable:
+            tableName: stores
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: owner_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_store_owner
+                    referencedTableName: users
+                    referencedColumnNames: id
+                    deleteCascade: true
+              - column:
+                  name: slug
+                  type: VARCHAR(128)
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: shop_name
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: VARCHAR(500)
+              - column:
+                  name: phone
+                  type: VARCHAR(30)
+              - column:
+                  name: profile_image_key
+                  type: VARCHAR(255)
+              - column:
+                  name: cover_image_key
+                  type: VARCHAR(255)
+              - column:
+                  name: include_location
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: city
+                  type: VARCHAR(100)
+              - column:
+                  name: address
+                  type: VARCHAR(250)
+              - column:
+                  name: postal_code
+                  type: VARCHAR(20)
+              - column:
+                  name: include_opening_hours
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: instagram
+                  type: VARCHAR(500)
+              - column:
+                  name: facebook
+                  type: VARCHAR(500)
+              - column:
+                  name: tiktok
+                  type: VARCHAR(500)
+              - column:
+                  name: website
+                  type: VARCHAR(500)
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+        - sql:
+            sql: |
+              ALTER TABLE stores ADD CONSTRAINT ck_store_location CHECK (NOT include_location OR city IS NOT NULL);
+
+        # store_opening_hours: One opening-hours entry per store and weekday.
+        - createTable:
+            tableName: store_opening_hours
+            columns:
+              - column:
+                  name: store_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_hours_store
+                    referencedTableName: stores
+                    referencedColumnNames: id
+                    deleteCascade: true
+              - column:
+                  name: day_of_week
+                  type: VARCHAR(16)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: enabled
+                  type: BOOLEAN
+                  constraints:
+                    nullable: false
+              - column:
+                  name: opens_at
+                  type: TIME
+              - column:
+                  name: closes_at
+                  type: TIME
+        - addPrimaryKey:
+            tableName: store_opening_hours
+            columnNames: store_id, day_of_week
+            constraintName: pk_store_opening_hours
+        - sql:
+            sql: |
+              ALTER TABLE store_opening_hours ADD CONSTRAINT ck_store_hours CHECK (NOT enabled OR (opens_at IS NOT NULL AND closes_at IS NOT NULL AND opens_at < closes_at));
+
+        # store_activity: Records the acting user and action; history survives account or store deletion.
+        - createTable:
+            tableName: store_activity
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: store_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: actor_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: action
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: target_id
+                  type: UUID
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: store_activity
+            indexName: idx_store_activity_created
+            columns:
+              - column:
+                  name: store_id
+              - column:
+                  name: created_at
+
+      # Remove dependent tables before their parent tables.
+      rollback:
+        - dropTable:
+            tableName: store_activity
+        - dropTable:
+            tableName: store_opening_hours
+        - dropTable:
+            tableName: stores

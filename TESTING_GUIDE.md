@@ -86,6 +86,24 @@ Most tests use H2 configuration in `src/test/resources/application.yaml`. Liquib
 PostgreSQL-specific search, recommendation and migration compatibility tests use PostgreSQL 17
 Testcontainers and skip when Docker is unavailable. Their packages follow the same domain layout.
 
+## Store coverage
+
+Run the store HTTP tests, PostgreSQL schema tests, endpoint annotation checks and
+account-deletion checks together:
+
+```bash
+./gradlew test --tests '*controller.store.*' --tests '*persistence.store.*' --tests '*ApiAuthenticationInterceptorTest' --tests '*ProfileDeletionControllerTest' --tests '*SchemaMigrationIT'
+```
+
+`StoreControllerTest` covers role changes, immediate revocation, personal/store
+isolation, forged creator IDs, request validation and anonymous administration.
+The existing store tests cover creation, owner/manager permissions and Editor-to-Manager upgrades, images,
+listing mutations, offers, conversations and realtime revocation.
+`StoreSchemaIT` tests the store schema on PostgreSQL, including role checks,
+unique grants, user-deletion behavior, safe changelog reapplication, and upgrades
+that preserve existing personal listings and migration history. Store
+account-deletion tests also verify transaction rollback and asset cleanup boundaries.
+
 ## Local application
 
 The `local` profile uses dev PostgreSQL and Cognito. Liquibase applies pending migrations, then the application provisions default dev accounts. Startup skips SQL seeding.

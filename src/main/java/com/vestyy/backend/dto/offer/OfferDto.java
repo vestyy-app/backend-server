@@ -15,6 +15,4 @@ public record OfferDto(
         List<ContactType> deliveryTypes,
         String message,
         OfferStatus status,
-        Instant createdAt
-) {
-}
+        Instant createdAt) {}

@@ -1,8 +1,8 @@
 package com.vestyy.backend.service.asset;
 
+import com.vestio.common.error.InternalException;
 import com.vestyy.backend.config.infrastructure.AwsProperties;
-import com.vestyy.backend.http.common.ErrorCode;
-import com.vestyy.backend.http.common.exception.InternalException;
+import com.vestyy.backend.http.common.ApiErrorCode;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -30,11 +30,12 @@ public class SqsEventPublisher {
      */
     public void publishListingAssetsAdded(UUID userId, UUID listingId, List<String> objectKeys) {
         try {
-            publish(awsProperties.sqs().queues().imageProcessing(), objectMapper.writeValueAsString(
-                    new ListingAssetsAddedEvent(userId, listingId, objectKeys)));
+            publish(
+                    awsProperties.sqs().queues().imageProcessing(),
+                    objectMapper.writeValueAsString(new ListingAssetsAddedEvent(userId, listingId, objectKeys)));
         } catch (JacksonException exception) {
-            throw new InternalException(ErrorCode.ERR_INTERNAL_SERVER_ERROR,
-                    "Could not serialize listing-assets event", exception);
+            throw new InternalException(
+                    ApiErrorCode.ERR_INTERNAL_SERVER_ERROR, "Could not serialize listing-assets event", exception);
         }
     }
 
@@ -45,6 +46,5 @@ public class SqsEventPublisher {
                 .build());
     }
 
-    private record ListingAssetsAddedEvent(UUID userId, UUID listingId, List<String> assetKeys) {
-    }
+    private record ListingAssetsAddedEvent(UUID userId, UUID listingId, List<String> assetKeys) {}
 }

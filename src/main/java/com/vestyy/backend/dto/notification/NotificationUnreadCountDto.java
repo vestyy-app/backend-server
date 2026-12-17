@@ -1,3 +1,3 @@
 package com.vestyy.backend.dto.notification;
 
-public record NotificationUnreadCountDto(long unreadCount) { }
+public record NotificationUnreadCountDto(long unreadCount) {}

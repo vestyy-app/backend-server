@@ -25,7 +25,8 @@ public class PublicProfileController {
     }
 
     @GetMapping("/{slug}/listings")
-    public PaginatedResult<ListingSummaryDto> getListings(@PathVariable String slug,
+    public PaginatedResult<ListingSummaryDto> getListings(
+            @PathVariable String slug,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return profiles.getListings(slug, page, size);

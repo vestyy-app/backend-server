@@ -497,3 +497,35 @@ databaseChangeLog:
             sql: DROP FUNCTION listing_normalized_phonetic_score(text, text);
         - sql:
             sql: DROP FUNCTION listing_normalized_phonetic_codes(text);
+  - changeSet:
+      id: listing-search-normalization-v2
+      author: youssef
+      validCheckSum:
+        - '9:b9b041a417ee49aebf2c8ed255a2e3df'
+      changes:
+        - customChange:
+            class: com.vestyy.backend.migration.listing.BackfillListingSearchText
+            param:
+              name: aliasesResource
+              value: /search/listing-search-aliases-v2.tsv
+      rollback:
+        - customChange:
+            class: com.vestyy.backend.migration.listing.BackfillListingSearchText
+            param:
+              name: aliasesResource
+              value: /search/listing-search-aliases-v1.tsv
+  - changeSet:
+      id: listing-search-normalization-v3
+      author: youssef
+      changes:
+        - customChange:
+            class: com.vestyy.backend.migration.listing.BackfillListingSearchText
+            param:
+              name: aliasesResource
+              value: /search/listing-search-aliases-v3.tsv
+      rollback:
+        - customChange:
+            class: com.vestyy.backend.migration.listing.BackfillListingSearchText
+            param:
+              name: aliasesResource
+              value: /search/listing-search-aliases-v2.tsv

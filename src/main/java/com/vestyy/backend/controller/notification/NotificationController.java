@@ -3,7 +3,7 @@ package com.vestyy.backend.controller.notification;
 import com.vestyy.backend.dto.common.PaginatedResult;
 import com.vestyy.backend.dto.notification.NotificationDto;
 import com.vestyy.backend.dto.notification.NotificationUnreadCountDto;
-import com.vestyy.backend.security.auth.AuthRequired;
+import com.vestyy.backend.security.auth.annotations.AuthRequired;
 import com.vestyy.backend.service.notification.NotificationService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -20,9 +20,10 @@ public class NotificationController {
     private final NotificationService notificationService;
 
     @GetMapping
-    public PaginatedResult<NotificationDto> list(@RequestParam(defaultValue = "0") @Min(0) int page,
-                                    @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
-                                    @RequestParam(defaultValue = "false") boolean unreadOnly) {
+    public PaginatedResult<NotificationDto> list(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+            @RequestParam(defaultValue = "false") boolean unreadOnly) {
         return notificationService.list(page, size, unreadOnly);
     }
 

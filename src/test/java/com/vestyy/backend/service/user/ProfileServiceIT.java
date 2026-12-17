@@ -1,10 +1,12 @@
 package com.vestyy.backend.service.user;
 
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.vestio.common.error.ResourceNotFoundException;
 import com.vestyy.backend.dto.user.UserPreferencesDto;
 import com.vestyy.backend.dto.user.UserProfileDto;
 import com.vestyy.backend.entity.user.User;
 import com.vestyy.backend.entity.user.UserPreference;
-import com.vestyy.backend.http.common.exception.ResourceNotFoundException;
 import com.vestyy.backend.service.common.AbstractServiceIT;
 import java.util.List;
 import java.util.UUID;
@@ -12,9 +14,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Transactional;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.mock;
 
 @Transactional
 public class ProfileServiceIT extends AbstractServiceIT {
@@ -130,8 +129,8 @@ public class ProfileServiceIT extends AbstractServiceIT {
         UserPreferencesDto preferences = new UserPreferencesDto();
         preferences.setCategoryIds(List.of(unknownCategory));
 
-        ResourceNotFoundException error = assertThrows(ResourceNotFoundException.class,
-                () -> profileService.updatePreferences(preferences));
+        ResourceNotFoundException error =
+                assertThrows(ResourceNotFoundException.class, () -> profileService.updatePreferences(preferences));
 
         assertEquals("Category not found: " + unknownCategory, error.getMessage());
     }
@@ -139,9 +138,8 @@ public class ProfileServiceIT extends AbstractServiceIT {
     @Test
     public void sequentialUpdatesShouldWorkCorrectly() {
         // 1. Update Profile City
-        UserProfileDto profileDto = UserProfileDto.builder()
-                .cityId(testCity.getId())
-                .build();
+        UserProfileDto profileDto =
+                UserProfileDto.builder().cityId(testCity.getId()).build();
         profileService.updateProfile(profileDto);
 
         User user = userRepository.findByEmail(TEST_EMAIL).orElseThrow();
@@ -149,9 +147,7 @@ public class ProfileServiceIT extends AbstractServiceIT {
         assertEquals(testCity.getId(), user.getCity().getId());
 
         // 2. Update Profile Gender
-        profileDto = UserProfileDto.builder()
-                .gender("MALE")
-                .build();
+        profileDto = UserProfileDto.builder().gender("MALE").build();
         profileService.updateProfile(profileDto);
 
         user = userRepository.findByEmail(TEST_EMAIL).orElseThrow();
@@ -170,9 +166,7 @@ public class ProfileServiceIT extends AbstractServiceIT {
         assertEquals(1, resultPrefs.getCategoryIds().size());
 
         // 4. Update Profile Age
-        profileDto = UserProfileDto.builder()
-                .age(30)
-                .build();
+        profileDto = UserProfileDto.builder().age(30).build();
         profileService.updateProfile(profileDto);
 
         user = userRepository.findByEmail(TEST_EMAIL).orElseThrow();

@@ -1,23 +1,27 @@
 package com.vestyy.backend.service.user;
 
+import com.vestio.common.error.ResourceNotFoundException;
 import com.vestyy.backend.dto.user.UserPreferencesDto;
 import com.vestyy.backend.dto.user.UserProfileDto;
 import com.vestyy.backend.entity.catalog.Category;
 import com.vestyy.backend.entity.catalog.City;
+import com.vestyy.backend.entity.permission.ResourceType;
+import com.vestyy.backend.entity.user.AccountType;
 import com.vestyy.backend.entity.user.User;
 import com.vestyy.backend.entity.user.UserPreference;
-import com.vestyy.backend.http.common.ErrorCode;
-import com.vestyy.backend.http.common.exception.ResourceNotFoundException;
+import com.vestyy.backend.http.common.ApiErrorCode;
 import com.vestyy.backend.mapper.catalog.CategoryMapper;
 import com.vestyy.backend.mapper.user.UserMapper;
-import com.vestyy.backend.repository.catalog.CategoryRepository;
-import com.vestyy.backend.repository.catalog.CityRepository;
 import com.vestyy.backend.repository.listing.ListingRepository;
+import com.vestyy.backend.repository.permission.PermissionRepository;
+import com.vestyy.backend.repository.store.StoreRepository;
 import com.vestyy.backend.repository.user.UserPreferenceRepository;
 import com.vestyy.backend.repository.user.UserRepository;
 import com.vestyy.backend.security.auth.UserContext;
 import com.vestyy.backend.service.asset.AssetService;
 import com.vestyy.backend.service.asset.S3AssetsService;
+import com.vestyy.backend.service.catalog.CatalogService;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -37,22 +41,23 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminDelete
 import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoundException;
 
 /**
- * Service for managing user profiles and preferences.
- * Handles retrieval and updates of user profiles and preferences.
+ * Service for managing user profiles and preferences. Handles retrieval and updates of user
+ * profiles and preferences.
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class ProfileService {
+    private final CatalogService catalogService;
     private final UserRepository userRepository;
     private final AssetService assetService;
     private final UserPreferenceRepository userPreferenceRepository;
-    private final CategoryRepository categoryRepository;
-    private final CityRepository cityRepository;
     private final UserContext userContext;
     private final UserMapper userMapper;
     private final CategoryMapper categoryMapper;
     private final ListingRepository listingRepository;
+    private final StoreRepository storeRepository;
+    private final PermissionRepository resourcePermissions;
     private final CognitoIdentityProviderClient cognitoClient;
     private final S3AssetsService s3AssetsService;
 
@@ -69,29 +74,56 @@ public class ProfileService {
         return userMapper.toDto(user);
     }
 
+    /** Upgrades the current account without creating a store or changing its permissions. */
+    @Transactional
+    public UserProfileDto upgradeToPro() {
+        UUID userId = userContext.getCurrentUser().getId();
+        User user = userRepository
+                .findForUpdateById(userId)
+                .orElseThrow(
+                        () -> new ResourceNotFoundException(ApiErrorCode.ERR_RESOURCE_NOT_FOUND, "User not found"));
+        if (user.getAccountType() != AccountType.PRO) {
+            user.setAccountType(AccountType.PRO);
+            userRepository.save(user);
+        }
+        return userMapper.toDto(user);
+    }
+
     /**
-     * Deletes the authenticated account, its listings and database dependents, and its
-     * Cognito identity. No caller-supplied identifier is used. A Cognito failure rolls
-     * back database deletion; an already missing identity is safe to retry. Asset
-     * cleanup runs only after commit and failures are logged for manual retry.
+     * Deletes the authenticated account, its listings and database dependents, and its Cognito
+     * identity. No caller-supplied identifier is used. A Cognito failure rolls back database
+     * deletion; an already missing identity is safe to retry. Asset cleanup runs only after commit
+     * and failures are logged for manual retry.
      */
     @Transactional
     public void deleteCurrentUserProfile() {
         UUID userId = userContext.getCurrentUser().getId();
-        User user = userRepository.findForUpdateById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.ERR_RESOURCE_NOT_FOUND, "User not found"));
-        List<UUID> listingIds = listingRepository.findIdsByUserId(userId);
-        // Database cascades remove owned listings and their dependent records.
+        User user = userRepository
+                .findForUpdateById(userId)
+                .orElseThrow(
+                        () -> new ResourceNotFoundException(ApiErrorCode.ERR_RESOURCE_NOT_FOUND, "User not found"));
+        List<UUID> listingIds = new ArrayList<>(listingRepository.findIdsByUserId(userId));
+        for (UUID storeId : storeRepository.findIdsByOwnerId(userId)) {
+            listingIds.addAll(listingRepository.findIdsByStoreId(storeId));
+            resourcePermissions.deleteResourcePermissions(ResourceType.STORE, storeId);
+        }
+        // Personal listings are removed explicitly; deleting a creator must preserve stores they
+        // manage.
+        listingRepository.deleteAllById(listingRepository.findIdsByUserId(userId));
+        listingRepository.flush();
         userRepository.delete(user);
         userRepository.flush();
 
         try {
             cognitoClient.adminDeleteUser(AdminDeleteUserRequest.builder()
-                    .userPoolId(userPoolId).username(userId.toString()).build());
+                    .userPoolId(userPoolId)
+                    .username(userId.toString())
+                    .build());
         } catch (UserNotFoundException alreadyDeleted) {
             // Recover if Cognito deletion succeeded but a previous database commit failed.
         } catch (SdkException failure) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Could not delete account. Please try again.", failure);
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE, "Could not delete account. Please try again.", failure);
         }
 
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -100,13 +132,19 @@ public class ProfileService {
                 try {
                     s3AssetsService.deleteUserAssets(userId);
                 } catch (RuntimeException failure) {
-                    log.warn("Asset cleanup failed for deleted user {} ({})", userId, failure.getClass().getSimpleName());
+                    log.warn(
+                            "Asset cleanup failed for deleted user {} ({})",
+                            userId,
+                            failure.getClass().getSimpleName());
                 }
                 for (UUID listingId : listingIds) {
                     try {
                         s3AssetsService.deleteListingAssets(listingId);
                     } catch (RuntimeException failure) {
-                        log.warn("Asset cleanup failed for deleted listing {} ({})", listingId, failure.getClass().getSimpleName());
+                        log.warn(
+                                "Asset cleanup failed for deleted listing {} ({})",
+                                listingId,
+                                failure.getClass().getSimpleName());
                     }
                 }
             }
@@ -114,12 +152,12 @@ public class ProfileService {
     }
 
     /**
-     * Replaces the current user's profile image. Deletes the previous image after commit,
-     * or the newly uploaded image after rollback; cleanup failures are logged.
+     * Replaces the current user's profile image. Deletes the previous image after commit, or the
+     * newly uploaded image after rollback; cleanup failures are logged.
      *
      * @param image non-empty JPEG, PNG or WebP image matching the upload limits
      * @return updated user profile
-     * @throws org.springframework.web.server.ResponseStatusException if validation fails or image storage is unavailable
+     * @throws ResponseStatusException if validation fails or image storage is unavailable
      */
     @Transactional
     public UserProfileDto uploadProfileImage(MultipartFile image) {
@@ -147,9 +185,9 @@ public class ProfileService {
     }
 
     /**
-     * Updates favorite categories and gender preferences for the current user.
-     * This implementation replaces all existing preferences with the new set provided.
-     * Duplicate categories are ignored; gender can be saved without any selected categories.
+     * Updates favorite categories and gender preferences for the current user. This implementation
+     * replaces all existing preferences with the new set provided. Duplicate categories are
+     * ignored; gender can be saved without any selected categories.
      *
      * @param dto The DTO containing the list of category IDs to set as preferences.
      * @throws ResourceNotFoundException if any of the specified categories are not found.
@@ -164,10 +202,8 @@ public class ProfileService {
 
         if (dto.getCategoryIds() != null && !dto.getCategoryIds().isEmpty()) {
             dto.getCategoryIds().stream().distinct().forEach(categoryId -> {
-                Category category = categoryRepository.findById(categoryId)
-                        .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.ERR_RESOURCE_NOT_FOUND, "Category not found: " + categoryId));
+                Category category = catalogService.getCategory(categoryId);
                 UserPreference preference = UserPreference.builder()
-                        .id(UUID.randomUUID())
                         .user(user)
                         .category(category)
                         .gender(dto.getGender())
@@ -176,7 +212,6 @@ public class ProfileService {
             });
         } else if (dto.getGender() != null) {
             UserPreference preference = UserPreference.builder()
-                    .id(UUID.randomUUID())
                     .user(user)
                     .category(null)
                     .gender(dto.getGender())
@@ -188,7 +223,8 @@ public class ProfileService {
     /**
      * Retrieves favorite categories and gender preferences for the current user.
      *
-     * @return preferences with category IDs, category details and gender; empty when none are saved.
+     * @return preferences with category IDs, category details and gender; empty when none are
+     *     saved.
      */
     public UserPreferencesDto getUserPreferences() {
         User user = userContext.getCurrentUser();
@@ -222,8 +258,7 @@ public class ProfileService {
         userMapper.updateUserFromDto(dto, user);
 
         if (dto.getCityId() != null) {
-            City city = cityRepository.findById(dto.getCityId())
-                    .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.ERR_RESOURCE_NOT_FOUND, "City not found"));
+            City city = catalogService.getCity(dto.getCityId());
             user.setCity(city);
         } else if (dto.isCityIdProvided()) {
             user.setCity(null);

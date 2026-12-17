@@ -7,6 +7,7 @@ import com.vestio.common.entity.enums.ListingStatus;
 import com.vestyy.backend.entity.catalog.Category;
 import com.vestyy.backend.entity.catalog.City;
 import com.vestyy.backend.entity.catalog.Size;
+import com.vestyy.backend.entity.store.Store;
 import com.vestyy.backend.entity.user.User;
 import com.vestyy.backend.persistence.listing.ListingNormalizationListener;
 import jakarta.persistence.*;
@@ -25,18 +26,20 @@ import org.hibernate.annotations.UpdateTimestamp;
 /** Collections load eagerly through batched secondary selects, preserving SQL pagination. */
 @Entity
 @EntityListeners(ListingNormalizationListener.class)
-@Table(name = "listings", indexes = {
-        @Index(name = "idx_listing_category", columnList = "category_id"),
-        @Index(name = "idx_listing_user_created_id", columnList = "user_id, createdAt DESC, id DESC"),
-        @Index(name = "idx_listing_status_created_id", columnList = "status, createdAt DESC, id DESC")
-})
+@Table(
+        name = "listings",
+        indexes = {
+            @Index(name = "idx_listing_category", columnList = "category_id"),
+            @Index(name = "idx_listing_user_created_id", columnList = "user_id, createdAt DESC, id DESC"),
+            @Index(name = "idx_listing_status_created_id", columnList = "status, createdAt DESC, id DESC")
+        })
 @NamedEntityGraph(
         name = "listing-with-associations",
         attributeNodes = {
-                @NamedAttributeNode("user"),
-                @NamedAttributeNode("category"),
-        }
-)
+            @NamedAttributeNode("user"),
+            @NamedAttributeNode("category"),
+            @NamedAttributeNode("store"),
+        })
 @Getter
 @Setter
 @NoArgsConstructor
@@ -45,7 +48,8 @@ import org.hibernate.annotations.UpdateTimestamp;
 public class Listing {
 
     @Id
-    private UUID id;
+    @Builder.Default
+    private UUID id = UUID.randomUUID();
 
     @Column(nullable = false)
     private String title;
@@ -53,13 +57,19 @@ public class Listing {
     @Column(columnDefinition = "CLOB")
     private String description;
 
-    /** ICU-derived title used by database matching and vector generation; excluded from JSON and public getters. */
+    /**
+     * ICU-derived title used by database matching and vector generation; excluded from JSON and
+     * public getters.
+     */
     @JsonIgnore
     @Getter(AccessLevel.NONE)
     @Column(name = "normalized_title", nullable = false, columnDefinition = "CLOB")
     private String normalizedTitle;
 
-    /** ICU-derived description; absent descriptions are stored as empty search text without altering display text. */
+    /**
+     * ICU-derived description; absent descriptions are stored as empty search text without altering
+     * display text.
+     */
     @JsonIgnore
     @Getter(AccessLevel.NONE)
     @Column(name = "normalized_description", nullable = false, columnDefinition = "CLOB")
@@ -107,9 +117,21 @@ public class Listing {
     @Column(nullable = false)
     private Integer quantity;
 
+    /** Creator for a store listing; personal seller when store is absent. */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", nullable = false)
+    @JoinColumn(name = "user_id")
     private User user;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "store_id")
+    private Store store;
+
+    /** Actual recipient for offers, notifications and account deletion; not the public seller. */
+    @JsonIgnore
+    @Transient
+    public User getOwner() {
+        return store != null ? store.getOwner() : user;
+    }
 
     @Fetch(FetchMode.SELECT)
     @BatchSize(size = 100)
@@ -117,8 +139,7 @@ public class Listing {
     @JoinTable(
             name = "listing_cities",
             joinColumns = @JoinColumn(name = "listing_id"),
-            inverseJoinColumns = @JoinColumn(name = "city_id")
-    )
+            inverseJoinColumns = @JoinColumn(name = "city_id"))
     private Set<City> cities;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -131,8 +152,7 @@ public class Listing {
     @JoinTable(
             name = "listing_sizes",
             joinColumns = @JoinColumn(name = "listing_id"),
-            inverseJoinColumns = @JoinColumn(name = "size_id")
-    )
+            inverseJoinColumns = @JoinColumn(name = "size_id"))
     private Set<Size> sizes;
 
     @CreationTimestamp
@@ -142,4 +162,12 @@ public class Listing {
     @UpdateTimestamp
     @Column(nullable = false)
     private Instant updatedAt;
+
+    @PrePersist
+    @PreUpdate
+    private void validatePublisher() {
+        if (user == null && store == null) {
+            throw new IllegalStateException("A listing requires a personal user or a store");
+        }
+    }
 }

@@ -19,6 +19,5 @@ public class JwtResponseDto {
     private String tokenType;
     private DisplayName displayName;
 
-    public record DisplayName(String firstName, String lastName, String profileImageKey) {
-    }
+    public record DisplayName(String firstName, String lastName, String profileImageKey) {}
 }

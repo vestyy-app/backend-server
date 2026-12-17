@@ -1,5 +1,7 @@
 package com.vestyy.backend.events.notification;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.vestio.common.entity.Notification;
 import com.vestio.common.entity.enums.NotificationType;
 import com.vestio.common.event.Event;
@@ -9,8 +11,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class NotificationEventContractTest {
     @ParameterizedTest

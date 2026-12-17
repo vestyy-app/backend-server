@@ -2,7 +2,7 @@ package com.vestyy.backend.controller.offer;
 
 import com.vestyy.backend.dto.offer.CreateOfferRequest;
 import com.vestyy.backend.dto.offer.OfferDto;
-import com.vestyy.backend.security.auth.AuthRequired;
+import com.vestyy.backend.security.auth.annotations.AuthRequired;
 import com.vestyy.backend.service.offer.OfferService;
 import jakarta.validation.Valid;
 import java.util.UUID;
@@ -32,8 +32,8 @@ public class OfferController {
     }
 
     @PutMapping("/{offerId}")
-    public OfferDto updateOffer(@PathVariable UUID id, @PathVariable UUID offerId,
-                                @Valid @RequestBody CreateOfferRequest request) {
+    public OfferDto updateOffer(
+            @PathVariable UUID id, @PathVariable UUID offerId, @Valid @RequestBody CreateOfferRequest request) {
         return offerService.updateOffer(id, offerId, request);
     }
 

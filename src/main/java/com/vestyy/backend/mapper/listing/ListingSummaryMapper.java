@@ -14,8 +14,11 @@ import org.springframework.data.domain.Page;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING)
 public interface ListingSummaryMapper {
-    default PaginatedResult<ListingSummaryDto> toPaginatedResult(Page<ListingSummaryDto> page,
-            List<ListingSummaryValueDto> colors, List<ListingSummaryValueDto> cities, List<ListingSummaryValueDto> sizes) {
+    default PaginatedResult<ListingSummaryDto> toPaginatedResult(
+            Page<ListingSummaryDto> page,
+            List<ListingSummaryValueDto> colors,
+            List<ListingSummaryValueDto> cities,
+            List<ListingSummaryValueDto> sizes) {
         Map<UUID, List<String>> colorValues = values(colors);
         Map<UUID, List<String>> cityValues = values(cities);
         Map<UUID, List<String>> sizeValues = values(sizes);
@@ -28,7 +31,9 @@ public interface ListingSummaryMapper {
     }
 
     private static Map<UUID, List<String>> values(List<ListingSummaryValueDto> rows) {
-        return rows.stream().collect(Collectors.groupingBy(ListingSummaryValueDto::listingId,
-                Collectors.mapping(ListingSummaryValueDto::value, Collectors.toList())));
+        return rows.stream()
+                .collect(Collectors.groupingBy(
+                        ListingSummaryValueDto::listingId,
+                        Collectors.mapping(ListingSummaryValueDto::value, Collectors.toList())));
     }
 }

@@ -59,3 +59,18 @@ Handles CRUD operations for listings.
 ## AI & Development Guidelines
 
 - **SQL Data**: When adding or updating static data in `initial_data.sql`, always use new, unique UUIDs for new entries and NEVER modify existing ones.
+
+## Java and authorization conventions
+
+- Put class, field, and method annotations on separate lines. Keep parameter
+  annotations inline with their types; wrap parameter lists only when the
+  signature is too long for the line.
+- Use braces and multiline bodies for `if`, `else`, `for`, `while`, and `do` statements.
+- Write SQL/JPQL keywords in uppercase. Preserve the case of entity names,
+  properties, parameter bindings, and string literals.
+- Enforce authorization once at the annotated calling boundary. Controller-only
+  store service methods rely on endpoint annotations and do not repeat those
+  checks. If a service gains additional callers, establish an enforced annotated
+  service boundary for those calls before removing their protection.
+- Pro status permits store creation; an owner may create multiple stores.
+  Store permission grants remain scoped to a specific resource.

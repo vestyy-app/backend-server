@@ -1,7 +1,10 @@
 package com.vestyy.backend.http.common;
 
-public enum ErrorCode {
+import com.vestio.common.error.ErrorCode;
+
+public enum ApiErrorCode implements ErrorCode {
     ERR_UNAUTHORIZED,
+    ERR_INVALID_STORE,
     ERR_INVALID_RESET_PIN,
     ERR_EMAIL_NOT_FOUND,
     ERR_PASSWORD_POLICY,
@@ -19,5 +22,6 @@ public enum ErrorCode {
     ERR_INVALID_CATEGORY_SIZES,
     ERR_LISTING_DELIVERY_TYPE_IN_USE,
     ERR_EMAIL_ALREADY_ASSOCIATED_WITH_ANOTHER_ACCOUNT,
-    INTERNAL_SERVER_ERROR, ERR_INTERNAL_SERVER_ERROR
+    INTERNAL_SERVER_ERROR,
+    ERR_INTERNAL_SERVER_ERROR
 }

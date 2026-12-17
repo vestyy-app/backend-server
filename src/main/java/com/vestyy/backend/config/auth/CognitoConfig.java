@@ -14,8 +14,6 @@ public class CognitoConfig {
 
     @Bean
     public CognitoIdentityProviderClient cognitoIdentityProviderClient() {
-        return CognitoIdentityProviderClient.builder()
-                .region(Region.of(region))
-                .build();
+        return CognitoIdentityProviderClient.builder().region(Region.of(region)).build();
     }
 }

@@ -13,9 +13,8 @@ public class CacheConfig {
     @Bean
     public CacheManager cacheManager() {
         CaffeineCacheManager cacheManager = new CaffeineCacheManager("cities", "categories", "sizes");
-        cacheManager.setCaffeine(Caffeine.newBuilder()
-                .expireAfterWrite(1, TimeUnit.DAYS)
-                .maximumSize(100));
+        cacheManager.setCaffeine(
+                Caffeine.newBuilder().expireAfterWrite(1, TimeUnit.DAYS).maximumSize(100));
         return cacheManager;
     }
 }

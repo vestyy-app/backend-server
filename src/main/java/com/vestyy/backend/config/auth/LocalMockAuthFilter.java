@@ -25,15 +25,17 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class LocalMockAuthFilter extends OncePerRequestFilter {
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull FilterChain filterChain)
+    protected void doFilterInternal(
+            HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull FilterChain filterChain)
             throws ServletException, IOException {
-
         String header = request.getHeader("Authorization");
         if (header != null && header.startsWith("Bearer mock-local-jwt-token-for-")) {
-            String email = header.replace("Bearer mock-local-jwt-token-for-", "").trim().toLowerCase();
+            String email = header.replace("Bearer mock-local-jwt-token-for-", "")
+                    .trim()
+                    .toLowerCase();
             if (!email.isEmpty()) {
-                UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
-                        email, null, Collections.emptyList());
+                UsernamePasswordAuthenticationToken auth =
+                        new UsernamePasswordAuthenticationToken(email, null, Collections.emptyList());
                 SecurityContextHolder.getContext().setAuthentication(auth);
 
                 // Wrap request to hide Authorization header from downstream JWT filters

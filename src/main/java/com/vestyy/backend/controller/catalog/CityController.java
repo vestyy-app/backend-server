@@ -1,10 +1,8 @@
 package com.vestyy.backend.controller.catalog;
 
 import com.vestyy.backend.dto.catalog.CityDto;
-import com.vestyy.backend.mapper.catalog.CityMapper;
-import com.vestyy.backend.repository.catalog.CityRepository;
+import com.vestyy.backend.service.catalog.CatalogService;
 import java.util.List;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.ResponseEntity;
@@ -17,15 +15,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class CityController {
 
-    private final CityRepository cityRepository;
-    private final CityMapper cityMapper;
+    private final CatalogService catalogService;
 
     @GetMapping
     @Cacheable("cities")
     public ResponseEntity<List<CityDto>> getAllCities() {
-        List<CityDto> cities = cityRepository.findAll().stream()
-                .map(cityMapper::toDto)
-                .collect(Collectors.toList());
-        return ResponseEntity.ok(cities);
+        return ResponseEntity.ok(catalogService.getAllCities());
     }
 }

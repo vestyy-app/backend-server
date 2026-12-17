@@ -22,8 +22,7 @@ public record ListingSearchFilters(
         List<@NotNull Condition> conditions,
         List<@NotNull ContactType> contactTypes,
         @PositiveOrZero BigDecimal minPrice,
-        @PositiveOrZero BigDecimal maxPrice
-) {
+        @PositiveOrZero BigDecimal maxPrice) {
     public ListingSearchFilters {
         colors = colors == null ? List.of() : colors;
         cityIds = cityIds == null ? List.of() : cityIds;

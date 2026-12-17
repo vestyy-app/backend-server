@@ -17,12 +17,17 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface ListingRepository extends JpaRepository<Listing, UUID>, JpaSpecificationExecutor<Listing> {
 
-    @Query("select l.id from Listing l where l.user.id = :userId")
+    @Query("SELECT l.id FROM Listing l WHERE l.user.id = :userId AND l.store IS NULL")
     List<UUID> findIdsByUserId(@Param("userId") UUID userId);
+
+    @Query("SELECT l.id FROM Listing l WHERE l.store.id = :storeId")
+    List<UUID> findIdsByStoreId(@Param("storeId") UUID storeId);
 
     boolean existsByIdAndStatus(UUID id, ListingStatus status);
 
-    @EntityGraph(type = EntityGraph.EntityGraphType.LOAD, attributePaths = {"user", "category"})
+    @EntityGraph(
+            type = EntityGraph.EntityGraphType.LOAD,
+            attributePaths = {"user", "category", "store", "store.owner"})
     Optional<Listing> findByIdAndStatus(UUID id, ListingStatus status);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -36,5 +41,4 @@ public interface ListingRepository extends JpaRepository<Listing, UUID>, JpaSpec
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Listing> findForFavoriteMutationById(UUID id);
-
 }

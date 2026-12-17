@@ -6,5 +6,4 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration(proxyBeanMethods = false)
 @ConfigurationPropertiesScan(basePackageClasses = ConfigurationPackage.class)
-public class PropertiesConfig {
-}
+public class PropertiesConfig {}

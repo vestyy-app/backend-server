@@ -1,5 +1,10 @@
 package com.vestyy.backend.controller.offer;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.vestio.common.entity.enums.Condition;
 import com.vestio.common.entity.enums.ContactType;
 import com.vestyy.backend.controller.common.AbstractControllerTest;
@@ -13,11 +18,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.ResultActions;
-
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 public abstract class AbstractOfferControllerTest extends AbstractControllerTest {
     protected static final String VALID_OFFER = """
@@ -40,12 +40,16 @@ public abstract class AbstractOfferControllerTest extends AbstractControllerTest
         submitOffer(buyer, listing.getId(), VALID_OFFER)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("PENDING"));
-        return jdbcTemplate.queryForObject("SELECT id FROM offers WHERE user_id = ? AND listing_id = ?",
-                UUID.class, buyer.getId(), listing.getId());
+        return jdbcTemplate.queryForObject(
+                "SELECT id FROM offers WHERE user_id = ? AND listing_id = ?",
+                UUID.class,
+                buyer.getId(),
+                listing.getId());
     }
 
     protected User createBuyer(String email) {
-        return userRepository.save(User.builder().slug("fixture-" + java.util.UUID.randomUUID())
+        return userRepository.save(User.builder()
+                .slug("fixture-" + UUID.randomUUID())
                 .id(UUID.randomUUID())
                 .email(email)
                 .firstName("Offer")

@@ -1,0 +1,258 @@
+package com.vestyy.backend.controller.store;
+
+import static org.assertj.core.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import com.vestio.common.entity.enums.NotificationType;
+import com.vestyy.backend.controller.common.AbstractControllerTest;
+import com.vestyy.backend.entity.store.Store;
+import com.vestyy.backend.entity.user.*;
+import com.vestyy.backend.event.auth.AccountCreated;
+import com.vestyy.backend.repository.notification.NotificationRepository;
+import com.vestyy.backend.repository.store.StoreInvitationRepository;
+import com.vestyy.backend.repository.store.StoreRepository;
+import java.util.UUID;
+import org.junit.jupiter.api.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.MediaType;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.JsonNode;
+
+class StoreInvitationsIT extends AbstractControllerTest {
+    @Autowired
+    StoreRepository stores;
+
+    @Autowired
+    StoreInvitationRepository invitations;
+
+    @Autowired
+    NotificationRepository notifications;
+
+    @Autowired
+    ApplicationEventPublisher events;
+
+    @Autowired
+    PlatformTransactionManager transactions;
+
+    Store store;
+
+    @BeforeEach
+    void shop() {
+        testUser.setAccountType(AccountType.PRO);
+        testUser.setEmailVerified(true);
+        userRepository.saveAndFlush(testUser);
+        store = stores.saveAndFlush(Store.builder()
+                .owner(testUser)
+                .slug("invited-store")
+                .shopName("Invited store")
+                .build());
+    }
+
+    User recipient(String email) {
+        return userRepository.saveAndFlush(User.builder()
+                .id(UUID.randomUUID())
+                .slug("invitee-" + UUID.randomUUID())
+                .email(email)
+                .firstName("Invited")
+                .lastName("User")
+                .emailVerified(true)
+                .profileImageKey("avatar-key")
+                .build());
+    }
+
+    JsonNode invite(String email) throws Exception {
+        var body = mockMvc.perform(post("/api/account/stores/{id}/invitations", store.getId())
+                        .with(authenticatedUser(testUser))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"type\":\"MANAGER\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        return objectMapper.readTree(body);
+    }
+
+    void respond(User user, String id, String response, int expected) throws Exception {
+        mockMvc.perform(post("/api/account/store-invitations/{id}/response", id)
+                        .with(authenticatedUser(user))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"" + response + "\"}"))
+                .andExpect(status().is(expected));
+    }
+
+    @Test
+    void existingRecipientGetsNotificationAndAccessOnlyAfterAcceptance() throws Exception {
+        User user = recipient("invitee@example.com");
+        var invitation = invite("INVITEE@example.com");
+        assertThat(invitation.get("profileImageKey").asString()).isEqualTo("avatar-key");
+        assertThat(notifications.findAll())
+                .anyMatch(n ->
+                        n.getUserId().equals(user.getId()) && n.getType() == NotificationType.STORE_INVITATION_SENT);
+        mockMvc.perform(get("/api/account/stores").with(authenticatedUser(user)))
+                .andExpect(jsonPath("$.length()").value(0));
+        mockMvc.perform(get("/api/account/store-invitations").with(authenticatedUser(user)))
+                .andExpect(jsonPath("$[0].storeId").value(store.getId().toString()));
+        String id = invitation.get("id").asString();
+        respond(user, id, "ACCEPTED", 200);
+        respond(user, id, "ACCEPTED", 200);
+        mockMvc.perform(get("/api/account/stores").with(authenticatedUser(user)))
+                .andExpect(jsonPath("$[0].role").value("MANAGER"));
+        mockMvc.perform(get("/api/account/store-invitations").with(authenticatedUser(user)))
+                .andExpect(jsonPath("$.length()").value(0));
+        respond(user, id, "DECLINED", 409);
+    }
+
+    @Test
+    void acceptanceNotifiesOnlyTheOriginalSenderEvenWhenTheyAreNotTheOwner() throws Exception {
+        User sender = recipient("inviting-manager@example.com");
+        var managerInvitation = mockMvc.perform(post("/api/account/stores/{id}/invitations", store.getId())
+                        .with(authenticatedUser(testUser))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"inviting-manager@example.com\",\"type\":\"MANAGER\"}"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        respond(sender, objectMapper.readTree(managerInvitation).get("id").asString(), "ACCEPTED", 200);
+        User user = recipient("manager-invitee@example.com");
+        var body = mockMvc.perform(post("/api/account/stores/{id}/invitations", store.getId())
+                        .with(authenticatedUser(sender))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"manager-invitee@example.com\",\"type\":\"MANAGER\"}"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String id = objectMapper.readTree(body).get("id").asString();
+        respond(user, id, "ACCEPTED", 200);
+        respond(user, id, "ACCEPTED", 200);
+        assertThat(notifications.findAll().stream()
+                        .filter(n -> n.getType() == NotificationType.STORE_INVITATION_RESPONDED)
+                        .filter(n -> id.equals(String.valueOf(n.getPayload().get("invitationId")))))
+                .extracting(n -> n.getUserId())
+                .containsExactly(sender.getId());
+    }
+
+    @Test
+    void unknownEmailCanRegisterLaterAndAcceptTheOriginalInvitation() throws Exception {
+        var invitation = invite("future@example.com");
+        assertThat(invitation.get("userId").isNull()).isTrue();
+        User user = recipient("future@example.com");
+        new TransactionTemplate(transactions)
+                .executeWithoutResult(tx ->
+                        events.publishEvent(new AccountCreated(user.getId(), user.getEmail(), user.getFirstName())));
+        assertThat(notifications.findAll())
+                .anyMatch(n ->
+                        n.getUserId().equals(user.getId()) && n.getType() == NotificationType.STORE_INVITATION_SENT);
+        mockMvc.perform(get("/api/account/store-invitations").with(authenticatedUser(user)))
+                .andExpect(jsonPath("$[0].id").value(invitation.get("id").asString()));
+        respond(user, invitation.get("id").asString(), "ACCEPTED", 200);
+        mockMvc.perform(get("/api/account/stores").with(authenticatedUser(user)))
+                .andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    void declineDoesNotGrantMembershipAndCanBeReinvited() throws Exception {
+        User user = recipient("declines@example.com");
+        var invitation = invite(user.getEmail());
+        respond(user, invitation.get("id").asString(), "DECLINED", 200);
+        respond(user, invitation.get("id").asString(), "DECLINED", 200);
+        mockMvc.perform(get("/api/account/stores").with(authenticatedUser(user)))
+                .andExpect(jsonPath("$.length()").value(0));
+        var replacement = invite(user.getEmail());
+        assertThat(replacement.get("id").asString())
+                .isNotEqualTo(invitation.get("id").asString());
+        respond(user, invitation.get("id").asString(), "ACCEPTED", 404);
+        assertThat(invitations.count()).isEqualTo(1);
+    }
+
+    @Test
+    void changingAnUnacceptedInviteCannotCreateMembership() throws Exception {
+        User user = recipient("pending-role@example.com");
+        invite(user.getEmail());
+        mockMvc.perform(put("/api/account/stores/{id}/members/{userId}", store.getId(), user.getId())
+                        .with(authenticatedUser(testUser))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"MANAGER\"}"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/account/stores").with(authenticatedUser(user)))
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void otherUsersAndUnverifiedEmailsCannotRespond() throws Exception {
+        User user = recipient("intended@example.com");
+        User other = recipient("other@example.com");
+        var invitation = invite(user.getEmail());
+        respond(other, invitation.get("id").asString(), "ACCEPTED", 404);
+        user.setEmailVerified(false);
+        userRepository.saveAndFlush(user);
+        respond(user, invitation.get("id").asString(), "ACCEPTED", 403);
+        respond(testUser, invitation.get("id").asString(), "DECLINED", 404);
+    }
+
+    @Test
+    void duplicatesInvalidRolesAndPendingResponsesAreRejected() throws Exception {
+        User user = recipient("duplicate@example.com");
+        var invitation = invite(user.getEmail());
+        mockMvc.perform(post("/api/account/stores/{id}/members", store.getId())
+                        .with(authenticatedUser(testUser))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"duplicate@example.com\"}"))
+                .andExpect(status().isConflict());
+        respond(user, invitation.get("id").asString(), "PENDING", 400);
+        mockMvc.perform(post("/api/account/stores/{id}/invitations", store.getId())
+                        .with(authenticatedUser(testUser))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"another@example.com\",\"type\":\"OWNER\"}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/account/stores/{id}/invitations", store.getId())
+                        .with(authenticatedUser(user))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"another@example.com\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/account/stores/{id}/invitations", store.getId())
+                        .with(authenticatedUser(user)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void concurrentOppositeResponsesCannotOverwriteEachOther() throws Exception {
+        User user = recipient("concurrent@example.com");
+        String id = invite(user.getEmail()).get("id").asString();
+        var start = new java.util.concurrent.CountDownLatch(1);
+        try (var threads = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+            java.util.List<java.util.concurrent.Future<Integer>> results = new java.util.ArrayList<>();
+            for (String response : new String[] {"ACCEPTED", "DECLINED"}) {
+                results.add(threads.submit(() -> {
+                    start.await();
+                    return mockMvc.perform(post("/api/account/store-invitations/{id}/response", id)
+                                    .with(authenticatedUser(user))
+                                    .contentType(MediaType.APPLICATION_JSON)
+                                    .content("{\"status\":\"" + response + "\"}"))
+                            .andReturn()
+                            .getResponse()
+                            .getStatus();
+                }));
+            }
+            start.countDown();
+            assertThat(java.util.List.of(results.get(0).get(), results.get(1).get()))
+                    .containsExactlyInAnyOrder(200, 409);
+        }
+    }
+
+    @Test
+    void pendingRowsAreShownUnderTheStoreAndDeletedWithIt() throws Exception {
+        invite("pending@example.com");
+        mockMvc.perform(get("/api/account/stores/{id}/invitations", store.getId())
+                        .with(authenticatedUser(testUser)))
+                .andExpect(jsonPath("$[0].email").value("pending@example.com"));
+        mockMvc.perform(delete("/api/account/stores/{id}", store.getId()).with(authenticatedUser(testUser)))
+                .andExpect(status().isNoContent());
+        assertThat(invitations.count()).isZero();
+    }
+}

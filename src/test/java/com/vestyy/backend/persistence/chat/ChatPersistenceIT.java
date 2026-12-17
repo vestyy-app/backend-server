@@ -1,5 +1,7 @@
 package com.vestyy.backend.persistence.chat;
 
+import static org.assertj.core.api.Assertions.*;
+
 import com.vestyy.backend.entity.chat.Chat;
 import com.vestyy.backend.entity.chat.Message;
 import com.vestyy.backend.entity.chat.SystemMessageType;
@@ -24,11 +26,12 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
-import static org.assertj.core.api.Assertions.*;
-
 class ChatPersistenceIT extends AbstractServiceIT {
-    @Autowired EntityManager entityManager;
-    @Autowired PlatformTransactionManager transactionManager;
+    @Autowired
+    EntityManager entityManager;
+
+    @Autowired
+    PlatformTransactionManager transactionManager;
 
     private TransactionTemplate transactions;
     private Listing listing;
@@ -59,7 +62,11 @@ class ChatPersistenceIT extends AbstractServiceIT {
             assertThat(message.getSender().getId()).isEqualTo(buyer.getId());
             assertThat(message.getContent()).isEqualTo("Is this available?");
             assertThat(message.getCreatedAt()).isBetween(before, Instant.now());
-            assertThat(entityManager.find(Message.class, reply.getId()).getSender().getId()).isEqualTo(testUser.getId());
+            assertThat(entityManager
+                            .find(Message.class, reply.getId())
+                            .getSender()
+                            .getId())
+                    .isEqualTo(testUser.getId());
         });
 
         listingRepository.deleteById(listing.getId());
@@ -75,7 +82,8 @@ class ChatPersistenceIT extends AbstractServiceIT {
         saveChat(testUser, buyer);
         assertThatThrownBy(() -> saveChat(testUser, buyer)).isInstanceOf(RuntimeException.class);
         // A different buyer may have their own conversation about the same listing.
-        assertThat(saveChat(testUser, createTestUser("other-buyer@example.com")).getId()).isNotNull();
+        assertThat(saveChat(testUser, createTestUser("other-buyer@example.com")).getId())
+                .isNotNull();
     }
 
     @Test
@@ -108,9 +116,20 @@ class ChatPersistenceIT extends AbstractServiceIT {
     @Test
     void persistsTypedSystemMessagesWithoutSenderOrTextAndSerializesTheirType() {
         Chat chat = saveChat(testUser, buyer);
-        Message saved = saveSystemMessage(chat, SystemMessageType.OFFER_ACCEPTED,
-                Map.of("amount", new BigDecimal("125.50"), "currency", "MAD",
-                        "ownerName", "Alex Owner", "buyerName", "Sara Buyer", "listingTitle", "Shirt"));
+        Message saved = saveSystemMessage(
+                chat,
+                SystemMessageType.OFFER_ACCEPTED,
+                Map.of(
+                        "amount",
+                        new BigDecimal("125.50"),
+                        "currency",
+                        "MAD",
+                        "ownerName",
+                        "Alex Owner",
+                        "buyerName",
+                        "Sara Buyer",
+                        "listingTitle",
+                        "Shirt"));
         transactions.executeWithoutResult(status -> {
             Message stored = entityManager.find(Message.class, saved.getId());
             assertThat(stored.isSystem()).isTrue();
@@ -118,31 +137,37 @@ class ChatPersistenceIT extends AbstractServiceIT {
             assertThat(stored.getSender()).isNull();
             assertThat(stored.getContent()).isNull();
             assertThat(stored.getParams()).containsEntry("currency", "MAD");
-            assertThat(new BigDecimal(stored.getParams().get("amount").toString())).isEqualByComparingTo("125.50");
+            assertThat(new BigDecimal(stored.getParams().get("amount").toString()))
+                    .isEqualByComparingTo("125.50");
             assertThat(stored.getCreatedAt()).isNotNull();
         });
         JsonMapper mapper = JsonMapper.builder().build();
         assertThat(mapper.writeValueAsString(saved.getSystemType())).isEqualTo("\"offer-accepted\"");
-        assertThat(mapper.readValue("\"offer-accepted\"", SystemMessageType.class)).isEqualTo(SystemMessageType.OFFER_ACCEPTED);
+        assertThat(mapper.readValue("\"offer-accepted\"", SystemMessageType.class))
+                .isEqualTo(SystemMessageType.OFFER_ACCEPTED);
     }
 
     @Test
     void requiresTypeAndParamsForSystemMessages() {
         Chat chat = saveChat(testUser, buyer);
         assertThatThrownBy(() -> saveSystemMessage(chat, null, Map.of()))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("system type and params");
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("system type and params");
         assertThatThrownBy(() -> saveSystemMessage(chat, SystemMessageType.OFFER_ACCEPTED, null))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("system type and params");
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("system type and params");
     }
 
     @Test
     void validatesOfferAcceptedParametersBeforeSaving() {
         Chat chat = saveChat(testUser, buyer);
         for (Map<String, Object> params : List.<Map<String, Object>>of(
-                Map.of(), Map.of("amount", "125", "currency", "MAD"),
+                Map.of(),
+                Map.of("amount", "125", "currency", "MAD"),
                 Map.of("amount", -1, "currency", "MAD"),
                 Map.of("amount", Double.NaN, "currency", "MAD"),
-                Map.of("amount", 125), Map.of("amount", 125, "currency", ""))) {
+                Map.of("amount", 125),
+                Map.of("amount", 125, "currency", ""))) {
             assertThatThrownBy(() -> saveSystemMessage(chat, SystemMessageType.OFFER_ACCEPTED, params))
                     .isInstanceOf(IllegalArgumentException.class);
         }
@@ -152,7 +177,8 @@ class ChatPersistenceIT extends AbstractServiceIT {
     void regularMessagesCannotCarrySystemMetadataOrOmitTheirSender() {
         Chat chat = saveChat(testUser, buyer);
         assertThatThrownBy(() -> saveMessage(chat, null, "Hello"))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("requires a sender");
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("requires a sender");
         Message message = saveMessage(chat, buyer, "Hello");
         transactions.executeWithoutResult(status -> {
             Message stored = entityManager.find(Message.class, message.getId());
@@ -161,17 +187,20 @@ class ChatPersistenceIT extends AbstractServiceIT {
             assertThat(stored.getParams()).isNull();
         });
         assertThatThrownBy(() -> transactions.executeWithoutResult(status -> {
-            Message stored = entityManager.find(Message.class, message.getId());
-            stored.setSystemType(SystemMessageType.OFFER_ACCEPTED);
-            entityManager.flush();
-        })).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Only system messages");
+                    Message stored = entityManager.find(Message.class, message.getId());
+                    stored.setSystemType(SystemMessageType.OFFER_ACCEPTED);
+                    entityManager.flush();
+                }))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Only system messages");
     }
 
     @Test
     void deletingAnOfferDeletesItsChatAndMessagesButKeepsTheListing() {
         Chat chat = saveChat(testUser, buyer);
         Message message = saveMessage(chat, buyer, "Hello");
-        UUID offerId = transactions.execute(status -> entityManager.find(Chat.class, chat.getId()).getOffer().getId());
+        UUID offerId = transactions.execute(status ->
+                entityManager.find(Chat.class, chat.getId()).getOffer().getId());
         transactions.executeWithoutResult(status -> entityManager.remove(entityManager.find(Offer.class, offerId)));
         transactions.executeWithoutResult(status -> {
             assertThat(entityManager.find(Chat.class, chat.getId())).isNull();
@@ -188,11 +217,20 @@ class ChatPersistenceIT extends AbstractServiceIT {
         transactions.executeWithoutResult(status -> {
             Chat stored = entityManager.find(Chat.class, chat.getId());
             UUID oldId = stored.getOffer().getId();
-            entityManager.unwrap(Session.class).createNativeMutationQuery("UPDATE offers SET id = :newId WHERE id = :oldId")
-                    .setParameter("newId", newId).setParameter("oldId", oldId).executeUpdate();
+            entityManager
+                    .unwrap(Session.class)
+                    .createNativeMutationQuery("UPDATE offers SET id = :newId WHERE id = :oldId")
+                    .setParameter("newId", newId)
+                    .setParameter("oldId", oldId)
+                    .executeUpdate();
             entityManager.clear();
-            assertThat(entityManager.find(Chat.class, chat.getId()).getOffer().getId()).isEqualTo(newId);
-            assertThat(entityManager.find(Message.class, message.getId()).getChat().getId()).isEqualTo(chat.getId());
+            assertThat(entityManager.find(Chat.class, chat.getId()).getOffer().getId())
+                    .isEqualTo(newId);
+            assertThat(entityManager
+                            .find(Message.class, message.getId())
+                            .getChat()
+                            .getId())
+                    .isEqualTo(chat.getId());
         });
     }
 
@@ -206,8 +244,12 @@ class ChatPersistenceIT extends AbstractServiceIT {
         Message message = saveMessage(chat, buyer, "Hello");
         UUID newId = UUID.randomUUID();
         transactions.executeWithoutResult(status -> {
-            entityManager.unwrap(Session.class).createNativeMutationQuery("UPDATE listings SET id = :newId WHERE id = :oldId")
-                    .setParameter("newId", newId).setParameter("oldId", listing.getId()).executeUpdate();
+            entityManager
+                    .unwrap(Session.class)
+                    .createNativeMutationQuery("UPDATE listings SET id = :newId WHERE id = :oldId")
+                    .setParameter("newId", newId)
+                    .setParameter("oldId", listing.getId())
+                    .executeUpdate();
             entityManager.clear();
             Chat stored = entityManager.find(Chat.class, chat.getId());
             assertThat(stored.getListing().getId()).isEqualTo(newId);
@@ -217,10 +259,17 @@ class ChatPersistenceIT extends AbstractServiceIT {
             assertThat(updated.getContactTypes()).hasSize(1);
             assertThat(updated.getCities()).hasSize(1);
             assertThat(updated.getAssetKeys()).hasSize(1);
-            assertThat(entityManager.find(Message.class, message.getId()).getChat().getId()).isEqualTo(chat.getId());
+            assertThat(entityManager
+                            .find(Message.class, message.getId())
+                            .getChat()
+                            .getId())
+                    .isEqualTo(chat.getId());
             // Native deletion also verifies the complete listing -> offer/chat -> message chain.
-            entityManager.unwrap(Session.class).createNativeMutationQuery("DELETE FROM listings WHERE id = :id")
-                    .setParameter("id", newId).executeUpdate();
+            entityManager
+                    .unwrap(Session.class)
+                    .createNativeMutationQuery("DELETE FROM listings WHERE id = :id")
+                    .setParameter("id", newId)
+                    .executeUpdate();
             entityManager.clear();
             assertThat(entityManager.find(Chat.class, chat.getId())).isNull();
             assertThat(entityManager.find(Message.class, message.getId())).isNull();
@@ -238,20 +287,22 @@ class ChatPersistenceIT extends AbstractServiceIT {
             offer.setUser(entityManager.getReference(User.class, offerBuyer.getId()));
             offer.setPrice(BigDecimal.TEN);
             offer.setMessage("Offer");
-            offer.setDeliveryTypes(new String[]{"MEETUP"});
+            offer.setDeliveryTypes(new String[] {"MEETUP"});
             entityManager.persist(offer);
             entityManager.flush();
         });
         assertThatThrownBy(() -> transactions.executeWithoutResult(status -> {
-            Offer offer = entityManager.createQuery("from Offer", Offer.class).getSingleResult();
-            Chat chat = new Chat();
-            chat.setOffer(offer);
-            chat.setListing(entityManager.getReference(Listing.class, listing.getId()));
-            chat.setOwner(entityManager.getReference(User.class, testUser.getId()));
-            chat.setBuyer(entityManager.getReference(User.class, buyer.getId()));
-            entityManager.persist(chat);
-            entityManager.flush();
-        })).isInstanceOf(RuntimeException.class);
+                    Offer offer =
+                            entityManager.createQuery("from Offer", Offer.class).getSingleResult();
+                    Chat chat = new Chat();
+                    chat.setOffer(offer);
+                    chat.setListing(entityManager.getReference(Listing.class, listing.getId()));
+                    chat.setOwner(entityManager.getReference(User.class, testUser.getId()));
+                    chat.setBuyer(entityManager.getReference(User.class, buyer.getId()));
+                    entityManager.persist(chat);
+                    entityManager.flush();
+                }))
+                .isInstanceOf(RuntimeException.class);
     }
 
     private Message saveSystemMessage(Chat chat, SystemMessageType type, Map<String, Object> params) {
@@ -269,14 +320,18 @@ class ChatPersistenceIT extends AbstractServiceIT {
 
     private Chat saveChat(User owner, User chatBuyer) {
         return transactions.execute(status -> {
-            Offer offer = entityManager.createQuery("from Offer o where o.listing.id = :listing and o.user.id = :buyer", Offer.class)
-                    .setParameter("listing", listing.getId()).setParameter("buyer", chatBuyer.getId())
-                    .getResultStream().findFirst().orElseGet(() -> {
+            Offer offer = entityManager
+                    .createQuery("from Offer o where o.listing.id = :listing and o.user.id =" + " :buyer", Offer.class)
+                    .setParameter("listing", listing.getId())
+                    .setParameter("buyer", chatBuyer.getId())
+                    .getResultStream()
+                    .findFirst()
+                    .orElseGet(() -> {
                         Offer created = new Offer();
                         created.setListing(entityManager.getReference(Listing.class, listing.getId()));
                         created.setUser(entityManager.getReference(User.class, chatBuyer.getId()));
                         created.setPrice(BigDecimal.TEN);
-                        created.setDeliveryTypes(new String[]{"MEETUP"});
+                        created.setDeliveryTypes(new String[] {"MEETUP"});
                         created.setMessage("Offer");
                         entityManager.persist(created);
                         return created;

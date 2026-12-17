@@ -1,6 +1,6 @@
 package com.vestyy.backend.http.common;
 
-import com.vestyy.backend.http.common.exception.GenericException;
+import com.vestio.common.error.ApiException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.util.List;
@@ -14,33 +14,34 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @Slf4j
 @RestControllerAdvice
-public class HttpExceptionHandler{
+public class HttpExceptionHandler {
 
-    @ExceptionHandler(GenericException.class)
-    public ResponseEntity<ErrorResponse> handleGlobalException(GenericException ex, HttpServletRequest request){
-        if (ex.getHttpStatus() == HttpStatus.INTERNAL_SERVER_ERROR) {
+    @ExceptionHandler(ApiException.class)
+    public ResponseEntity<ErrorResponse> handleGlobalException(ApiException ex, HttpServletRequest request) {
+        if (ex.getStatus() >= 500) {
             log.error("Internal Server Error: {}", ex.getMessage(), ex);
         }
 
         ErrorResponse response = ErrorResponse.builder()
                 .timestamp(Instant.now())
-                .status(ex.getHttpStatus().value())
+                .status(ex.getStatus())
                 .error(ex.getErrorCode().name())
-                .message(ex.getHttpStatus() == HttpStatus.INTERNAL_SERVER_ERROR ? "Internal Server Error" : ex.getMessage())
+                .message(ex.getStatus() >= 500 ? "Internal Server Error" : ex.getMessage())
                 .path(request.getRequestURI())
                 .build();
 
-        return ResponseEntity
-                .status(ex.getHttpStatus())
-                .body(response);
+        return ResponseEntity.status(ex.getStatus()).body(response);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ErrorResponse> handleValidationException(MethodArgumentNotValidException ex, HttpServletRequest request) {
+    public ResponseEntity<ErrorResponse> handleValidationException(
+            MethodArgumentNotValidException ex, HttpServletRequest request) {
 
-        List<ErrorResponse.FieldValidationError> errors = ex.getBindingResult().getFieldErrors()
-                .stream()
-                .map(error -> new ErrorResponse.FieldValidationError(error.getField(), error.getDefaultMessage(), isSecret(error.getField()) ? null : error.getRejectedValue()))
+        List<ErrorResponse.FieldValidationError> errors = ex.getBindingResult().getFieldErrors().stream()
+                .map(error -> new ErrorResponse.FieldValidationError(
+                        error.getField(),
+                        error.getDefaultMessage(),
+                        isSecret(error.getField()) ? null : error.getRejectedValue()))
                 .toList();
 
         ErrorResponse response = ErrorResponse.builder()
@@ -52,9 +53,7 @@ public class HttpExceptionHandler{
                 .validationErrors(errors)
                 .build();
 
-        return ResponseEntity
-                .badRequest()
-                .body(response);
+        return ResponseEntity.badRequest().body(response);
     }
 
     private boolean isSecret(String field) {

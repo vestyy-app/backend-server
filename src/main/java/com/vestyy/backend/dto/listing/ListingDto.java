@@ -61,7 +61,20 @@ public class ListingDto {
 
     private String categoryName;
     private List<UUID> sizeIds;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    /**
+     * Personal seller or the user who created a store listing; storeId determines store identity.
+     */
     private UUID userId;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private UUID storeId;
+
+    private String sellerName;
+    private Instant sellerJoinedDate;
+    private String sellerLocation;
+    private SellerDto seller;
     private String sellerSlug;
     private String sellerFirstName;
     private String sellerLastName;

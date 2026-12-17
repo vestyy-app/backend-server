@@ -2,7 +2,7 @@ package com.vestyy.backend.controller.offer;
 
 import com.vestyy.backend.dto.common.PaginatedResult;
 import com.vestyy.backend.dto.offer.OfferSummaryDto;
-import com.vestyy.backend.security.auth.AuthRequired;
+import com.vestyy.backend.security.auth.annotations.AuthRequired;
 import com.vestyy.backend.service.offer.OfferService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;

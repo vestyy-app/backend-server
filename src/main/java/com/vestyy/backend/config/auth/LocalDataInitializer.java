@@ -9,15 +9,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.springframework.stereotype.Component;
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient;
-import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserResponse;
-import software.amazon.awssdk.services.cognitoidentityprovider.model.AttributeType;
-import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoundException;
-import software.amazon.awssdk.services.cognitoidentityprovider.model.UserStatusType;
-import software.amazon.awssdk.services.cognitoidentityprovider.model.UsernameExistsException;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.*;
 
 @Component
 @Profile("local")
@@ -26,7 +22,6 @@ public class LocalDataInitializer implements CommandLineRunner {
 
     private static final List<String> ACCOUNTS = List.of("admin", "admin2", "admin3", "admin4", "admin5");
     private static final String DEFAULT_PASSWORD = "!Password123";
-
     private final UserRepository users;
     private final UserSlugService userSlugs;
     private final PlatformTransactionManager transactionManager;
@@ -81,7 +76,8 @@ public class LocalDataInitializer implements CommandLineRunner {
 
     private AdminGetUserResponse getOrCreateCognitoUser(String email, String account) {
         try {
-            return cognitoClient.adminGetUser(request -> request.userPoolId(userPoolId).username(email));
+            return cognitoClient.adminGetUser(
+                    request -> request.userPoolId(userPoolId).username(email));
         } catch (UserNotFoundException ignored) {
             // Create the account below.
         }
@@ -91,12 +87,22 @@ public class LocalDataInitializer implements CommandLineRunner {
                     .messageAction("SUPPRESS")
                     .userAttributes(
                             AttributeType.builder().name("email").value(email).build(),
-                            AttributeType.builder().name("email_verified").value("true").build(),
-                            AttributeType.builder().name("given_name").value(account).build(),
-                            AttributeType.builder().name("family_name").value("Dev").build()));
+                            AttributeType.builder()
+                                    .name("email_verified")
+                                    .value("true")
+                                    .build(),
+                            AttributeType.builder()
+                                    .name("given_name")
+                                    .value(account)
+                                    .build(),
+                            AttributeType.builder()
+                                    .name("family_name")
+                                    .value("Dev")
+                                    .build()));
         } catch (UsernameExistsException ignored) {
             // Another startup created the account after the lookup.
         }
-        return cognitoClient.adminGetUser(request -> request.userPoolId(userPoolId).username(email));
+        return cognitoClient.adminGetUser(
+                request -> request.userPoolId(userPoolId).username(email));
     }
 }

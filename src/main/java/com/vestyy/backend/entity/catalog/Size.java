@@ -13,7 +13,8 @@ import lombok.*;
 @Builder
 public class Size {
     @Id
-    private UUID id;
+    @Builder.Default
+    private UUID id = UUID.randomUUID();
 
     @Column(nullable = false)
     private String name;

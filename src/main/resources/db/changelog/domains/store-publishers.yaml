@@ -1,0 +1,95 @@
+# Extend the released personal-listing schema without replacing its search migrations.
+databaseChangeLog:
+  - changeSet:
+      id: add-store-listing-publishers
+      author: codex
+      changes:
+        - addColumn:
+            tableName: listings
+            columns:
+              - column:
+                  name: store_id
+                  type: UUID
+        - addForeignKeyConstraint:
+            baseTableName: listings
+            baseColumnNames: store_id
+            referencedTableName: stores
+            referencedColumnNames: id
+            constraintName: fk_listing_store
+            onDelete: CASCADE
+        - dropNotNullConstraint:
+            tableName: listings
+            columnName: user_id
+            columnDataType: UUID
+        - dropForeignKeyConstraint:
+            baseTableName: listings
+            constraintName: fk_listing_user
+        - addForeignKeyConstraint:
+            baseTableName: listings
+            baseColumnNames: user_id
+            referencedTableName: users
+            referencedColumnNames: id
+            constraintName: fk_listing_user
+            onDelete: SET NULL
+        - sql:
+            sql: ALTER TABLE listings ADD CONSTRAINT ck_listing_owner CHECK (user_id IS NOT NULL OR store_id IS NOT NULL);
+        - createIndex:
+            tableName: listings
+            indexName: idx_listing_store_created_id
+            columns:
+              - column:
+                  name: store_id
+              - column:
+                  name: created_at
+                  descending: true
+              - column:
+                  name: id
+                  descending: true
+        # Store listings may be created by a manager while the conversation seller is the owner.
+        - dropForeignKeyConstraint:
+            baseTableName: chats
+            constraintName: fk_chats_listing_owner
+        - addForeignKeyConstraint:
+            baseTableName: chats
+            baseColumnNames: listing_id
+            referencedTableName: listings
+            referencedColumnNames: id
+            constraintName: fk_chats_listing_owner
+            onDelete: CASCADE
+            onUpdate: CASCADE
+      rollback:
+        - dropForeignKeyConstraint:
+            baseTableName: chats
+            constraintName: fk_chats_listing_owner
+        - addForeignKeyConstraint:
+            baseTableName: chats
+            baseColumnNames: listing_id, owner_id
+            referencedTableName: listings
+            referencedColumnNames: id, user_id
+            constraintName: fk_chats_listing_owner
+            onDelete: CASCADE
+            onUpdate: CASCADE
+        - dropIndex:
+            tableName: listings
+            indexName: idx_listing_store_created_id
+        - sql:
+            sql: ALTER TABLE listings DROP CONSTRAINT ck_listing_owner;
+        - sql:
+            sql: DELETE FROM listings WHERE user_id IS NULL;
+        - dropForeignKeyConstraint:
+            baseTableName: listings
+            constraintName: fk_listing_user
+        - addForeignKeyConstraint:
+            baseTableName: listings
+            baseColumnNames: user_id
+            referencedTableName: users
+            referencedColumnNames: id
+            constraintName: fk_listing_user
+            onDelete: CASCADE
+        - addNotNullConstraint:
+            tableName: listings
+            columnName: user_id
+            columnDataType: UUID
+        - dropColumn:
+            tableName: listings
+            columnName: store_id

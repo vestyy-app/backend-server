@@ -1,6 +1,8 @@
 package com.vestyy.backend.service.listing;
 
 import com.vestio.common.entity.enums.ListingStatus;
+import com.vestio.common.error.BadRequestException;
+import com.vestio.common.error.ResourceNotFoundException;
 import com.vestyy.backend.config.listing.ListingSearchProperties;
 import com.vestyy.backend.config.listing.ListingSuggestionProperties;
 import com.vestyy.backend.dto.common.PaginatedResult;
@@ -12,17 +14,13 @@ import com.vestyy.backend.entity.catalog.City;
 import com.vestyy.backend.entity.catalog.Size;
 import com.vestyy.backend.entity.listing.Favorite;
 import com.vestyy.backend.entity.listing.Listing;
+import com.vestyy.backend.entity.store.Store;
+import com.vestyy.backend.entity.store.StoreCapability;
 import com.vestyy.backend.entity.user.User;
-import com.vestyy.backend.http.common.ErrorCode;
-import com.vestyy.backend.http.common.exception.BadRequestException;
-import com.vestyy.backend.http.common.exception.ResourceNotFoundException;
-import com.vestyy.backend.http.common.exception.UnAuthorizedException;
+import com.vestyy.backend.http.common.ApiErrorCode;
 import com.vestyy.backend.mapper.common.PaginationMapper;
 import com.vestyy.backend.mapper.listing.ListingMapper;
 import com.vestyy.backend.mapper.listing.ListingSummaryMapper;
-import com.vestyy.backend.repository.catalog.CategoryRepository;
-import com.vestyy.backend.repository.catalog.CityRepository;
-import com.vestyy.backend.repository.catalog.SizeRepository;
 import com.vestyy.backend.repository.listing.FavoriteRepository;
 import com.vestyy.backend.repository.listing.ListingRecommendationRepository;
 import com.vestyy.backend.repository.listing.ListingRepository;
@@ -31,44 +29,42 @@ import com.vestyy.backend.repository.listing.ListingSummaryRepository;
 import com.vestyy.backend.security.auth.UserContext;
 import com.vestyy.backend.service.asset.AssetService;
 import com.vestyy.backend.service.asset.AssetService.UploadedAsset;
+import com.vestyy.backend.service.catalog.CatalogService;
 import com.vestyy.backend.service.notification.NotificationService;
 import com.vestyy.backend.service.offer.OfferService;
-import jakarta.persistence.EntityManagerFactory;
+import com.vestyy.backend.service.permission.PermissionService;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.hibernate.dialect.PostgreSQLDialect;
-import org.hibernate.engine.spi.SessionFactoryImplementor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Service for managing product listings.
- * Handles creation, retrieval, updates, and deletion of listings, including authorization checks.
+ * Service for managing product listings. Handles creation, retrieval, updates, and deletion of
+ * listings, including authorization checks.
  */
 @Service
 @RequiredArgsConstructor
 public class ListingService {
 
+    private final CatalogService catalogService;
     private final ListingRepository listingRepository;
-    private final CityRepository cityRepository;
-    private final CategoryRepository categoryRepository;
-    private final SizeRepository sizeRepository;
     private final ListingMapper listingMapper;
     private final UserContext userContext;
+    private final PermissionService permissionService;
     private final AssetService assetService;
     private final FavoriteRepository favoriteRepository;
     private final OfferService offerService;
-    private final EntityManagerFactory entityManagerFactory;
     private final NotificationService notificationService;
     private final ListingSummaryRepository listingSummaryRepository;
     private final ListingRecommendationRepository listingRecommendationRepository;
@@ -79,12 +75,11 @@ public class ListingService {
     private final ListingNormalizationService listingNormalizationService;
 
     /**
-     * Returns available alternatives, excluding the source listing.
-     * Ranks category matches with similar titles and a shared city first, then similar titles
-     * in the category, category and city, category alone, and city alone. Within each tier,
-     * title similarity, creation time and ID break ties. The configured title threshold
-     * determines strong matches; at most two listings per publisher qualify before pagination.
-     * Requires PostgreSQL title-similarity support.
+     * Returns available alternatives, excluding the source listing. Ranks category matches with
+     * similar titles and a shared city first, then similar titles in the category, category and
+     * city, category alone, and city alone. Within each tier, title similarity, creation time and
+     * ID break ties. The configured title threshold determines strong matches; at most two listings
+     * per publisher qualify before pagination. Requires PostgreSQL title-similarity support.
      *
      * @param id available source listing ID
      * @param size maximum items per page; must be positive
@@ -95,12 +90,26 @@ public class ListingService {
     @Transactional(readOnly = true)
     public PaginatedResult<ListingSummaryDto> getSuggestions(UUID id, int size, int page) {
         requirePublicListing(id);
-        return mapRecommendations(listingRecommendationRepository.suggestions(id, ListingStatus.AVAILABLE, listingSuggestionProperties.titleSimilarityThreshold(), PageRequest.of(page, size)));
+        Page<ListingSummaryDto> result = listingRecommendationRepository.suggestions(
+                id,
+                ListingStatus.AVAILABLE,
+                listingSuggestionProperties.titleSimilarityThreshold(),
+                PageRequest.of(page, size));
+        if (result.isEmpty()) {
+            return PaginationMapper.from(result);
+        }
+        List<UUID> listingIds =
+                result.getContent().stream().map(ListingSummaryDto::getId).toList();
+        return listingSummaryMapper.toPaginatedResult(
+                result,
+                listingRecommendationRepository.colors(listingIds),
+                listingRecommendationRepository.cities(listingIds),
+                listingRecommendationRepository.sizes(listingIds));
     }
 
     /**
-     * Returns the source publisher's other available listings, newest first.
-     * Excludes the source listing and does not apply the suggestion limit per publisher.
+     * Returns the source publisher's other available listings, newest first. Excludes the source
+     * listing and does not apply the suggestion limit per publisher.
      *
      * @param id available source listing ID
      * @param size maximum items per page; must be positive
@@ -111,26 +120,30 @@ public class ListingService {
     @Transactional(readOnly = true)
     public PaginatedResult<ListingSummaryDto> getPublisherListings(UUID id, int size, int page) {
         requirePublicListing(id);
-        return mapRecommendations(listingRecommendationRepository.publisherListings(id, ListingStatus.AVAILABLE, PageRequest.of(page, size)));
+        Page<ListingSummaryDto> result = listingRecommendationRepository.publisherListings(
+                id, ListingStatus.AVAILABLE, PageRequest.of(page, size));
+        if (result.isEmpty()) {
+            return PaginationMapper.from(result);
+        }
+        List<UUID> listingIds =
+                result.getContent().stream().map(ListingSummaryDto::getId).toList();
+        return listingSummaryMapper.toPaginatedResult(
+                result,
+                listingRecommendationRepository.colors(listingIds),
+                listingRecommendationRepository.cities(listingIds),
+                listingRecommendationRepository.sizes(listingIds));
     }
 
     private void requirePublicListing(UUID id) {
         if (!listingRepository.existsByIdAndStatus(id, ListingStatus.AVAILABLE)) {
-            throw new ResourceNotFoundException(ErrorCode.ERR_RESOURCE_NOT_FOUND, "Listing not found");
+            throw new ResourceNotFoundException(ApiErrorCode.ERR_RESOURCE_NOT_FOUND, "Listing not found");
         }
     }
 
-    private PaginatedResult<ListingSummaryDto> mapRecommendations(Page<ListingSummaryDto> page) {
-        if (page.isEmpty()) return PaginationMapper.from(page);
-        List<UUID> ids = page.getContent().stream().map(ListingSummaryDto::getId).toList();
-        return listingSummaryMapper.toPaginatedResult(page,
-                listingRecommendationRepository.colors(ids), listingRecommendationRepository.cities(ids),
-                listingRecommendationRepository.sizes(ids));
-    }
-
     /**
-     * Creates a listing owned by the current user in AWAITING_ASSETS status and notifies the owner.
-     * The request cannot override the initial status; selected sizes must match the category's size group.
+     * Creates a listing for the selected shop or regular user in AWAITING_ASSETS status and
+     * notifies the owner. The request cannot override the initial status; selected sizes must match
+     * the category's size group.
      *
      * @param dto The listing data transfer object.
      * @return The created listing as a {@link ListingDto}.
@@ -140,36 +153,32 @@ public class ListingService {
     @Transactional
     public ListingDto createListing(ListingDto dto) {
         User user = userContext.getCurrentUser();
-        Category category = categoryRepository.findById(dto.getCategoryId())
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.ERR_RESOURCE_NOT_FOUND, "Category not found"));
+        Store activeStore = userContext.getActiveStore();
+        if (activeStore != null) {
+            activeStore = permissionService.requireStore(activeStore.getId(), StoreCapability.CREATE_LISTINGS);
+        }
 
+        Category category = catalogService.getCategory(dto.getCategoryId());
         Listing listing = listingMapper.toEntity(dto);
-        listing.setId(UUID.randomUUID());
+        listing.setStore(activeStore);
         listing.setUser(user);
         listing.setCategory(category);
-
         if (dto.getCityIds() != null && !dto.getCityIds().isEmpty()) {
-            List<City> cities = cityRepository.findAllById(dto.getCityIds());
-            if (cities.size() != dto.getCityIds().size()) {
-                throw new ResourceNotFoundException(ErrorCode.ERR_RESOURCE_NOT_FOUND, "One or more cities not found");
-            }
+            List<City> cities = catalogService.getCities(dto.getCityIds());
             listing.setCities(new LinkedHashSet<>(cities));
         }
 
         if (dto.getSizeIds() != null && !dto.getSizeIds().isEmpty()) {
-            List<Size> sizes = sizeRepository.findAllById(dto.getSizeIds());
-            if (sizes.size() != dto.getSizeIds().size()) {
-                throw new ResourceNotFoundException(ErrorCode.ERR_RESOURCE_NOT_FOUND, "One or more sizes not found");
-            }
-            validateCategorySizes(listing.getCategory(), sizes);
+            List<Size> sizes = catalogService.getSizes(dto.getSizeIds());
+            catalogService.validateCategorySizes(listing.getCategory(), sizes);
             listing.setSizes(new LinkedHashSet<>(sizes));
         }
 
         // Listing status is controlled by the asset workflow, never by the request body.
         listing.setStatus(ListingStatus.AWAITING_ASSETS);
-
         Listing saved = listingRepository.save(listing);
-        notificationService.notifyUserListingCreated(user.getId(), saved.getTitle(), saved.getId());
+        permissionService.record(saved.getStore(), "LISTING_CREATED", saved.getId());
+        notificationService.notifyUserListingCreated(saved.getOwner().getId(), saved.getTitle(), saved.getId());
         return listingMapper.toDto(saved);
     }
 
@@ -182,8 +191,10 @@ public class ListingService {
      */
     @Transactional(readOnly = true)
     public ListingDto getListing(UUID id) {
-        Listing listing = listingRepository.findByIdAndStatus(id, ListingStatus.AVAILABLE)
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.ERR_RESOURCE_NOT_FOUND, "Listing not found"));
+        Listing listing = listingRepository
+                .findByIdAndStatus(id, ListingStatus.AVAILABLE)
+                .orElseThrow(
+                        () -> new ResourceNotFoundException(ApiErrorCode.ERR_RESOURCE_NOT_FOUND, "Listing not found"));
         return listingMapper.toDto(listing);
     }
 
@@ -201,10 +212,9 @@ public class ListingService {
     }
 
     /**
-     * Searches available listings using the supplied filters. Includes descendant categories
-     * when requested. PostgreSQL ranks eligible results using configurable exact, fuzzy,
-     * phonetic and recency weights before pagination; recency alone never admits a result.
-     * Other databases match substrings against the same ICU-normalized columns.
+     * Searches available listings using the supplied filters. Includes descendant categories when
+     * requested. PostgreSQL ranks eligible results using configurable exact, fuzzy, phonetic and
+     * recency weights before pagination; recency alone never admits a result.
      *
      * @param filters search criteria, including optional category and subcategory expansion
      * @param size maximum items per page; must be positive
@@ -214,94 +224,75 @@ public class ListingService {
     @Transactional(readOnly = true)
     public PaginatedResult<ListingSummaryDto> searchListings(ListingSearchFilters filters, int size, int page) {
         Pageable pageable = PageRequest.of(page, size);
-        boolean postgres = entityManagerFactory.unwrap(SessionFactoryImplementor.class)
-                .getJdbcServices().getDialect() instanceof PostgreSQLDialect;
-        Set<UUID> categoryIds = new HashSet<>();
-        if (filters.categoryId() != null) {
-            categoryIds.add(filters.categoryId());
-            if (Boolean.TRUE.equals(filters.includeSubcategories())) {
-                List<UUID> parents = List.of(filters.categoryId());
-                while (!parents.isEmpty()) {
-                    parents = categoryRepository.findChildIds(parents).stream()
-                            .filter(categoryIds::add)
-                            .toList();
-                }
-            }
-        }
+        Set<UUID> categoryIds = catalogService.getCategoryIds(
+                filters.categoryId(), Boolean.TRUE.equals(filters.includeSubcategories()));
         String normalizedQuery = listingNormalizationService.normalize(filters.query());
         return PaginationMapper.from(listingSummaryRepository.page(
-                ListingSearchSpecification.matching(filters, postgres, categoryIds, listingSearchProperties, normalizedQuery), pageable));
+                ListingSearchSpecification.matching(filters, categoryIds, listingSearchProperties, normalizedQuery),
+                pageable));
     }
 
     /**
-     * Updates an existing listing.
-     * Verifies that the currently authenticated user is the owner of the listing.
+     * Updates an existing listing. Verifies that the currently authenticated user is the owner of
+     * the listing.
      *
-     * @param id  The UUID of the listing to update.
+     * @param id The UUID of the listing to update.
      * @param dto The updated listing data.
      * @return The updated listing as a {@link ListingDto}.
-     * @throws ResourceNotFoundException if the listing or a referenced category, city or size is not found.
-     * @throws UnAuthorizedException     if the current user is not the owner of the listing.
-     * @throws BadRequestException if sizes do not match the category or a removed delivery option is used by an offer.
+     * @throws ResourceNotFoundException if the listing or a referenced category, city or size is
+     *     not found.
+     * @throws ResponseStatusException if the current user is not the owner of the listing.
+     * @throws BadRequestException if sizes do not match the category or a removed delivery option
+     *     is used by an offer.
      */
     @Transactional
     public ListingDto updateListing(UUID id, ListingDto dto) {
-        Listing listing = listingRepository.findForUpdateById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.ERR_RESOURCE_NOT_FOUND, "Listing not found"));
+        Listing listing = listingRepository
+                .findForUpdateById(id)
+                .orElseThrow(
+                        () -> new ResourceNotFoundException(ApiErrorCode.ERR_RESOURCE_NOT_FOUND, "Listing not found"));
 
         User currentUser = userContext.getCurrentUser();
-        if (!listing.getUser().getId().equals(currentUser.getId())) {
-            throw new UnAuthorizedException(ErrorCode.ERR_UNAUTHORIZED, "Unauthorized to update this listing");
+        if (!permissionService.canManageListing(listing, currentUser)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Unauthorized to update this listing");
         }
 
+        permissionService.record(listing.getStore(), "LISTING_UPDATED", id);
         offerService.validateListingContactTypes(listing, dto.getContactTypes());
         listingMapper.updateListingFromDto(dto, listing);
 
         if (dto.getCityIds() != null) {
-            List<City> cities = cityRepository.findAllById(dto.getCityIds());
-            if (cities.size() != dto.getCityIds().size()) {
-                throw new ResourceNotFoundException(ErrorCode.ERR_RESOURCE_NOT_FOUND, "One or more cities not found");
-            }
+            List<City> cities = catalogService.getCities(dto.getCityIds());
             listing.setCities(new LinkedHashSet<>(cities));
         }
 
-        if (dto.getCategoryId() != null && !dto.getCategoryId().equals(listing.getCategory().getId())) {
-            Category category = categoryRepository.findById(dto.getCategoryId())
-                    .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.ERR_RESOURCE_NOT_FOUND, "Category not found"));
+        if (dto.getCategoryId() != null
+                && !dto.getCategoryId().equals(listing.getCategory().getId())) {
+            Category category = catalogService.getCategory(dto.getCategoryId());
             listing.setCategory(category);
         }
 
         if (dto.getSizeIds() != null) {
-            List<Size> sizes = sizeRepository.findAllById(dto.getSizeIds());
-            if (sizes.size() != dto.getSizeIds().size()) {
-                throw new ResourceNotFoundException(ErrorCode.ERR_RESOURCE_NOT_FOUND, "One or more sizes not found");
-            }
+            List<Size> sizes = catalogService.getSizes(dto.getSizeIds());
             listing.setSizes(new LinkedHashSet<>(sizes));
         }
 
-        validateCategorySizes(listing.getCategory(), new ArrayList<>(listing.getSizes() == null ? Set.of() : listing.getSizes()));
+        catalogService.validateCategorySizes(
+                listing.getCategory(), new ArrayList<>(listing.getSizes() == null ? Set.of() : listing.getSizes()));
         return listingMapper.toDto(listingRepository.save(listing));
     }
 
-    private void validateCategorySizes(Category category, List<Size> sizes) {
-        if (sizes.isEmpty()) return;
-        if (category.getSizeGroup() == null || sizes.stream().anyMatch(size ->
-                !size.getSizeGroup().getId().equals(category.getSizeGroup().getId()))) {
-            throw new BadRequestException(ErrorCode.ERR_INVALID_CATEGORY_SIZES, "Sizes must belong to the selected category");
-        }
-    }
-
     /**
-     * Appends the image references of a listing owned by the current user.
-     * Uploads originals, changes the listing status to AWAITING_ASSETS, and queues image
-     * optimization. Holds the listing lock through queue publication.
+     * Appends the image references of a listing owned by the current user. Uploads originals,
+     * changes the listing status to AWAITING_ASSETS, and queues image optimization. Holds the
+     * listing lock through queue publication.
      *
      * @param id listing ID
      * @param images images to upload; at least one must be non-empty
      * @return listing with the updated image references and status
      * @throws ResourceNotFoundException if the listing does not exist
-     * @throws UnAuthorizedException if the current user does not own the listing
-     * @throws org.springframework.web.server.ResponseStatusException if image validation fails
+     * @throws ResponseStatusException if the current user does not own the listing
+     * @throws ResponseStatusException if image validation fails
      */
     @Transactional
     public ListingDto uploadAssets(UUID id, List<MultipartFile> images) {
@@ -309,16 +300,16 @@ public class ListingService {
     }
 
     /**
-     * Replaces the image references of a listing owned by the current user.
-     * Uploads originals, changes the listing status to AWAITING_ASSETS, and queues image
-     * optimization. Holds the listing lock through queue publication.
+     * Replaces the image references of a listing owned by the current user. Uploads originals,
+     * changes the listing status to AWAITING_ASSETS, and queues image optimization. Holds the
+     * listing lock through queue publication.
      *
      * @param id listing ID
      * @param images images to upload; at least one must be non-empty
      * @return listing with the updated image references and status
      * @throws ResourceNotFoundException if the listing does not exist
-     * @throws UnAuthorizedException if the current user does not own the listing
-     * @throws org.springframework.web.server.ResponseStatusException if image validation fails
+     * @throws ResponseStatusException if the current user does not own the listing
+     * @throws ResponseStatusException if image validation fails
      */
     @Transactional
     public ListingDto replaceAssets(UUID id, List<MultipartFile> images) {
@@ -326,18 +317,21 @@ public class ListingService {
     }
 
     private ListingDto saveAssets(UUID id, List<MultipartFile> images, boolean replace) {
-        Listing listing = listingRepository.findForUpdateById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.ERR_RESOURCE_NOT_FOUND, "Listing not found"));
-
+        Listing listing = listingRepository
+                .findForUpdateById(id)
+                .orElseThrow(
+                        () -> new ResourceNotFoundException(ApiErrorCode.ERR_RESOURCE_NOT_FOUND, "Listing not found"));
         User currentUser = userContext.getCurrentUser();
-        if (!listing.getUser().getId().equals(currentUser.getId())) {
-            throw new UnAuthorizedException(ErrorCode.ERR_UNAUTHORIZED, "Unauthorized to upload listing assets");
+        if (!permissionService.canManageListing(listing, currentUser)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Unauthorized to upload listing assets");
         }
 
+        permissionService.record(listing.getStore(), "LISTING_IMAGES_UPDATED", id);
         List<UploadedAsset> assets = assetService.uploadListingImages(listing.getId(), images);
         if (listing.getAssetKeys() == null) {
             listing.setAssetKeys(new ArrayList<>());
         }
+
         if (replace) {
             listing.getAssetKeys().clear();
         }
@@ -346,28 +340,31 @@ public class ListingService {
         // Keep the row locked through SQS publication so the optimizer sees the committed assets.
         listingRepository.flush();
         ListingDto result = listingMapper.toDto(listing);
-        assetService.queueListingImageOptimization(currentUser.getId(), listing.getId(), assets);
+        assetService.queueListingImageOptimization(listing.getOwner().getId(), listing.getId(), assets);
         return result;
     }
 
     /**
-     * Deletes an existing listing.
-     * Verifies that the currently authenticated user is the owner of the listing.
+     * Deletes an existing listing. Verifies that the currently authenticated user is the owner of
+     * the listing.
      *
      * @param id The UUID of the listing to delete.
      * @throws ResourceNotFoundException if the listing is not found.
-     * @throws UnAuthorizedException     if the current user is not the owner of the listing.
+     * @throws ResponseStatusException if the current user is not the owner of the listing.
      */
     @Transactional
     public void deleteListing(UUID id) {
-        Listing listing = listingRepository.findForUpdateById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.ERR_RESOURCE_NOT_FOUND, "Listing not found"));
+        Listing listing = listingRepository
+                .findForUpdateById(id)
+                .orElseThrow(
+                        () -> new ResourceNotFoundException(ApiErrorCode.ERR_RESOURCE_NOT_FOUND, "Listing not found"));
 
         User currentUser = userContext.getCurrentUser();
-        if (!listing.getUser().getId().equals(currentUser.getId())) {
-            throw new UnAuthorizedException(ErrorCode.ERR_UNAUTHORIZED, "Unauthorized to delete this listing");
+        if (!permissionService.canManageListing(listing, currentUser)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Unauthorized to delete this listing");
         }
 
+        permissionService.record(listing.getStore(), "LISTING_DELETED", id);
         listingRepository.delete(listing);
     }
 
@@ -411,28 +408,33 @@ public class ListingService {
      *
      * @param size maximum items per page; must be positive
      * @param page zero-based page index; must be non-negative
-     * @param listingIds optional listing IDs to match; null includes all favorites, an empty list matches none
+     * @param listingIds optional listing IDs to match; null includes all favorites, an empty list
+     *     matches none
      * @return saved listing summaries and pagination metadata
      */
     @Transactional(readOnly = true)
     public PaginatedResult<ListingSummaryDto> getFavorites(int size, int page, List<UUID> listingIds) {
-        return PaginationMapper.from(listingSummaryRepository.favorites(userContext.getCurrentUser().getId(), listingIds, PageRequest.of(page, size)));
+        return PaginationMapper.from(listingSummaryRepository.favorites(
+                userContext.getCurrentUser().getId(), listingIds, PageRequest.of(page, size)));
     }
 
     private Listing getListingForFavoriteMutation(UUID id, User user) {
-        Listing listing = listingRepository.findForFavoriteMutationById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.ERR_RESOURCE_NOT_FOUND, "Listing not found"));
+        Listing listing = listingRepository
+                .findForFavoriteMutationById(id)
+                .orElseThrow(
+                        () -> new ResourceNotFoundException(ApiErrorCode.ERR_RESOURCE_NOT_FOUND, "Listing not found"));
 
-        if (listing.getUser().getId().equals(user.getId())) {
+        if (listing.getOwner().getId().equals(user.getId())) {
             throw new BadRequestException(
-                    ErrorCode.ERR_CANNOT_FAVORITE_OWN_LISTING,
+                    ApiErrorCode.ERR_CANNOT_FAVORITE_OWN_LISTING,
                     "Cannot change the favorite status of your own listing");
         }
         return listing;
     }
 
     /**
-     * Returns the current user's AWAITING_ASSETS, PENDING and REJECTED_CONTENT listings, newest first.
+     * Returns the current user's AWAITING_ASSETS, PENDING and REJECTED_CONTENT listings, newest
+     * first.
      *
      * @param size maximum items per page; must be positive
      * @param page zero-based page index; must be non-negative
@@ -441,8 +443,14 @@ public class ListingService {
     @Transactional(readOnly = true)
     public PaginatedResult<ListingSummaryDto> getPendingListingsForUser(int size, int page) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
-        return PaginationMapper.from(listingSummaryRepository.forUser(userContext.getCurrentUser().getId(),
-                List.of(ListingStatus.AWAITING_ASSETS, ListingStatus.PENDING, ListingStatus.REJECTED_CONTENT), pageable));
+        Store store = userContext.getActiveStore();
+        List<ListingStatus> statuses =
+                List.of(ListingStatus.AWAITING_ASSETS, ListingStatus.PENDING, ListingStatus.REJECTED_CONTENT);
+        return PaginationMapper.from(
+                store == null
+                        ? listingSummaryRepository.forUser(
+                                userContext.getCurrentUser().getId(), statuses, pageable)
+                        : listingSummaryRepository.forStore(store.getId(), statuses, pageable));
     }
 
     /**
@@ -456,6 +464,14 @@ public class ListingService {
     @Transactional(readOnly = true)
     public PaginatedResult<ListingSummaryDto> getListingsForCurrentUser(int size, int page, ListingStatus status) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
-        return PaginationMapper.from(listingSummaryRepository.forUser(userContext.getCurrentUser().getId(), status == null ? List.of() : List.of(status), pageable));
+        Store store = userContext.getActiveStore();
+        return PaginationMapper.from(
+                store == null
+                        ? listingSummaryRepository.forUser(
+                                userContext.getCurrentUser().getId(),
+                                status == null ? List.of() : List.of(status),
+                                pageable)
+                        : listingSummaryRepository.forStore(
+                                store.getId(), status == null ? List.of() : List.of(status), pageable));
     }
 }

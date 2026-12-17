@@ -21,8 +21,8 @@ public class AssetService {
     private final SqsEventPublisher sqsEventPublisher;
 
     /**
-     * Validates and stores a profile image with a new asset ID. Checks size, extension and
-     * JPEG, PNG or WebP signatures against the declared content type.
+     * Validates and stores a profile image with a new asset ID. Checks size, extension and JPEG,
+     * PNG or WebP signatures against the declared content type.
      *
      * @param userId profile owner ID
      * @param image non-empty image upload
@@ -31,6 +31,22 @@ public class AssetService {
      * @throws IllegalArgumentException if the uploaded bytes cannot be read
      */
     public String uploadUserProfileImage(UUID userId, MultipartFile image) {
+        return uploadIdentityImage(userId, null, null, image);
+    }
+
+    public void deleteListingAssets(UUID listingId) {
+        s3AssetsService.deleteListingAssets(listingId);
+    }
+
+    public String uploadStoreImage(UUID ownerId, UUID storeId, String kind, MultipartFile image) {
+        return uploadIdentityImage(ownerId, storeId, kind, image);
+    }
+
+    public void deleteStoreImage(UUID ownerId, UUID storeId, String key) {
+        s3AssetsService.deleteStoreImage(ownerId, storeId, key);
+    }
+
+    private String uploadIdentityImage(UUID userId, UUID storeId, String kind, MultipartFile image) {
         if (image.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A non-empty image is required");
         }
@@ -39,28 +55,51 @@ public class AssetService {
             byte[] content = image.getBytes();
             String extension;
             String contentType;
-            if (content.length >= 8 && content[0] == (byte) 0x89 && content[1] == 'P' && content[2] == 'N'
-                    && content[3] == 'G' && content[4] == 13 && content[5] == 10 && content[6] == 26 && content[7] == 10) {
+            if (content.length >= 8
+                    && content[0] == (byte) 0x89
+                    && content[1] == 'P'
+                    && content[2] == 'N'
+                    && content[3] == 'G'
+                    && content[4] == 13
+                    && content[5] == 10
+                    && content[6] == 26
+                    && content[7] == 10) {
                 extension = "png";
                 contentType = "image/png";
-            } else if (content.length >= 3 && content[0] == (byte) 0xff && content[1] == (byte) 0xd8 && content[2] == (byte) 0xff) {
+            } else if (content.length >= 3
+                    && content[0] == (byte) 0xff
+                    && content[1] == (byte) 0xd8
+                    && content[2] == (byte) 0xff) {
                 extension = "jpg";
                 contentType = "image/jpeg";
-            } else if (content.length >= 12 && content[0] == 'R' && content[1] == 'I' && content[2] == 'F' && content[3] == 'F'
-                    && content[8] == 'W' && content[9] == 'E' && content[10] == 'B' && content[11] == 'P') {
+            } else if (content.length >= 12
+                    && content[0] == 'R'
+                    && content[1] == 'I'
+                    && content[2] == 'F'
+                    && content[3] == 'F'
+                    && content[8] == 'W'
+                    && content[9] == 'E'
+                    && content[10] == 'B'
+                    && content[11] == 'P') {
                 extension = "webp";
                 contentType = "image/webp";
             } else {
-                throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Use a JPEG, PNG or WebP profile image");
+                throw new ResponseStatusException(
+                        HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Use a JPEG, PNG or WebP profile image");
             }
             if (!contentType.equals(image.getContentType())) {
-                throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Image content does not match its content type");
+                throw new ResponseStatusException(
+                        HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Image content does not match its content type");
             }
-            return s3AssetsService.putUserProfileImage(userId, UUID.randomUUID(), content, extension, contentType);
+            return storeId == null
+                    ? s3AssetsService.putUserProfileImage(userId, UUID.randomUUID(), content, extension, contentType)
+                    : s3AssetsService.putStoreImage(
+                            userId, storeId, kind, UUID.randomUUID(), content, extension, contentType);
         } catch (IOException exception) {
             throw new IllegalArgumentException("Could not read uploaded image", exception);
         } catch (SdkException exception) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Could not store profile image", exception);
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE, "Could not store profile image", exception);
         }
     }
 
@@ -76,8 +115,8 @@ public class AssetService {
     }
 
     /**
-     * Uploads non-empty listing images after validating all of them against size and extension limits.
-     * Ignores empty files; does not queue optimization or change listing references.
+     * Uploads non-empty listing images after validating all of them against size and extension
+     * limits. Ignores empty files; does not queue optimization or change listing references.
      *
      * @param listingId listing receiving the images
      * @param images uploaded files in display order
@@ -86,17 +125,14 @@ public class AssetService {
      * @throws IllegalArgumentException if uploaded bytes cannot be read
      */
     public List<UploadedAsset> uploadListingImages(UUID listingId, List<MultipartFile> images) {
-        List<MultipartFile> files = images.stream()
-                .filter(image -> !image.isEmpty())
-                .toList();
+        List<MultipartFile> files =
+                images.stream().filter(image -> !image.isEmpty()).toList();
         if (files.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one non-empty image is required");
         }
         files.forEach(this::validateImage);
 
-        return files.stream()
-                .map(image -> uploadListingImage(listingId, image))
-                .toList();
+        return files.stream().map(image -> uploadListingImage(listingId, image)).toList();
     }
 
     /**
@@ -114,16 +150,24 @@ public class AssetService {
     private void validateImage(MultipartFile image) {
         long maxBytes = imageUploadProperties.maxFileSize().toBytes();
         if (image.getSize() > maxBytes) {
-            throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE, "Images must be at most " + maxBytes + " bytes");
+            throw new ResponseStatusException(
+                    HttpStatus.CONTENT_TOO_LARGE, "Images must be at most " + maxBytes + " bytes");
         }
         String contentType = image.getContentType();
         String filename = imageFilename(image);
         int dotIndex = filename.lastIndexOf('.');
         String extension = dotIndex > 0 ? filename.substring(dotIndex + 1).toLowerCase(Locale.ROOT) : "";
-        if (contentType == null || !contentType.startsWith("image/")
+        if (contentType == null
+                || !contentType.startsWith("image/")
                 || !imageUploadProperties.allowedExtensions().contains(extension)) {
-            throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
-                    "Allowed image extensions: " + String.join(", ", imageUploadProperties.allowedExtensions().stream().sorted().toList()));
+            throw new ResponseStatusException(
+                    HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                    "Allowed image extensions: "
+                            + String.join(
+                                    ", ",
+                                    imageUploadProperties.allowedExtensions().stream()
+                                            .sorted()
+                                            .toList()));
         }
     }
 
@@ -136,14 +180,13 @@ public class AssetService {
     private UploadedAsset uploadListingImage(UUID listingId, MultipartFile image) {
         UUID assetId = UUID.randomUUID();
         try {
-            String objectKey = s3AssetsService.putListingAsset(listingId, assetId, imageFilename(image),
-                    image.getBytes(), image.getContentType());
+            String objectKey = s3AssetsService.putListingAsset(
+                    listingId, assetId, imageFilename(image), image.getBytes(), image.getContentType());
             return new UploadedAsset(assetId, objectKey);
         } catch (IOException exception) {
             throw new IllegalArgumentException("Could not read uploaded image", exception);
         }
     }
 
-    public record UploadedAsset(UUID id, String objectKey) {
-    }
+    public record UploadedAsset(UUID id, String objectKey) {}
 }

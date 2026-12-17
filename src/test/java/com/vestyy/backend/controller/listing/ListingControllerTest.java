@@ -1,5 +1,17 @@
 package com.vestyy.backend.controller.listing;
 
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.http.HttpMethod.PUT;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.vestio.common.entity.enums.Condition;
 import com.vestio.common.entity.enums.ContactType;
 import com.vestio.common.entity.enums.ListingStatus;
@@ -13,6 +25,7 @@ import com.vestyy.backend.entity.listing.Listing;
 import com.vestyy.backend.entity.user.User;
 import com.vestyy.backend.service.asset.S3AssetsService;
 import com.vestyy.backend.service.asset.SqsEventPublisher;
+import com.vestyy.backend.support.PostgresTestInitializer;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -35,24 +48,16 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-
-import static org.hamcrest.Matchers.containsInAnyOrder;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
-import static org.springframework.http.HttpMethod.PUT;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import org.testcontainers.junit.jupiter.Testcontainers;
 
 @TestPropertySource(properties = "app.image-upload.max-file-size=1KB")
+@Testcontainers(disabledWithoutDocker = true)
+@ContextConfiguration(initializers = PostgresTestInitializer.class)
 public class ListingControllerTest extends AbstractControllerTest {
 
     @MockitoBean
@@ -63,20 +68,33 @@ public class ListingControllerTest extends AbstractControllerTest {
 
     @Test
     void createAndUpdateRejectSizesFromAnotherCategoryGroup() throws Exception {
-        var shoeGroup = sizeGroupRepository.save(SizeGroup.builder()
-                .id(UUID.randomUUID()).name("Shoes").build());
-        var shoe = sizeRepository.save(Size.builder()
-                .id(UUID.randomUUID()).name("EU 40").sizeGroup(shoeGroup).build());
-        ListingDto dto = ListingDto.builder().title("Wrong size").price(new BigDecimal("20"))
-                .quantity(1).condition(Condition.GOOD).contactTypes(List.of(ContactType.MEETUP))
-                .cityIds(List.of(testCity.getId())).categoryId(testCategory.getId())
-                .sizeIds(List.of(shoe.getId())).build();
-        mockMvc.perform(post("/api/listings").with(authenticatedUser(testUser))
-                        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(dto)))
+        SizeGroup shoeGroup = sizeGroupRepository.save(
+                SizeGroup.builder().id(UUID.randomUUID()).name("Shoes").build());
+        Size shoe = sizeRepository.save(Size.builder()
+                .id(UUID.randomUUID())
+                .name("EU 40")
+                .sizeGroup(shoeGroup)
+                .build());
+        ListingDto dto = ListingDto.builder()
+                .title("Wrong size")
+                .price(new BigDecimal("20"))
+                .quantity(1)
+                .condition(Condition.GOOD)
+                .contactTypes(List.of(ContactType.MEETUP))
+                .cityIds(List.of(testCity.getId()))
+                .categoryId(testCategory.getId())
+                .sizeIds(List.of(shoe.getId()))
+                .build();
+        mockMvc.perform(post("/api/listings")
+                        .with(authenticatedUser(testUser))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(dto)))
                 .andExpect(status().isBadRequest());
         Listing listing = createTestListing("Original", testUser, testCity, testCategory);
-        mockMvc.perform(put("/api/listings/" + listing.getId()).with(authenticatedUser(testUser))
-                        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(dto)))
+        mockMvc.perform(put("/api/listings/" + listing.getId())
+                        .with(authenticatedUser(testUser))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(dto)))
                 .andExpect(status().isBadRequest());
     }
 
@@ -133,24 +151,25 @@ public class ListingControllerTest extends AbstractControllerTest {
     void replaceAssetsShouldPersistOnlyNewKeysAndQueueOptimization() throws Exception {
         Listing listing = createTestListing("Listing", testUser, testCity, testCategory);
         UUID id = listing.getId();
-        MockMultipartFile image = new MockMultipartFile("images", "photo.PNG", "image/png", new byte[]{1});
-        when(assetsService.putListingAsset(eq(id), any(UUID.class), eq("photo.PNG"), any(byte[].class), eq("image/png")))
+        MockMultipartFile image = new MockMultipartFile("images", "photo.PNG", "image/png", new byte[] {1});
+        when(assetsService.putListingAsset(
+                        eq(id), any(UUID.class), eq("photo.PNG"), any(byte[].class), eq("image/png")))
                 .thenAnswer(upload -> "listings/" + id + "/" + upload.getArgument(1) + ".png");
 
-        mockMvc.perform(multipart("/api/listings/{id}/assets", id).file(image)
-                        .with(authenticatedUser(testUser)))
+        mockMvc.perform(multipart("/api/listings/{id}/assets", id).file(image).with(authenticatedUser(testUser)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.assetKeys.length()").value(1))
                 .andExpect(jsonPath("$.status").value("AWAITING_ASSETS"));
 
-        mockMvc.perform(multipart(PUT, "/api/listings/{id}/assets", id).file(image)
+        mockMvc.perform(multipart(PUT, "/api/listings/{id}/assets", id)
+                        .file(image)
                         .with(authenticatedUser(testUser)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("AWAITING_ASSETS"));
 
         ArgumentCaptor<UUID> assetIds = ArgumentCaptor.forClass(UUID.class);
-        verify(assetsService, times(2)).putListingAsset(eq(id), assetIds.capture(), eq("photo.PNG"),
-                any(byte[].class), eq("image/png"));
+        verify(assetsService, times(2))
+                .putListingAsset(eq(id), assetIds.capture(), eq("photo.PNG"), any(byte[].class), eq("image/png"));
         UUID replacementId = assetIds.getValue();
         mockMvc.perform(get("/api/listings/{id}", id).with(authenticatedUser(testUser)))
                 .andExpect(status().isNotFound());
@@ -158,22 +177,26 @@ public class ListingControllerTest extends AbstractControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].assetKeys").doesNotExist())
                 .andExpect(jsonPath("$.items[0].coverAssetKey").value(replacementId.toString()));
-        verify(eventPublisher).publishListingAssetsAdded(testUser.getId(), id,
-                List.of("listings/" + id + "/" + replacementId + ".png"));
+        verify(eventPublisher)
+                .publishListingAssetsAdded(
+                        testUser.getId(), id, List.of("listings/" + id + "/" + replacementId + ".png"));
     }
 
     @Test
     void assetUploadsShouldEnforceConfiguredSizeAndExtensions() throws Exception {
         Listing listing = createTestListing("Listing", testUser, testCity, testCategory);
         MockMultipartFile oversized = new MockMultipartFile("images", "photo.png", "image/png", new byte[1025]);
-        MockMultipartFile valid = new MockMultipartFile("images", "photo.png", "image/png", new byte[]{1});
-        MockMultipartFile unsupported = new MockMultipartFile("images", "photo.svg", "image/svg+xml", new byte[]{1});
+        MockMultipartFile valid = new MockMultipartFile("images", "photo.png", "image/png", new byte[] {1});
+        MockMultipartFile unsupported = new MockMultipartFile("images", "photo.svg", "image/svg+xml", new byte[] {1});
 
-        mockMvc.perform(multipart("/api/listings/{id}/assets", listing.getId()).file(oversized)
+        mockMvc.perform(multipart("/api/listings/{id}/assets", listing.getId())
+                        .file(oversized)
                         .with(authenticatedUser(testUser)))
                 .andExpect(status().is(413));
 
-        mockMvc.perform(multipart(PUT, "/api/listings/{id}/assets", listing.getId()).file(valid).file(unsupported)
+        mockMvc.perform(multipart(PUT, "/api/listings/{id}/assets", listing.getId())
+                        .file(valid)
+                        .file(unsupported)
                         .with(authenticatedUser(testUser)))
                 .andExpect(status().isUnsupportedMediaType());
 
@@ -192,7 +215,7 @@ public class ListingControllerTest extends AbstractControllerTest {
                 .andExpect(jsonPath("$.items[0].contactTypes").doesNotExist())
                 .andExpect(jsonPath("$.items[0].assetKeys").doesNotExist())
                 .andExpect(jsonPath("$.items[0].categoryId").doesNotExist())
-                .andExpect(jsonPath("$.items[0].descriptionPreview").value("Default description"));
+                .andExpect(jsonPath("$.items[0].descriptionPreview").doesNotExist());
 
         mockMvc.perform(get("/api/listings/{id}", listing.getId()))
                 .andExpect(status().isOk())
@@ -211,31 +234,38 @@ public class ListingControllerTest extends AbstractControllerTest {
                 .andExpect(jsonPath("$.totalPages").value(2))
                 .andExpect(jsonPath("$.page").value(0))
                 .andReturn();
-        String firstId = objectMapper.readTree(first.getResponse().getContentAsString())
-                .get("items").get(0).get("id").asText();
-        String secondId = objectMapper.readTree(first.getResponse().getContentAsString())
-                .get("items").get(1).get("id").asText();
+        String firstId = objectMapper
+                .readTree(first.getResponse().getContentAsString())
+                .get("items")
+                .get(0)
+                .get("id")
+                .asText();
+        String secondId = objectMapper
+                .readTree(first.getResponse().getContentAsString())
+                .get("items")
+                .get(1)
+                .get("id")
+                .asText();
         mockMvc.perform(get("/api/listings").param("size", "2").param("page", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].id", Matchers.not(Matchers.isOneOf(firstId, secondId))))
                 .andExpect(jsonPath("$.page").value(1));
-        mockMvc.perform(get("/api/listings").param("size", "101"))
-                .andExpect(status().isBadRequest());
-        mockMvc.perform(get("/api/listings").param("page", "-1"))
-                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/listings").param("size", "101")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/listings").param("page", "-1")).andExpect(status().isBadRequest());
     }
 
     @Test
     void publicListingReadsOnlyReturnAvailableListings() throws Exception {
         Listing ready = createTestListing("Ready", testUser, testCity, testCategory);
         for (ListingStatus state : ListingStatus.values()) {
-            if (state == ListingStatus.AVAILABLE) continue;
+            if (state == ListingStatus.AVAILABLE) {
+                continue;
+            }
             Listing unavailable = createTestListing("Unavailable " + state, testUser, testCity, testCategory);
             unavailable.setStatus(state);
             listingRepository.saveAndFlush(unavailable);
-            mockMvc.perform(get("/api/listings/{id}", unavailable.getId()))
-                    .andExpect(status().isNotFound());
+            mockMvc.perform(get("/api/listings/{id}", unavailable.getId())).andExpect(status().isNotFound());
             mockMvc.perform(get("/api/listings/{id}", unavailable.getId()).with(authenticatedUser(testUser)))
                     .andExpect(status().isNotFound());
         }
@@ -259,20 +289,26 @@ public class ListingControllerTest extends AbstractControllerTest {
             own.setStatus(state);
             listingRepository.saveAndFlush(own);
             ownIds.add(own.getId().toString());
-            if (state == ListingStatus.AWAITING_ASSETS || state == ListingStatus.PENDING || state == ListingStatus.REJECTED_CONTENT) pendingIds.add(own.getId().toString());
+            if (state == ListingStatus.AWAITING_ASSETS
+                    || state == ListingStatus.PENDING
+                    || state == ListingStatus.REJECTED_CONTENT) {
+                pendingIds.add(own.getId().toString());
+            }
             Listing privateListing = createTestListing("Other " + state, other, testCity, testCategory);
             privateListing.setStatus(state);
             listingRepository.saveAndFlush(privateListing);
         }
-        mockMvc.perform(get("/api/listings/mine"))
-                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/listings/mine")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/listings/mine").with(authenticatedUser(testUser)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[*].id", Matchers.containsInAnyOrder(ownIds.toArray())));
         mockMvc.perform(get("/api/listings/pending").with(authenticatedUser(testUser)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[*].id", Matchers.containsInAnyOrder(pendingIds.toArray())));
-        mockMvc.perform(get("/api/listings/mine").param("size", "1").param("page", "0").with(authenticatedUser(testUser)))
+        mockMvc.perform(get("/api/listings/mine")
+                        .param("size", "1")
+                        .param("page", "0")
+                        .with(authenticatedUser(testUser)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].id").value(ownIds.getLast()));
@@ -292,7 +328,9 @@ public class ListingControllerTest extends AbstractControllerTest {
                     .andExpect(status().isOk());
             listing.setStatus(state);
             listingRepository.saveAndFlush(listing);
-            if (state == ListingStatus.AVAILABLE) availableId = listing.getId();
+            if (state == ListingStatus.AVAILABLE) {
+                availableId = listing.getId();
+            }
         }
         mockMvc.perform(get("/api/listings/favorites").with(authenticatedUser(testUser)))
                 .andExpect(status().isOk())
@@ -303,16 +341,12 @@ public class ListingControllerTest extends AbstractControllerTest {
     @Test
     void listingWritesShouldRequireAuthentication() throws Exception {
         UUID id = UUID.randomUUID();
-        MockMultipartFile image = new MockMultipartFile("images", "photo.png", "image/png", new byte[]{1});
+        MockMultipartFile image = new MockMultipartFile("images", "photo.png", "image/png", new byte[] {1});
 
-        mockMvc.perform(post("/api/listings"))
-                .andExpect(status().isUnauthorized());
-        mockMvc.perform(put("/api/listings/{id}", id))
-                .andExpect(status().isUnauthorized());
-        mockMvc.perform(delete("/api/listings/{id}", id))
-                .andExpect(status().isUnauthorized());
-        mockMvc.perform(multipart("/api/listings/{id}/assets", id).file(image))
-                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/listings")).andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/listings/{id}", id)).andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/listings/{id}", id)).andExpect(status().isUnauthorized());
+        mockMvc.perform(multipart("/api/listings/{id}/assets", id).file(image)).andExpect(status().isUnauthorized());
         mockMvc.perform(multipart(PUT, "/api/listings/{id}/assets", id).file(image))
                 .andExpect(status().isUnauthorized());
 
@@ -323,12 +357,9 @@ public class ListingControllerTest extends AbstractControllerTest {
     void favoritesShouldRequireAuthentication() throws Exception {
         UUID id = UUID.randomUUID();
 
-        mockMvc.perform(get("/api/listings/favorites"))
-                .andExpect(status().isUnauthorized());
-        mockMvc.perform(post("/api/listings/{id}/favorite", id))
-                .andExpect(status().isUnauthorized());
-        mockMvc.perform(delete("/api/listings/{id}/favorite", id))
-                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/listings/favorites")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/listings/{id}/favorite", id)).andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/listings/{id}/favorite", id)).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -377,8 +408,7 @@ public class ListingControllerTest extends AbstractControllerTest {
         mockMvc.perform(get("/api/listings/favorites").with(authenticatedUser(testUser)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(0));
-        mockMvc.perform(get("/api/listings/{id}", id))
-                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/listings/{id}", id)).andExpect(status().isOk());
     }
 
     @Test
@@ -388,8 +418,7 @@ public class ListingControllerTest extends AbstractControllerTest {
         CyclicBarrier startRequests = new CyclicBarrier(2);
         Callable<Void> favoriteRequest = () -> {
             startRequests.await(5, TimeUnit.SECONDS);
-            mockMvc.perform(post("/api/listings/{id}/favorite", listing.getId())
-                            .with(authenticatedUser(testUser)))
+            mockMvc.perform(post("/api/listings/{id}/favorite", listing.getId()).with(authenticatedUser(testUser)))
                     .andExpect(status().isOk());
             return null;
         };
@@ -424,8 +453,7 @@ public class ListingControllerTest extends AbstractControllerTest {
 
     @Test
     void pendingListingsShouldRequireAuthentication() throws Exception {
-        mockMvc.perform(get("/api/listings/pending"))
-                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/listings/pending")).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -446,17 +474,23 @@ public class ListingControllerTest extends AbstractControllerTest {
         Listing older = createPendingListing("Older listing", testUser);
         Listing newer = createPendingListing("Newer listing", testUser);
 
-        mockMvc.perform(get("/api/listings/pending").param("size", "1").param("page", "0")
+        mockMvc.perform(get("/api/listings/pending")
+                        .param("size", "1")
+                        .param("page", "0")
                         .with(authenticatedUser(testUser)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].id").value(newer.getId().toString()));
-        mockMvc.perform(get("/api/listings/pending").param("size", "1").param("page", "1")
+        mockMvc.perform(get("/api/listings/pending")
+                        .param("size", "1")
+                        .param("page", "1")
                         .with(authenticatedUser(testUser)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].id").value(older.getId().toString()));
-        mockMvc.perform(get("/api/listings/pending").param("size", "1").param("page", "2")
+        mockMvc.perform(get("/api/listings/pending")
+                        .param("size", "1")
+                        .param("page", "2")
                         .with(authenticatedUser(testUser)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(0));
@@ -477,7 +511,8 @@ public class ListingControllerTest extends AbstractControllerTest {
     }
 
     private User createSeller() {
-        return userRepository.save(User.builder().slug("fixture-" + java.util.UUID.randomUUID())
+        return userRepository.save(User.builder()
+                .slug("fixture-" + UUID.randomUUID())
                 .id(UUID.randomUUID())
                 .email("seller@example.com")
                 .firstName("Test")
@@ -506,8 +541,7 @@ public class ListingControllerTest extends AbstractControllerTest {
         String response = result.getResponse().getContentAsString();
         UUID id = UUID.fromString(objectMapper.readTree(response).get("id").asText());
 
-        mockMvc.perform(delete("/api/listings/" + id)
-                        .with(authenticatedUser(testUser)))
+        mockMvc.perform(delete("/api/listings/" + id).with(authenticatedUser(testUser)))
                 .andExpect(status().isNoContent());
     }
 
@@ -515,12 +549,26 @@ public class ListingControllerTest extends AbstractControllerTest {
     class Search {
 
         @ParameterizedTest
-        @CsvSource({"colors, false", "colors, true", "cityIds, false", "cityIds, true", "sizeIds, false", "sizeIds, true", "conditions, false", "conditions, true",
-                "contactTypes, false", "contactTypes, true"})
+        @CsvSource({
+            "colors, false",
+            "colors, true",
+            "cityIds, false",
+            "cityIds, true",
+            "sizeIds, false",
+            "sizeIds, true",
+            "conditions, false",
+            "conditions, true",
+            "contactTypes, false",
+            "contactTypes, true"
+        })
         void matchesAnySelectedValueWithoutDuplicateResults(String filter, boolean commaSeparated) throws Exception {
-            Size otherSize = sizeRepository.save(Size.builder().id(UUID.randomUUID())
-                    .name("L").sizeGroup(testSizeGroup).build());
-            City otherCity = cityRepository.save(City.builder().id(UUID.randomUUID()).name("Rabat").build());
+            Size otherSize = sizeRepository.save(Size.builder()
+                    .id(UUID.randomUUID())
+                    .name("L")
+                    .sizeGroup(testSizeGroup)
+                    .build());
+            City otherCity = cityRepository.save(
+                    City.builder().id(UUID.randomUUID()).name("Rabat").build());
             Listing first = matchingListing();
             first.setColors(List.of("Blue", "BLUE", "Red"));
             first.setCities(new LinkedHashSet<>(List.of(testCity, otherCity)));
@@ -542,28 +590,39 @@ public class ListingControllerTest extends AbstractControllerTest {
             listingRepository.save(excluded);
 
             String[] values = switch (filter) {
-                case "colors" -> new String[]{"  bLuE  ", " RED "};
-                case "cityIds" -> new String[]{testCity.getId().toString(), otherCity.getId().toString()};
-                case "sizeIds" -> new String[]{testSize.getId().toString(), otherSize.getId().toString()};
-                case "conditions" -> new String[]{"VERY_GOOD", "GOOD"};
-                case "contactTypes" -> new String[]{"DELIVERY", "PARCEL"};
+                case "colors" -> new String[] {"  bLuE  ", " RED "};
+                case "cityIds" ->
+                    new String[] {testCity.getId().toString(), otherCity.getId().toString()};
+                case "sizeIds" ->
+                    new String[] {testSize.getId().toString(), otherSize.getId().toString()};
+                case "conditions" -> new String[] {"VERY_GOOD", "GOOD"};
+                case "contactTypes" -> new String[] {"DELIVERY", "PARCEL"};
                 default -> throw new IllegalArgumentException(filter);
             };
-            String[] parameters = commaSeparated ? new String[]{String.join(",", values)} : values;
+            String[] parameters = commaSeparated ? new String[] {String.join(",", values)} : values;
             MockHttpServletRequestBuilder request = get("/api/listings/search").param(filter, parameters);
             mockMvc.perform(request)
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.items[*].id", containsInAnyOrder(first.getId().toString(), second.getId().toString())));
-            mockMvc.perform(get("/api/listings/search").param(filter, parameters).param("size", "1"))
+                    .andExpect(jsonPath(
+                            "$.items[*].id",
+                            containsInAnyOrder(
+                                    first.getId().toString(), second.getId().toString())));
+            mockMvc.perform(get("/api/listings/search")
+                            .param(filter, parameters)
+                            .param("size", "1"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.items[0].id").value(second.getId().toString()));
-            mockMvc.perform(get("/api/listings/search").param(filter, parameters)
-                            .param("size", "1").param("page", "1"))
+            mockMvc.perform(get("/api/listings/search")
+                            .param(filter, parameters)
+                            .param("size", "1")
+                            .param("page", "1"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.items.length()").value(1))
                     .andExpect(jsonPath("$.items[0].id").value(first.getId().toString()));
-            mockMvc.perform(get("/api/listings/search").param(filter, parameters)
-                            .param("size", "1").param("page", "2"))
+            mockMvc.perform(get("/api/listings/search")
+                            .param(filter, parameters)
+                            .param("size", "1")
+                            .param("page", "2"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.items.length()").value(0));
         }
@@ -589,8 +648,14 @@ public class ListingControllerTest extends AbstractControllerTest {
 
             mockMvc.perform(get("/api/listings/search")
                             .param("colors", "Blue", "Red")
-                            .param("cityIds", UUID.randomUUID().toString(), testCity.getId().toString())
-                            .param("sizeIds", UUID.randomUUID().toString(), testSize.getId().toString())
+                            .param(
+                                    "cityIds",
+                                    UUID.randomUUID().toString(),
+                                    testCity.getId().toString())
+                            .param(
+                                    "sizeIds",
+                                    UUID.randomUUID().toString(),
+                                    testSize.getId().toString())
                             .param("conditions", "GOOD", "VERY_GOOD")
                             .param("contactTypes", "DELIVERY", "PARCEL"))
                     .andExpect(status().isOk())
@@ -602,32 +667,36 @@ public class ListingControllerTest extends AbstractControllerTest {
         void emptySelectionsDoNotRestrictResults() throws Exception {
             listingRepository.save(matchingListing());
             mockMvc.perform(get("/api/listings/search")
-                            .param("colors", "").param("cityIds", "").param("sizeIds", "").param("conditions", "").param("contactTypes", ""))
+                            .param("colors", "")
+                            .param("cityIds", "")
+                            .param("sizeIds", "")
+                            .param("conditions", "")
+                            .param("contactTypes", ""))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.items.length()").value(1));
         }
 
         @ParameterizedTest
         @CsvSource({
-                "query, '  jAcKeT  '",
-                "categoryId, fixture",
-                "brandId, fixture",
-                "cityIds, fixture",
-                "sizeIds, fixture",
-                "gender, '  WOMEN  '",
-                "colors, '  bLuE  '",
-                "conditions, VERY_GOOD",
-                "contactTypes, DELIVERY",
-                "minPrice, 50",
-                "maxPrice, 50"
+            "query, '  jAcKeT  '",
+            "categoryId, fixture",
+            "brandId, fixture",
+            "cityIds, fixture",
+            "sizeIds, fixture",
+            "gender, '  WOMEN  '",
+            "colors, '  bLuE  '",
+            "conditions, VERY_GOOD",
+            "contactTypes, DELIVERY",
+            "minPrice, 50",
+            "maxPrice, 50"
         })
         void filtersIndividually(String name, String value) throws Exception {
             Listing match = listingRepository.save(matchingListing());
             Listing distractor = createTestListing("Unrelated listing", testUser, testCity, testCategory);
-            distractor.setCategory(categoryRepository.save(Category.builder()
-                    .id(UUID.randomUUID()).name("Accessories").build()));
-            distractor.setCities(new LinkedHashSet<>(List.of(cityRepository.save(City.builder()
-                    .id(UUID.randomUUID()).name("Rabat").build()))));
+            distractor.setCategory(categoryRepository.save(
+                    Category.builder().id(UUID.randomUUID()).name("Accessories").build()));
+            distractor.setCities(new LinkedHashSet<>(List.of(cityRepository.save(
+                    City.builder().id(UUID.randomUUID()).name("Rabat").build()))));
             distractor.setPrice(new BigDecimal(name.equals("maxPrice") ? "75" : "25"));
             listingRepository.save(distractor);
 
@@ -641,11 +710,17 @@ public class ListingControllerTest extends AbstractControllerTest {
         @Test
         void categoryBrowsingIncludesDescendantsWhileExactSearchDoesNot() throws Exception {
             Category child = categoryRepository.save(Category.builder()
-                    .id(UUID.randomUUID()).name("Jackets").parent(testCategory).build());
+                    .id(UUID.randomUUID())
+                    .name("Jackets")
+                    .parent(testCategory)
+                    .build());
             Category grandchild = categoryRepository.save(Category.builder()
-                    .id(UUID.randomUUID()).name("Denim").parent(child).build());
-            Category unrelated = categoryRepository.save(Category.builder()
-                    .id(UUID.randomUUID()).name("Accessories").build());
+                    .id(UUID.randomUUID())
+                    .name("Denim")
+                    .parent(child)
+                    .build());
+            Category unrelated = categoryRepository.save(
+                    Category.builder().id(UUID.randomUUID()).name("Accessories").build());
 
             Listing parentListing = listingRepository.save(matchingListing());
             Listing grandchildListing = matchingListing();
@@ -669,12 +744,14 @@ public class ListingControllerTest extends AbstractControllerTest {
                             .param("includeSubcategories", "true"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.items.length()").value(1))
-                    .andExpect(jsonPath("$.items[0].id").value(grandchildListing.getId().toString()));
+                    .andExpect(jsonPath("$.items[0].id")
+                            .value(grandchildListing.getId().toString()));
             mockMvc.perform(get("/api/listings/search")
                             .param("categoryId", testCategory.getId().toString()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.items.length()").value(1))
-                    .andExpect(jsonPath("$.items[0].id").value(parentListing.getId().toString()));
+                    .andExpect(jsonPath("$.items[0].id")
+                            .value(parentListing.getId().toString()));
         }
 
         @Test
@@ -685,8 +762,11 @@ public class ListingControllerTest extends AbstractControllerTest {
                 Listing distractor = matchingListing();
                 switch (name) {
                     case "query" -> distractor.setTitle("Coat");
-                    case "categoryId" -> distractor.setCategory(categoryRepository.save(Category.builder()
-                            .id(UUID.randomUUID()).name("Accessories").build()));
+                    case "categoryId" ->
+                        distractor.setCategory(categoryRepository.save(Category.builder()
+                                .id(UUID.randomUUID())
+                                .name("Accessories")
+                                .build()));
                     case "brandId" -> distractor.setBrandId(null);
                     case "cityIds" -> distractor.setCities(new LinkedHashSet<>(List.of()));
                     case "sizeIds" -> distractor.setSizes(new LinkedHashSet<>(List.of()));
@@ -741,7 +821,9 @@ public class ListingControllerTest extends AbstractControllerTest {
             partialMatch.setDescription("Lined with cotton");
             listingRepository.save(partialMatch);
 
-            mockMvc.perform(get("/api/listings/search").param("query", "WOOL jacket").param("colors", "blue"))
+            mockMvc.perform(get("/api/listings/search")
+                            .param("query", "WOOL jacket")
+                            .param("colors", "blue"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.items.length()").value(1))
                     .andExpect(jsonPath("$.items[0].id").value(match.getId().toString()));
@@ -756,8 +838,10 @@ public class ListingControllerTest extends AbstractControllerTest {
         @Test
         @EnabledIfEnvironmentVariable(named = "SPRING_DATASOURCE_URL", matches = "jdbc:postgresql:.*")
         void ranksTitleAboveDescriptionAcrossCitiesAndWithinOneCity() throws Exception {
-            City otherCity = cityRepository.save(City.builder().id(UUID.randomUUID()).name("Rabat").build());
-            Category tShirts = categoryRepository.save(Category.builder().id(UUID.randomUUID()).name("T-shirts").build());
+            City otherCity = cityRepository.save(
+                    City.builder().id(UUID.randomUUID()).name("Rabat").build());
+            Category tShirts = categoryRepository.save(
+                    Category.builder().id(UUID.randomUUID()).name("T-shirts").build());
 
             Listing catalogMatch = matchingListing();
             catalogMatch.setTitle("White T-shirt");
@@ -778,16 +862,22 @@ public class ListingControllerTest extends AbstractControllerTest {
             mockMvc.perform(get("/api/listings/search").param("query", "white tshirt"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.items.length()").value(3))
-                    .andExpect(jsonPath("$.items[0].id").value(titleMatch.getId().toString()))
-                    .andExpect(jsonPath("$.items[1].id").value(catalogMatch.getId().toString()))
-                    .andExpect(jsonPath("$.items[2].id").value(descriptionMatch.getId().toString()));
+                    .andExpect(
+                            jsonPath("$.items[0].id").value(titleMatch.getId().toString()))
+                    .andExpect(
+                            jsonPath("$.items[1].id").value(catalogMatch.getId().toString()))
+                    .andExpect(jsonPath("$.items[2].id")
+                            .value(descriptionMatch.getId().toString()));
 
-            mockMvc.perform(get("/api/listings/search").param("query", "white tee")
+            mockMvc.perform(get("/api/listings/search")
+                            .param("query", "white tee")
                             .param("cityIds", otherCity.getId().toString()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.items.length()").value(2))
-                    .andExpect(jsonPath("$.items[0].id").value(catalogMatch.getId().toString()))
-                    .andExpect(jsonPath("$.items[1].id").value(descriptionMatch.getId().toString()));
+                    .andExpect(
+                            jsonPath("$.items[0].id").value(catalogMatch.getId().toString()))
+                    .andExpect(jsonPath("$.items[1].id")
+                            .value(descriptionMatch.getId().toString()));
         }
 
         @Test
@@ -816,12 +906,23 @@ public class ListingControllerTest extends AbstractControllerTest {
         }
 
         @ParameterizedTest
-        @CsvSource({"colors, 'Blue,   '", "categoryId, invalid", "conditions, invalid", "contactTypes, invalid",
-                "cityIds, invalid", "sizeIds, invalid", "conditions, 'GOOD,invalid'", "contactTypes, 'DELIVERY,invalid'",
-                "minPrice, -1", "maxPrice, -1", "page, -1", "size, 0", "size, 101"})
+        @CsvSource({
+            "colors, 'Blue,   '",
+            "categoryId, invalid",
+            "conditions, invalid",
+            "contactTypes, invalid",
+            "cityIds, invalid",
+            "sizeIds, invalid",
+            "conditions, 'GOOD,invalid'",
+            "contactTypes, 'DELIVERY,invalid'",
+            "minPrice, -1",
+            "maxPrice, -1",
+            "page, -1",
+            "size, 0",
+            "size, 101"
+        })
         void rejectsInvalidParameters(String name, String value) throws Exception {
-            mockMvc.perform(get("/api/listings/search").param(name, value))
-                    .andExpect(status().isBadRequest());
+            mockMvc.perform(get("/api/listings/search").param(name, value)).andExpect(status().isBadRequest());
         }
 
         @Test
@@ -864,6 +965,5 @@ public class ListingControllerTest extends AbstractControllerTest {
             filters.put("maxPrice", "50");
             return filters;
         }
-
     }
 }

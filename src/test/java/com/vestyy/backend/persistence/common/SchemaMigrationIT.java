@@ -1,5 +1,8 @@
 package com.vestyy.backend.persistence.common;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
@@ -12,15 +15,14 @@ import liquibase.database.jvm.JdbcConnection;
 import liquibase.resource.ClassLoaderResourceAccessor;
 import org.junit.jupiter.api.Test;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-
 class SchemaMigrationIT {
     @Test
     void freshSchemaEnforcesCollectionKeysAndListingChecks() throws Exception {
         try (Connection connection = DriverManager.getConnection("jdbc:h2:mem:schema-constraints;DB_CLOSE_DELAY=-1");
-             Liquibase liquibase = new Liquibase("db/changelog/db.changelog-master.yaml",
-                     new ClassLoaderResourceAccessor(), new JdbcConnection(connection))) {
+                Liquibase liquibase = new Liquibase(
+                        "db/changelog/db.changelog-master.yaml",
+                        new ClassLoaderResourceAccessor(),
+                        new JdbcConnection(connection))) {
             liquibase.update(new Contexts());
             try (Statement statement = connection.createStatement()) {
                 String user = "00000000-0000-0000-0000-000000000001";
@@ -29,14 +31,29 @@ class SchemaMigrationIT {
                 String city = "00000000-0000-0000-0000-000000000004";
                 String group = "00000000-0000-0000-0000-000000000005";
                 String size = "00000000-0000-0000-0000-000000000006";
-                statement.execute("INSERT INTO users (id, first_name, last_name, email, slug) VALUES ('" + user + "', 'Test', 'User', 'schema@test.local', 'test-user')");
-                assertThrows(SQLException.class, () -> statement.execute("INSERT INTO users (id, first_name, last_name, email, slug) VALUES ('00000000-0000-0000-0000-000000000099', 'Test', 'User', 'duplicate@test.local', 'test-user')"));
+                statement.execute("INSERT INTO users (id, first_name, last_name, email, slug) VALUES ('"
+                        + user
+                        + "', 'Test', 'User', 'schema@test.local', 'test-user')");
+                assertThrows(
+                        SQLException.class,
+                        () -> statement.execute("INSERT INTO users (id, first_name, last_name, email, slug)"
+                                + " VALUES ('00000000-0000-0000-0000-000000000099',"
+                                + " 'Test', 'User', 'duplicate@test.local',"
+                                + " 'test-user')"));
                 statement.execute("INSERT INTO categories (id, name) VALUES ('" + category + "', 'Tops')");
                 statement.execute("INSERT INTO cities (id, name) VALUES ('" + city + "', 'Test City')");
                 statement.execute("INSERT INTO size_groups (id, name) VALUES ('" + group + "', 'Clothing')");
-                statement.execute("INSERT INTO sizes (id, name, size_group_id) VALUES ('" + size + "', 'M', '" + group + "')");
-                statement.execute("INSERT INTO listings (id, title, normalized_title, normalized_description, price, condition, status, quantity, user_id, category_id, created_at, updated_at) VALUES ('"
-                        + listing + "', 'Test', 'test', '', 10, 'GOOD', 'AVAILABLE', 1, '" + user + "', '" + category + "', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)");
+                statement.execute(
+                        "INSERT INTO sizes (id, name, size_group_id) VALUES ('" + size + "', 'M', '" + group + "')");
+                statement.execute("INSERT INTO listings (id, title, description, normalized_title,"
+                        + " normalized_description, price, condition, status, quantity,"
+                        + " user_id, category_id, created_at, updated_at) VALUES ('"
+                        + listing
+                        + "', 'Test', '', 'test', '', 10, 'GOOD', 'AVAILABLE', 1, '"
+                        + user
+                        + "', '"
+                        + category
+                        + "', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)");
                 for (String insert : List.of(
                         "INSERT INTO listing_cities VALUES ('" + listing + "', '" + city + "')",
                         "INSERT INTO listing_sizes VALUES ('" + listing + "', '" + size + "')",
@@ -47,7 +64,8 @@ class SchemaMigrationIT {
                 }
                 assertThrows(SQLException.class, () -> statement.execute("UPDATE listings SET price = 0"));
                 assertThrows(SQLException.class, () -> statement.execute("UPDATE listings SET quantity = 0"));
-                try (ResultSet columns = connection.getMetaData().getColumns(null, null, "USER_PREFERENCES", "USER_ID")) {
+                try (ResultSet columns =
+                        connection.getMetaData().getColumns(null, null, "USER_PREFERENCES", "USER_ID")) {
                     assertThat(columns.next()).isTrue();
                     assertThat(columns.getString("IS_NULLABLE")).isEqualTo("NO");
                 }
@@ -55,7 +73,7 @@ class SchemaMigrationIT {
             // Every domain must also roll back in reverse dependency order.
             int appliedChanges;
             try (Statement statement = connection.createStatement();
-                 ResultSet rows = statement.executeQuery("SELECT COUNT(*) FROM DATABASECHANGELOG")) {
+                    ResultSet rows = statement.executeQuery("SELECT COUNT(*) FROM DATABASECHANGELOG")) {
                 rows.next();
                 appliedChanges = rows.getInt(1);
             }

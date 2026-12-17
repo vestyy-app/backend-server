@@ -1,14 +1,22 @@
 package com.vestyy.backend.service.auth;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
+
+import com.vestio.common.error.BadRequestException;
+import com.vestio.common.error.ResourceNotFoundException;
+import com.vestio.common.error.UnauthorizedException;
 import com.vestyy.backend.dto.auth.JwtResponseDto;
 import com.vestyy.backend.dto.auth.LoginRequestDto;
 import com.vestyy.backend.dto.auth.SignupRequestDto;
+import com.vestyy.backend.entity.user.AccountType;
 import com.vestyy.backend.entity.user.User;
 import com.vestyy.backend.event.auth.AccountCreated;
 import com.vestyy.backend.event.auth.VerificationPinCreated;
-import com.vestyy.backend.http.common.exception.BadRequestException;
-import com.vestyy.backend.http.common.exception.ResourceNotFoundException;
-import com.vestyy.backend.http.common.exception.UnAuthorizedException;
 import com.vestyy.backend.service.common.AbstractServiceIT;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
@@ -18,13 +26,6 @@ import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.transaction.annotation.Transactional;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.*;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
-import static org.mockito.Mockito.when;
 
 @Transactional
 @RecordApplicationEvents
@@ -60,7 +61,10 @@ public class AuthServiceIT extends AbstractServiceIT {
         assertEquals(request.getEmail(), user.getEmail());
         assertEquals(userId, user.getId().toString());
         assertNull(user.getGender());
-        VerificationPinCreated created = applicationEvents.stream(VerificationPinCreated.class).findFirst().orElseThrow();
+        assertEquals(AccountType.REGULAR, user.getAccountType());
+        VerificationPinCreated created = applicationEvents.stream(VerificationPinCreated.class)
+                .findFirst()
+                .orElseThrow();
         assertFalse(user.isEmailVerified());
         assertEquals(request.getEmail(), created.email());
         assertTrue(created.pin().matches("[0-9]{6}"));
@@ -75,6 +79,7 @@ public class AuthServiceIT extends AbstractServiceIT {
         request.setPassword("Password123!");
         request.setCityId(testCity.getId());
         request.setGender("FEMALE");
+        request.setAccountType(AccountType.PRO);
         UUID userId = UUID.randomUUID();
         when(cognitoClient.signUp(any(SignUpRequest.class)))
                 .thenReturn(SignUpResponse.builder().userSub(userId.toString()).build());
@@ -86,6 +91,7 @@ public class AuthServiceIT extends AbstractServiceIT {
         User user = userRepository.findById(userId).orElseThrow();
         assertEquals(testCity.getId(), user.getCity().getId());
         assertEquals("FEMALE", user.getGender());
+        assertEquals(AccountType.PRO, user.getAccountType());
     }
 
     @Test
@@ -133,17 +139,21 @@ public class AuthServiceIT extends AbstractServiceIT {
                         .build())
                 .build();
 
-        when(cognitoClient.adminInitiateAuth(any(AdminInitiateAuthRequest.class))).thenReturn(response);
+        when(cognitoClient.adminInitiateAuth(any(AdminInitiateAuthRequest.class)))
+                .thenReturn(response);
 
         JwtResponseDto result = authService.login(request);
 
         assertEquals("test-id-token", result.getIdToken());
         assertEquals("test-access-token", result.getAccessToken());
         assertEquals("test-refresh-token", result.getRefreshToken());
-        assertEquals(new JwtResponseDto.DisplayName(user.getFirstName(), user.getLastName(), user.getProfileImageKey()), result.getDisplayName());
+        assertEquals(
+                new JwtResponseDto.DisplayName(user.getFirstName(), user.getLastName(), user.getProfileImageKey()),
+                result.getDisplayName());
         verify(cognitoClient).adminInitiateAuth(any(AdminInitiateAuthRequest.class));
         entityManager.clear();
-        assertEquals(user.getId(), userRepository.findByEmail(email).orElseThrow().getId());
+        assertEquals(
+                user.getId(), userRepository.findByEmail(email).orElseThrow().getId());
         verifyNoMoreInteractions(cognitoClient);
     }
 
@@ -177,7 +187,7 @@ public class AuthServiceIT extends AbstractServiceIT {
         when(cognitoClient.getTokensFromRefreshToken(any(GetTokensFromRefreshTokenRequest.class)))
                 .thenThrow(NotAuthorizedException.builder().build());
 
-        assertThrows(UnAuthorizedException.class, () -> authService.refresh("expired-refresh"));
+        assertThrows(UnauthorizedException.class, () -> authService.refresh("expired-refresh"));
     }
 
     @Test
@@ -186,7 +196,7 @@ public class AuthServiceIT extends AbstractServiceIT {
         request.setEmail("nonexistent@example.com");
         request.setPassword("Password123!");
 
-        assertThrows(UnAuthorizedException.class, () -> authService.login(request));
+        assertThrows(UnauthorizedException.class, () -> authService.login(request));
     }
 
     @Test
@@ -197,10 +207,9 @@ public class AuthServiceIT extends AbstractServiceIT {
         request.setEmail(TEST_EMAIL);
         request.setPassword("invalid-password");
 
-        assertThrows(UnAuthorizedException.class, () -> authService.login(request));
+        assertThrows(UnauthorizedException.class, () -> authService.login(request));
 
         verify(cognitoClient).adminInitiateAuth(any(AdminInitiateAuthRequest.class));
         verifyNoMoreInteractions(cognitoClient);
     }
-
 }

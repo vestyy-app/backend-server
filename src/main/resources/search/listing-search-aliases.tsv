@@ -1,0 +1,250 @@
+# Listing search vocabulary: English, French, Arabic, Moroccan Darija and common Latin spellings.
+# Canonical token<TAB>aliases separated by pipes. Whole words/phrases; longest match wins.
+tshirt	tshirts|t shirt|t shirts|tee|tees|tee shirt|tee shirts|تيشرت|تيشيرت|تي شيرت|تيشورت|التيشرت|التيشيرت
+shirt	shirts|chemise|chemises|قميص|قمصان|القميص|قميجة|القميجة|9amija|9mija|9amis|qamija|قميص رجالي|9mijja|9amijja|qamijja
+hoodie	hoodies|hooded sweatshirt|hooded sweatshirts|sweat a capuche|sweats a capuche|sweat shirt a capuche|هودي|الهودي|سويت شيرت بقبعة|sweatshirt a capuche|sweatshirts a capuche|سويتشيرت بقبعة|هوديز
+sweatshirt	sweatshirts|sweat shirt|sweat shirts|sweat|sweats|سويت شيرت|سويتشيرت
+sweater	sweaters|jumper|jumpers|pullover|pullovers|pull over|pull overs|pull|pulls|كنزة|كنزات|الكنزة|تريكو|tricot
+cardigan	cardigans|gilet en maille|جيلي صوف|كارديغان|كارديجان
+jacket	jackets|veste|vestes|جاكيت|جاكيط|جاكيطة|الجاكيت|الجاكيطة|jakita
+coat	coats|manteau|manteaux|معطف|معاطف|المعطف|كابان|kabban
+blazer	blazers|بليزر
+pants	pant|trousers|trouser|pantalon|pantalons|سروال|سراول|السروال|serwal|seroual|sserwal|السراول|سراويل|السراويل|serouel|serouals
+jeans	jean|جينز|دجين|جين|الجنز
+shorts	short|شورت|شورط|الشورت
+dress	dresses|robe|robes|فستان|فساتين|الفستان|كسوة|كسوات|kswa
+skirt	skirts|jupe|jupes|تنورة|تنانير|التنورة
+suit	suits|costume|costumes|بدلة|بدلات|البدلة
+tracksuit	tracksuits|track suit|track suits|survetement|survetements|بدلة رياضية|سورفيت|سورفيتمون
+pajamas	pyjamas|pajama|pyjama|بيجامة|بيجامات|بيجاما|البيجامة
+djellaba	djellabas|jellaba|jellabas|جلابة|جلابه|الجلابة|جلابات|الجلابات|جلابيات|djellabah|jellabah
+caftan	caftans|kaftan|kaftans|قفطان|قفاطن|القفطان|9ftan|قفطانات|kaftane|caftane
+takchita	takchitas|tekchita|تكشيطة|تقشيطة|التكشيطة
+gandoura	gandouras|قندورة|كندورة|القندورة
+jabador	jabadors|jabadour|جبادور|الجابادور
+belgha	belghas|balgha|babouche|babouches|بلغة|بلغه|البلغة
+shoes	shoe|chaussure|chaussures|حذاء|احذية|الحذاء|الاحذية|صباط|سباط|الصباط|sbat|sabat
+sneakers	sneaker|trainers|trainer|baskets|حذاء رياضي|احذية رياضية|سبرديلة|سبرديلات|سبرديلا|sberdila|sbrdila|الحذاء الرياضي|الاحذية الرياضية|السبراديلة|sberdilat|sbardila
+boots	boot|botte|bottes|بوط|بوت
+sandals	sandal|sandale|sandales|صندل|صنادل|الصندل
+heels	high heels|high heel|chaussures a talons|talons hauts|حذاء بكعب|احذية بكعب
+bag	bags|sac|sacs|حقيبة|حقائب|الحقيبة|شكارة|الشكارة|chkara
+handbag	handbags|hand bag|hand bags|sac a main|sacs a main|حقيبة يد|حقائب يد|حقيبة اليد|حقائب اليد|sacs a mains
+backpack	backpacks|back pack|back packs|sac a dos|sacs a dos|حقيبة ظهر|حقائب ظهر|حقيبة الظهر|حقائب الظهر|back pack bag
+scarf	scarves|echarpe|echarpes|وشاح|اوشحة|الوشاح
+shawl	shawls|chale|chales|شال|شالات
+hat	hats|chapeau|chapeaux|قبعة|قبعات|القبعة
+cap	caps|casquette|casquettes|كاسكيطة|كاسكيط|كاسكيتة|kaskita
+belt	belts|ceinture|ceintures|حزام|احزمة|الحزام|سمطة|السمطة|semta
+socks	sock|chaussette|chaussettes|جورب|جوارب|الجوارب|تقاشر|t9acher|t9achr
+gloves	glove|gant|gants|قفاز|قفازات
+sunglasses	sun glasses|lunettes de soleil|نظارات شمسية
+watch	watches|montre|montres|ساعة يد|ساعات يد
+necklace	necklaces|collier|colliers|قلادة|قلادات
+bracelet	bracelets|سوار|اساور
+earrings	earring|boucles d oreilles|boucle d oreille|اقراط|حلق
+white	blanc|blanche|blancs|blanches|ابيض|بيضاء|بيض|byed|byad|الابيض|البيضاء
+black	noir|noire|noirs|noires|اسود|سوداء|كحل|k7el|k7al|سود|السوداء|الاسود
+blue	bleu|bleue|bleus|bleues|ازرق|زرقاء|زرق|zre9|zra9|الازرق|الزرقاء
+red	rouge|rouges|احمر|حمراء|حمر|7mer|7mar|الاحمر|الحمراء
+green	vert|verte|verts|vertes|اخضر|خضراء|خضر|khdar|الاخضر|الخضراء
+yellow	jaune|jaunes|اصفر|صفراء|صفر|sfar|الاصفر|الصفراء
+gray	grey|gris|grise|grises|رمادي|رمادية|رصاصي|rmadi
+brown	marron|marrons|brun|brune|بني|بنية|قهوي|9ehwi
+pink	rose|roses|وردي|وردية|زهري
+purple	violet|violette|violets|violettes|mauve|بنفسجي|موف
+beige	بيج
+orange	برتقالي|برتقالية
+cotton	coton|en coton|قطن|قطني
+linen	lin|en lin|كتان
+leather	cuir|en cuir|جلد|جلدي
+wool	laine|en laine|صوف|صوفي
+silk	soie|en soie|حرير
+velvet	velours|en velours|مخمل
+blouse	blouses|chemisier|chemisiers|بلوزة|بلوزات|البلوزة
+polo	polos|polo shirt|polo shirts|قميص بولو|بولو
+tanktop	tank top|tank tops|debardeur|debardeurs|قميص بدون اكمام|تيشرت بدون اكمام
+camisole	camisoles|caraco|caracos|توب بحمالات
+tunic	tunics|tunique|tuniques|تونيك|سترة طويلة
+vest	vests|sleeveless jacket|veste sans manches|gilet sans manches|سترة بدون اكمام
+waistcoat	waistcoats|gilet de costume|جيلي بدلة
+jumpsuit	jumpsuits|combinaison pantalon|combinaisons pantalon|جمبسوت
+playsuit	playsuits|combishort|combishorts|combinaison short|جمبسوت قصير
+bodysuit	bodysuits|body suit|body suits|body|بودي
+leggings	legging|ليغينغ|ليغينغز|ليجنز|legging de sport
+joggers	jogger|jogging pants|pantalon de jogging|pantalons de jogging|سروال جوغينغ
+chinos	chino|pantalon chino|pantalons chino|سروال شينو
+cargopants	cargo pants|cargo trousers|pantalon cargo|pantalons cargo|سروال كارغو|سروال كارجو
+bermuda	bermudas|bermuda shorts|برمودا
+parka	parkas|باركا
+trenchcoat	trench coat|trench coats|trench|trenchs|ترانش|معطف ترانش
+puffer	puffer jacket|puffer jackets|doudoune|doudounes|سترة منفوخة|جاكيت منفوخ
+windbreaker	windbreakers|coupe vent|coupe vents|سترة واقية من الرياح
+raincoat	raincoats|impermeable|impermeables|معطف المطر|معطف واق من المطر
+poncho	ponchos|بونشو
+cape	capes|كاب|رداء كتف
+kimono	kimonos|كيمونو
+abaya	abayas|abaye|عباية|عبايات|عباءة|العباية
+hijab	hijabs|حجاب|الحجاب
+niqab	niqabs|نقاب|النقاب
+turban	turbans|عمامة|عمامات
+selham	selhams|sulham|سلهام|السلهام
+tarbouch	tarbouches|tarbush|طربوش|طرابيش
+mdamma	m dama|mdammas|مضمة|المضمة|مضمه
+cherbil	cherbils|charbil|شربيل|الشربيل
+sarouel	sarouels|harem pants|سروال فضفاض
+underwear	under wear|sous vetement|sous vetements|ملابس داخلية
+bra	bras|soutien gorge|soutiens gorge|حمالة صدر|حمالات صدر
+briefs	brief|culotte|culottes|سروال داخلي
+boxers	boxer|boxer shorts|calecon|calecons|بوكسر
+nightgown	nightgowns|night dress|chemise de nuit|chemises de nuit|قميص نوم
+bathrobe	bathrobes|peignoir|peignoirs|robe de chambre|رداء حمام|روب حمام
+swimsuit	swimsuits|swimming suit|maillot de bain|maillots de bain|لباس سباحة|مايوه
+bikini	bikinis|بيكيني
+swimshorts	swim shorts|swimming shorts|short de bain|shorts de bain|شورت سباحة
+sportswear	sports wear|activewear|active wear|tenue de sport|ملابس رياضية
+sportsbra	sports bra|sports bras|soutien gorge de sport|حمالة صدر رياضية
+maternitydress	maternity dress|maternity dresses|robe de grossesse|robes de grossesse|فستان حمل
+nursingbra	nursing bra|soutien gorge d allaitement|حمالة رضاعة
+onesie	onesies|baby grow|babygrow|grenouillere|grenouilleres|سرولية رضيع
+bib	bibs|bavoir|bavoirs|مريلة رضيع
+babysleepingbag	baby sleeping bag|gigoteuse|gigoteuses|turbulette|كيس نوم رضيع
+babybooties	baby booties|chaussons bebe|جوارب رضيع
+loafers	loafer|penny loafers|لوفر|لوفرز
+moccasins	moccasin|mocassin|mocassins|موكاسان
+balletflats	ballet flats|ballet shoes|ballerine|ballerines|حذاء باليرين
+espadrilles	espadrille|حذاء اسبادريل
+slippers	slipper|pantoufle|pantoufles|شبشب|شباشب|صندالة الدار
+ankleboots	ankle boot|ankle boots|bottine|bottines|بوت قصير
+hikingboots	hiking boot|hiking boots|chaussures de randonnee|حذاء المشي الجبلي
+footballboots	football boot|football boots|soccer cleats|crampon|crampons|حذاء كرة القدم
+flipflops	flip flop|flip flops|tong|tongs|شبشب باصبع
+wedges	wedge heels|chaussures compensees|حذاء بكعب متصل
+clutch	clutches|pochette de soiree|pochettes de soiree|حقيبة سهرة
+totebag	tote bag|tote bags|cabas|sac cabas|حقيبة تسوق
+crossbodybag	crossbody bag|cross body bag|sac bandouliere|sac a bandouliere|حقيبة كتف
+duffelbag	duffel bag|duffle bag|sac de sport|sacs de sport|حقيبة رياضية
+suitcase	suitcases|valise|valises|حقيبة سفر|حقائب سفر|فاليزة|فاليزات
+wallet	wallets|portefeuille|portefeuilles|محفظة نقود|بزطام|beztam
+coinpurse	coin purse|coin purses|porte monnaie|حافظة نقود
+ring	rings|bague|bagues|خاتم|خواتم
+brooch	brooches|broche|broches|دبوس زينة|بروش
+anklet	anklets|chaine de cheville|خلخال|خلاخل
+hairclip	hair clip|hair clips|barrette|barrettes|مشبك شعر|مشابك شعر
+headband	head band|head bands|bandeau|bandeaux|عصابة شعر
+cufflinks	cuff link|cuff links|boutons de manchette|ازرار اكمام
+tie	ties|cravate|cravates|ربطة عنق|كرافاطة|كرافاتة
+bowtie	bow tie|bow ties|noeud papillon|ربطة فراشة
+suspenders	suspender|bretelles|حمالات بنطال
+umbrella	umbrellas|parapluie|parapluies|مظلة|مظلات|بارابلي
+eyeglasses	eye glasses|glasses|lunettes de vue|نظارات طبية
+beanie	beanies|bonnet|bonnets|قبعة صوف|قبعة شتوية
+earmuffs	ear muffs|cache oreilles|واقي اذنين
+navy	navy blue|bleu marine|ازرق داكن|كحلي|كحلية
+burgundy	bordeaux|burgundy red|عنابي|خمري
+turquoise	turquoise blue|فيروزي|تركواز
+khaki	kaki|كاكي|زيتي
+cream	creme|ecru|كريمي|عاجي
+gold	golden|dore|doree|ذهب|ذهبي|ذهبية
+silver	silvery|argente|argentee|فضة|فضي|فضية
+denim	نسيج جينز|قماش جينز
+polyester	بوليستر
+nylon	نايلون
+satin	ساتان
+cashmere	cachemire|كشمير
+suede	daim|جلد شمواه|شمواه
+lace	dentelle|دانتيل
+fleece	polaire|نسيج صوف صناعي|فليس
+viscose	rayon|فيسكوز
+acrylic	acrylique|اكريليك
+elastane	elasthanne|spandex|ايلاستان
+corduroy	velours cotele|قطيفة مضلعة
+sequin	sequins|paillette|paillettes|ترتر
+embroidered	embroidery|brode|brodee|broderie|مطرز|مطرزة|طرز
+striped	stripes|raye|rayee|rayures|مخطط|مخططة
+checked	checkered|a carreaux|imprime carreaux|مربعات
+polkadot	polka dot|polka dots|a pois|منقط|منقطة
+floral	flower print|imprime fleuri|fleurie|مزهر|مزخرف بالزهور
+leopardprint	leopard print|imprime leopard|نقشة الفهد
+oversized	oversize|over size|coupe ample|واسع|واسعة
+slimfit	slim fit|coupe ajustee|ضيق|ضيقة
+skinnyfit	skinny fit|coupe skinny|سكيني
+straightfit	straight fit|coupe droite|قصة مستقيمة
+wideleg	wide leg|wide legs|jambes larges|بنطال واسع الساقين
+highwaist	high waist|high waisted|taille haute|خصر عالي|خصر عال
+lowwaist	low waist|low waisted|taille basse|خصر منخفض
+longsleeve	long sleeve|long sleeves|manches longues|كم طويل|اكمام طويلة
+shortsleeve	short sleeve|short sleeves|manches courtes|كم قصير|اكمام قصيرة
+sleeveless	sans manches|بدون اكمام
+vneck	v neck|col en v|ياقة على شكل v
+roundneck	round neck|crew neck|col rond|ياقة دائرية
+hooded	a capuche|avec capuche|بغطاء راس|بقبعة
+zipper	zip|zippe|zippee|fermeture eclair|سحاب|سوستة
+buttoned	button up|boutonne|boutonnee|بازرار
+handmade	hand made|fait main|faite main|صناعة يدوية|مصنوع يدويا
+women	woman|womens|femme|femmes|pour femme|نسائي|نسائية|للنساء
+men	man|mens|homme|hommes|pour homme|رجالي|رجالية|للرجال
+kids	kid|child|children|enfant|enfants|اطفال|للاطفال
+baby	babies|bebe|bebes|رضيع|رضع|للرضع
+new	neuf|neuve|جديد|جديدة
+newwithtags	new with tags|neuf avec etiquette|neuve avec etiquette|جديد مع البطاقة
+likenew	like new|comme neuf|comme neuve|كالجديد|بحالة جديدة
+used	preowned|pre owned|occasion|d occasion|مستعمل|مستعملة
+bedsheet	bed sheet|bed sheets|drap|draps|ملاءة سرير|ملايات
+blanket	blankets|couverture|couvertures|بطانية|بطانيات|مانطة|manta
+duvet	duvets|couette|couettes|لحاف|الحاف
+pillow	pillows|oreiller|oreillers|وسادة نوم|مخدة
+pillowcase	pillow case|pillow cases|taie d oreiller|غطاء وسادة
+cushion	cushions|coussin|coussins|وسادة|وسائد
+curtain	curtains|rideau|rideaux|ستارة|ستائر|ريدو|rideaux de fenetre
+rug	rugs|carpet|carpets|tapis|سجادة|سجاد|زربية|زرابي|zerbiya
+tablecloth	table cloth|table cloths|nappe|nappes|مفرش طاولة
+towel	towels|serviette de bain|serviettes de bain|منشفة|مناشف|فوطة
+basket	storage basket|panier|paniers|سلة|سلال
+laundrybasket	laundry basket|panier a linge|سلة غسيل
+hanger	hangers|cintre|cintres|شماعة|شماعات|علاقة ملابس
+mirror	mirrors|miroir|miroirs|مرآة|مراة|مراية|mraya
+pictureframe	picture frame|photo frame|cadre photo|اطار صورة
+vase	vases|مزهرية|مزهريات
+candle	candles|bougie|bougies|شمعة|شموع
+lamp	lamps|lampe|lampes|مصباح|مصابيح|اباجورة
+clock	clocks|horloge|horloges|ساعة حائط|ساعة جدارية
+table	tables|طاولة|طاولات|طبلة|tabla
+chair	chairs|chaise|chaises|كرسي|كراسي|korsi
+sofa	sofas|couch|couches|canape|canapes|اريكة|كنبة|كنبات
+armchair	armchairs|fauteuil|fauteuils|كرسي بذراعين
+bed	beds|lit|lits|سرير|اسرة|ناموسية
+wardrobe	wardrobes|armoire|armoires|خزانة ملابس|بلاكار
+dresser	dressers|commode|commodes|خزانة ادراج
+nightstand	night stand|bedside table|table de chevet|طاولة سرير
+shelf	shelves|etagere|etageres|رف|رفوف
+desk	desks|bureau|bureaux|مكتب|مكاتب
+plate	plates|assiette|assiettes|طبق|اطباق|طبسيل|tbsil
+bowl	bowls|bol|bols|زلافة|زلايف|zlafa
+cup	cups|tasse|tasses|فنجان|فناجين
+mug	mugs|ماج|كوب كبير
+drinkingglass	drinking glass|drinking glasses|verre|verres|كاس|كيسان|kass
+pan	pans|frying pan|poele|poeles|مقلاة|مقالي
+pot	pots|cooking pot|casserole|casseroles|طنجرة|طناجر|tanjra
+teapot	tea pot|tea pots|theiere|theieres|ابريق شاي|براد|berrad
+kettle	kettles|bouilloire|bouilloires|غلاية
+cutlery	couverts|ادوات المائدة
+spoon	spoons|cuillere|cuilleres|ملعقة|ملاعق|معلقة
+fork	forks|fourchette|fourchettes|شوكة|شوك
+knife	knives|couteau|couteaux|سكين|سكاكين|موس
+tray	trays|plateau|plateaux|صينية|صواني
+book	books|livre|livres|كتاب|كتب|الكتاب
+toy	toys|jouet|jouets|لعبة|العاب
+boardgame	board game|board games|jeu de societe|jeux de societe|لعبة جماعية
+puzzle	puzzles|احجية|احاجي
+teddybear	teddy bear|teddy bears|ours en peluche|دبدوب
+phone	phones|smartphone|smartphones|mobile phone|telephone|telephones|هاتف|هواتف|تليفون
+laptop	laptops|ordinateur portable|pc portable|حاسوب محمول|كمبيوتر محمول
+tablet	tablets|tablette tactile|tablettes tactiles|جهاز لوحي|تابلت
+charger	chargers|chargeur|chargeurs|شاحن|شواحن|شارجور
+headphones	headphone|head phones|casque audio|casques audio|سماعة راس
+earphones	earphone|ear buds|earbuds|ecouteur|ecouteurs|سماعات اذن
+speaker	speakers|haut parleur|haut parleurs|enceinte audio|مكبر صوت
+camera	cameras|appareil photo|appareils photo|كاميرا|كاميرات
+smartwatch	smart watch|smart watches|montre connectee|montres connectees|ساعة ذكية
+gameconsole	game console|gaming console|console de jeux|جهاز العاب

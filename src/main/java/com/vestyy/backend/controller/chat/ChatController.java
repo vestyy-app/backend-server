@@ -4,7 +4,7 @@ import com.vestyy.backend.dto.chat.ChatDto;
 import com.vestyy.backend.dto.chat.MessageDto;
 import com.vestyy.backend.dto.chat.SendMessageRequest;
 import com.vestyy.backend.dto.common.PaginatedResult;
-import com.vestyy.backend.security.auth.AuthRequired;
+import com.vestyy.backend.security.auth.annotations.AuthRequired;
 import com.vestyy.backend.service.chat.ChatService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -22,8 +22,9 @@ public class ChatController {
     private final ChatService chatService;
 
     @GetMapping
-    public PaginatedResult<ChatDto> list(@RequestParam(defaultValue = "0") @Min(0) int page,
-                                         @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+    public PaginatedResult<ChatDto> list(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return chatService.list(page, size);
     }
 
@@ -33,9 +34,10 @@ public class ChatController {
     }
 
     @GetMapping("/{id}/messages")
-    public PaginatedResult<MessageDto> messages(@PathVariable UUID id,
-                                                @RequestParam(defaultValue = "0") @Min(0) int page,
-                                                @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+    public PaginatedResult<MessageDto> messages(
+            @PathVariable UUID id,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return chatService.messages(id, page, size);
     }
 

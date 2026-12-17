@@ -1,3 +1,4 @@
+# Per-user notification history and read status.
 databaseChangeLog:
   - property:
       name: notificationPayloadType
@@ -11,6 +12,8 @@ databaseChangeLog:
       id: create-notifications-domain
       author: youssef-laarossi
       changes:
+
+        # notifications: Notifications delivered to individual users, with optional listing context.
         - createTable:
             tableName: notifications
             columns:
@@ -85,6 +88,7 @@ databaseChangeLog:
               - column:
                   name: read_at
 
+      # Remove dependent tables before their parent tables.
       rollback:
         - dropTable:
             tableName: notifications

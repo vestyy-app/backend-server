@@ -9,9 +9,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
-/**
- * Persists user-to-listing favorites.
- */
+/** Persists user-to-listing favorites. */
 @Repository
 public interface FavoriteRepository extends JpaRepository<Favorite, UUID> {
 
@@ -29,7 +27,6 @@ public interface FavoriteRepository extends JpaRepository<Favorite, UUID> {
      * @param listing The listing to remove from favorites.
      */
     @Modifying
-    @Query("delete from Favorite favorite where favorite.user = :user and favorite.listing = :listing")
+    @Query("DELETE FROM Favorite favorite WHERE favorite.user = :user AND favorite.listing =" + " :listing")
     void deleteByUserAndListing(User user, Listing listing);
-
 }

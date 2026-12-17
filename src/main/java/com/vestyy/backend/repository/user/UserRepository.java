@@ -17,9 +17,10 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     Optional<User> findByEmail(String email);
 
     Optional<User> findBySlug(String slug);
+
     boolean existsBySlug(String slug);
 
-    @Query(value = "select id from user_slug_lock where id = 1 for update", nativeQuery = true)
+    @Query(value = "SELECT id FROM user_slug_lock WHERE id = 1 for UPDATE", nativeQuery = true)
     Integer lockSlugAllocation();
 
     boolean existsByEmailIgnoreCase(String email);
@@ -28,8 +29,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     Optional<User> findForUpdateById(UUID id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select u from User u where lower(u.email) = lower(:email)")
-    Optional<User> lockByEmail(@Param("email") String email);
+    @Query("SELECT u FROM User u WHERE LOWER(u.email) = LOWER(:email)")
+    Optional<User> findUserForUpdateByEmail(@Param("email") String email);
 
     List<User> findAllByEmailIn(Collection<String> emails);
 }

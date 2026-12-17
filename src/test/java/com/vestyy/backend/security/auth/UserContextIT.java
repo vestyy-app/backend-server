@@ -1,7 +1,12 @@
 package com.vestyy.backend.security.auth;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import com.vestio.common.error.ResourceNotFoundException;
 import com.vestyy.backend.entity.user.User;
-import com.vestyy.backend.http.common.exception.ResourceNotFoundException;
 import com.vestyy.backend.service.common.AbstractServiceIT;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -11,11 +16,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 public class UserContextIT extends AbstractServiceIT {
 

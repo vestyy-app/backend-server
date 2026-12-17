@@ -1,5 +1,14 @@
 package com.vestyy.backend.service.asset;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
 import com.vestyy.backend.config.asset.ImageUploadProperties;
 import com.vestyy.backend.service.asset.AssetService.UploadedAsset;
 import java.io.IOException;
@@ -18,15 +27,6 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.util.unit.DataSize;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class AssetServiceTest {
@@ -77,8 +77,8 @@ class AssetServiceTest {
     @Test
     void rejectsEntireBatchBeforeUploadingIfAnyImageExceedsLimit() {
         MockMultipartFile valid = new MockMultipartFile("images", "valid.png", "image/png", new byte[1]);
-        MockMultipartFile oversized = new MockMultipartFile(
-                "images", "large.png", "image/png", new byte[MAX_IMAGE_BYTES + 1]);
+        MockMultipartFile oversized =
+                new MockMultipartFile("images", "large.png", "image/png", new byte[MAX_IMAGE_BYTES + 1]);
 
         assertUploadRejected(List.of(valid, oversized), HttpStatus.CONTENT_TOO_LARGE);
     }
@@ -111,8 +111,7 @@ class AssetServiceTest {
         String firstKey = "listings/test/first/original.png";
         String secondKey = "listings/test/second/original.png";
         List<UploadedAsset> assets = List.of(
-                new UploadedAsset(UUID.randomUUID(), firstKey),
-                new UploadedAsset(UUID.randomUUID(), secondKey));
+                new UploadedAsset(UUID.randomUUID(), firstKey), new UploadedAsset(UUID.randomUUID(), secondKey));
 
         assetService.queueListingImageOptimization(userId, listingId, assets);
 
@@ -122,7 +121,8 @@ class AssetServiceTest {
 
     private void assertUploadRejected(List<MultipartFile> files, HttpStatus expectedStatus) {
         assertThatThrownBy(() -> assetService.uploadListingImages(listingId, files))
-                .isInstanceOfSatisfying(ResponseStatusException.class,
+                .isInstanceOfSatisfying(
+                        ResponseStatusException.class,
                         exception -> assertThat(exception.getStatusCode()).isEqualTo(expectedStatus));
         verifyNoInteractions(storage, eventPublisher);
     }

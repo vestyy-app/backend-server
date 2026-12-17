@@ -1,13 +1,8 @@
 package com.vestyy.backend.controller.catalog;
 
 import com.vestyy.backend.dto.catalog.CategoryDto;
-import com.vestyy.backend.entity.catalog.Category;
-import com.vestyy.backend.mapper.catalog.CategoryMapper;
-import com.vestyy.backend.repository.catalog.CategoryRepository;
+import com.vestyy.backend.service.catalog.CatalogService;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.ResponseEntity;
@@ -20,28 +15,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class CategoryController {
 
-    private final CategoryRepository categoryRepository;
-    private final CategoryMapper categoryMapper;
+    private final CatalogService catalogService;
 
     @GetMapping
     @Cacheable("categories")
     public ResponseEntity<List<CategoryDto>> getAllCategories() {
-        List<Category> allCategories = categoryRepository.findAll();
-        List<CategoryDto> dtos = allCategories.stream()
-                .map(categoryMapper::toDto)
-                .toList();
-
-        Map<UUID, List<CategoryDto>> childrenByParent = dtos.stream()
-                .filter(dto -> dto.getParentId() != null)
-                .collect(Collectors.groupingBy(CategoryDto::getParentId));
-
-        dtos.forEach(dto -> {
-            List<CategoryDto> children = childrenByParent.get(dto.getId());
-            if (dto.getParentId() == null || children != null) {
-                dto.setSubCategories(children == null ? List.of() : children);
-            }
-        });
-
-        return ResponseEntity.ok(dtos.stream().filter(dto -> dto.getParentId() == null).toList());
+        return ResponseEntity.ok(catalogService.getAllCategories());
     }
 }

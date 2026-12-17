@@ -1,0 +1,22 @@
+databaseChangeLog:
+  - changeSet:
+      id: add-user-account-type
+      author: codex
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: account_type
+                  type: VARCHAR(16)
+                  defaultValue: REGULAR
+                  constraints:
+                    nullable: false
+        - sql:
+            sql: ALTER TABLE users ADD CONSTRAINT ck_user_account_type CHECK (account_type IN ('REGULAR', 'PRO'));
+      rollback:
+        - sql:
+            sql: ALTER TABLE users DROP CONSTRAINT ck_user_account_type;
+        - dropColumn:
+            tableName: users
+            columnName: account_type

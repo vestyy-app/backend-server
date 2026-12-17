@@ -5,7 +5,7 @@ import com.vestyy.backend.dto.common.PaginatedResult;
 import com.vestyy.backend.dto.listing.ListingDto;
 import com.vestyy.backend.dto.listing.ListingSearchFilters;
 import com.vestyy.backend.dto.listing.ListingSummaryDto;
-import com.vestyy.backend.security.auth.AuthRequired;
+import com.vestyy.backend.security.auth.annotations.AuthRequired;
 import com.vestyy.backend.service.listing.ListingService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -19,8 +19,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * REST controller for managing product listings.
- * Provides endpoints for creating, retrieving, updating, and deleting listings.
+ * REST controller for managing product listings. Provides endpoints for creating, retrieving,
+ * updating, and deleting listings.
  */
 @RestController
 @RequestMapping("/api/listings")
@@ -43,15 +43,19 @@ public class ListingController {
 
     @AuthRequired
     @PostMapping(path = "/{id}/assets", consumes = "multipart/form-data")
-    public ResponseEntity<ListingDto> uploadListingAssets(@PathVariable UUID id,
-                                                           @RequestParam("images") @Size(min = 1, message = "At least one non-empty image is required") List<MultipartFile> images) {
+    public ResponseEntity<ListingDto> uploadListingAssets(
+            @PathVariable UUID id,
+            @RequestParam("images") @Size(min = 1, message = "At least one non-empty image is required")
+                    List<MultipartFile> images) {
         return ResponseEntity.ok(listingService.uploadAssets(id, images));
     }
 
     @AuthRequired
     @PutMapping(path = "/{id}/assets", consumes = "multipart/form-data")
-    public ResponseEntity<ListingDto> replaceListingAssets(@PathVariable UUID id,
-                                                          @RequestParam("images") @Size(min = 1, message = "At least one non-empty image is required") List<MultipartFile> images) {
+    public ResponseEntity<ListingDto> replaceListingAssets(
+            @PathVariable UUID id,
+            @RequestParam("images") @Size(min = 1, message = "At least one non-empty image is required")
+                    List<MultipartFile> images) {
         return ResponseEntity.ok(listingService.replaceAssets(id, images));
     }
 
@@ -67,14 +71,16 @@ public class ListingController {
     }
 
     @GetMapping("/{id}/suggestions")
-    public ResponseEntity<PaginatedResult<ListingSummaryDto>> getSuggestions(@PathVariable UUID id,
+    public ResponseEntity<PaginatedResult<ListingSummaryDto>> getSuggestions(
+            @PathVariable UUID id,
             @RequestParam(defaultValue = "4") @Min(1) @Max(24) int size,
             @RequestParam(defaultValue = "0") @Min(0) int page) {
         return ResponseEntity.ok(listingService.getSuggestions(id, size, page));
     }
 
     @GetMapping("/{id}/publisher-listings")
-    public ResponseEntity<PaginatedResult<ListingSummaryDto>> getPublisherListings(@PathVariable UUID id,
+    public ResponseEntity<PaginatedResult<ListingSummaryDto>> getPublisherListings(
+            @PathVariable UUID id,
             @RequestParam(defaultValue = "4") @Min(1) @Max(24) int size,
             @RequestParam(defaultValue = "0") @Min(0) int page) {
         return ResponseEntity.ok(listingService.getPublisherListings(id, size, page));
@@ -111,7 +117,7 @@ public class ListingController {
     /**
      * Endpoint to update an existing listing.
      *
-     * @param id  The UUID of the listing to update.
+     * @param id The UUID of the listing to update.
      * @param dto The updated listing data.
      * @return A response entity containing the updated listing DTO.
      */
@@ -190,5 +196,4 @@ public class ListingController {
             @RequestParam(defaultValue = "0") @Min(0) int page) {
         return ResponseEntity.ok(listingService.getListingsForCurrentUser(size, page, status));
     }
-
 }

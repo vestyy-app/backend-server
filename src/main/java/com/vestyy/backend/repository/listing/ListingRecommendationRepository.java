@@ -39,8 +39,9 @@ public interface ListingRecommendationRepository extends Repository<Listing, UUI
     /**
      * Ranks alternatives by category, title similarity and shared city, excluding the source.
      * Similar category titles with a shared city rank first, followed by similar category titles,
-     * category plus city, category alone and city alone. Similarity, creation time and ID break ties.
-     * Each publisher contributes at most two candidates before pagination; the total applies the same cap.
+     * category plus city, category alone and city alone. Similarity, creation time and ID break
+     * ties. Each publisher contributes at most two candidates before pagination; the total applies
+     * the same cap.
      *
      * @param id source listing ID
      * @param status required visibility status for both source and candidate listings
@@ -49,65 +50,72 @@ public interface ListingRecommendationRepository extends Repository<Listing, UUI
      * @return ranked scalar summaries and the publisher-capped total
      */
     @Query(value = """
-            SELECT new com.vestyy.backend.dto.listing.ListingSummaryDto(
-                l.id, l.title, l.price, l.condition, l.status,
-                seller.id, seller.slug, seller.firstName, seller.lastName, seller.profileImageKey,
-                cover, l.createdAt, category.name, substring(l.description, 1, 160))
-            FROM (
-                SELECT scored.listingId AS listingId, scored.createdAt AS createdAt,
-                    scored.tier AS tier, scored.titleScore AS titleScore,
-                    row_number() OVER (
-                        PARTITION BY scored.publisherId
-                        ORDER BY scored.tier, scored.titleScore DESC, scored.createdAt DESC, scored.listingId DESC
-                    ) AS publisherRank
-                FROM (
-                    SELECT l.id AS listingId, l.user.id AS publisherId, l.createdAt AS createdAt,
-                        CASE
-                            WHEN l.category.id = source.category.id
-                                AND cast(function('similarity', l.normalizedTitle, source.normalizedTitle) as double) >= :similarityThreshold
-                                AND l.id IN (
-                                    SELECT localListing.id FROM Listing localListing JOIN localListing.cities localCity
-                                    WHERE localCity.id IN (
-                                        SELECT sourceCity.id FROM Listing sourceListing JOIN sourceListing.cities sourceCity
-                                        WHERE sourceListing.id = :id
-                                    )
-                                ) THEN 0
-                            WHEN l.category.id = source.category.id
-                                AND cast(function('similarity', l.normalizedTitle, source.normalizedTitle) as double) >= :similarityThreshold THEN 1
-                            WHEN l.category.id = source.category.id
-                                AND l.id IN (
-                                    SELECT localListing.id FROM Listing localListing JOIN localListing.cities localCity
-                                    WHERE localCity.id IN (
-                                        SELECT sourceCity.id FROM Listing sourceListing JOIN sourceListing.cities sourceCity
-                                        WHERE sourceListing.id = :id
-                                    )
-                                ) THEN 2
-                            WHEN l.category.id = source.category.id THEN 3
-                            ELSE 4
-                        END AS tier,
-                        cast(function('similarity', l.normalizedTitle, source.normalizedTitle) as double) AS titleScore
-            """ + SUGGESTION_CANDIDATES + """
-                ) scored
-            ) ranked
-            JOIN Listing l ON l.id = ranked.listingId
-            JOIN l.user seller JOIN l.category category
-            LEFT JOIN l.assetKeys cover ON index(cover) = 0
-            WHERE ranked.publisherRank <= 2
-            ORDER BY ranked.tier, ranked.titleScore DESC, ranked.createdAt DESC, ranked.listingId DESC
-            """, countQuery = """
-            SELECT coalesce(sum(CASE WHEN publishers.matchCount > 2 THEN 2 ELSE publishers.matchCount END), 0)
-            FROM (
-                SELECT count(l.id) AS matchCount
-            """ + SUGGESTION_CANDIDATES + """
-                GROUP BY l.user.id
-            ) publishers
-            """)
-    Page<ListingSummaryDto> suggestions(@Param("id") UUID id, @Param("status") ListingStatus status,
-            @Param("similarityThreshold") double similarityThreshold, Pageable pageable);
+                    SELECT NEW com.vestyy.backend.dto.listing.ListingSummaryDto(
+                        l.id, l.title, l.price, l.condition, l.status,
+                        seller.id, CASE WHEN shop.id IS NOT NULL THEN shop.slug ELSE seller.slug END,
+                        CASE WHEN shop.id IS NOT NULL THEN shop.shopName ELSE seller.firstName END, CASE WHEN shop.id IS NOT NULL THEN NULL ELSE seller.lastName END, CASE WHEN shop.id IS NOT NULL THEN shop.profileImageKey ELSE seller.profileImageKey END,
+                        cover, l.createdAt, category.name,
+                        shop.id, CASE WHEN shop.id IS NOT NULL THEN shop.shopName ELSE TRIM(CONCAT(seller.firstName, ' ', seller.lastName)) END,
+                        CASE WHEN shop.id IS NOT NULL THEN shop.createdAt ELSE seller.createdAt END,
+                        CASE WHEN shop.includeLocation = TRUE THEN shop.address ELSE NULL END)
+                    FROM (
+                        SELECT scored.listingId AS listingId, scored.createdAt AS createdAt,
+                            scored.tier AS tier, scored.titleScore AS titleScore,
+                            ROW_NUMBER() OVER (
+                                PARTITION BY scored.publisherId
+                                ORDER BY scored.tier, scored.titleScore DESC, scored.createdAt DESC, scored.listingId DESC
+                            ) AS publisherRank
+                        FROM (
+                            SELECT l.id AS listingId, CONCAT(CASE WHEN l.store.id IS NULL THEN 'user:' ELSE 'store:' END, CAST(COALESCE(l.store.id, l.user.id) AS string)) AS publisherId, l.createdAt AS createdAt,
+                                CASE
+                                    WHEN l.category.id = source.category.id
+                                        AND CAST(FUNCTION('similarity', l.normalizedTitle, source.normalizedTitle) AS double) >= :similarityThreshold
+                                        AND l.id IN (
+                                            SELECT localListing.id FROM Listing localListing JOIN localListing.cities localCity
+                                            WHERE localCity.id IN (
+                                                SELECT sourceCity.id FROM Listing sourceListing JOIN sourceListing.cities sourceCity
+                                                WHERE sourceListing.id = :id
+                                            )
+                                        ) THEN 0
+                                    WHEN l.category.id = source.category.id
+                                        AND CAST(FUNCTION('similarity', l.normalizedTitle, source.normalizedTitle) AS double) >= :similarityThreshold THEN 1
+                                    WHEN l.category.id = source.category.id
+                                        AND l.id IN (
+                                            SELECT localListing.id FROM Listing localListing JOIN localListing.cities localCity
+                                            WHERE localCity.id IN (
+                                                SELECT sourceCity.id FROM Listing sourceListing JOIN sourceListing.cities sourceCity
+                                                WHERE sourceListing.id = :id
+                                            )
+                                        ) THEN 2
+                                    WHEN l.category.id = source.category.id THEN 3
+                                    ELSE 4
+                                END AS tier,
+                                CAST(FUNCTION('similarity', l.normalizedTitle, source.normalizedTitle) AS double) AS titleScore
+                    """ + SUGGESTION_CANDIDATES + """
+                                ) scored
+                            ) ranked
+                            JOIN Listing l ON l.id = ranked.listingId
+                            LEFT JOIN l.user seller LEFT JOIN l.store shop JOIN l.category category
+                            LEFT JOIN l.assetKeys cover ON INDEX(cover) = 0
+                            WHERE ranked.publisherRank <= 2
+                            ORDER BY ranked.tier, ranked.titleScore DESC, ranked.createdAt DESC, ranked.listingId DESC
+                            """, countQuery = """
+                    SELECT COALESCE(SUM(CASE WHEN publishers.matchCount > 2 THEN 2 ELSE publishers.matchCount END), 0)
+                    FROM (
+                        SELECT COUNT(l.id) AS matchCount
+                    """ + SUGGESTION_CANDIDATES + """
+                                GROUP BY l.store.id, CASE WHEN l.store.id IS NULL THEN l.user.id ELSE NULL END
+                            ) publishers
+                            """)
+    Page<ListingSummaryDto> suggestions(
+            @Param("id") UUID id,
+            @Param("status") ListingStatus status,
+            @Param("similarityThreshold") double similarityThreshold,
+            Pageable pageable);
 
     /**
-     * Lists the source publisher's other listings with the requested status, newest first.
-     * Unlike recommendations, these results have no two-listing limit per publisher.
+     * Lists the source publisher's other listings with the requested status, newest first. Unlike
+     * recommendations, these results have no two-listing limit per publisher.
      *
      * @param id source listing ID to exclude from results
      * @param status required status for the source and its publisher's other listings
@@ -115,26 +123,35 @@ public interface ListingRecommendationRepository extends Repository<Listing, UUI
      * @return scalar publisher listing summaries and the complete matching total
      */
     @Query(value = """
-            SELECT new com.vestyy.backend.dto.listing.ListingSummaryDto(
-                l.id, l.title, l.price, l.condition, l.status,
-                seller.id, seller.slug, seller.firstName, seller.lastName, seller.profileImageKey,
-                cover, l.createdAt, category.name, substring(l.description, 1, 160))
-            FROM Listing l
-            JOIN l.user seller JOIN l.category category
-            LEFT JOIN l.assetKeys cover ON index(cover) = 0
-            WHERE l.status = :status AND l.id <> :id
-                AND l.user.id = (
-                    SELECT source.user.id FROM Listing source WHERE source.id = :id AND source.status = :status
-                )
-            ORDER BY l.createdAt DESC, l.id DESC
-            """, countQuery = """
-            SELECT count(l.id) FROM Listing l
-            WHERE l.status = :status AND l.id <> :id
-                AND l.user.id = (
-                    SELECT source.user.id FROM Listing source WHERE source.id = :id AND source.status = :status
-                )
-            """)
-    Page<ListingSummaryDto> publisherListings(@Param("id") UUID id, @Param("status") ListingStatus status, Pageable pageable);
+                    SELECT NEW com.vestyy.backend.dto.listing.ListingSummaryDto(
+                        l.id, l.title, l.price, l.condition, l.status,
+                        seller.id, CASE WHEN shop.id IS NOT NULL THEN shop.slug ELSE seller.slug END,
+                        CASE WHEN shop.id IS NOT NULL THEN shop.shopName ELSE seller.firstName END, CASE WHEN shop.id IS NOT NULL THEN NULL ELSE seller.lastName END, CASE WHEN shop.id IS NOT NULL THEN shop.profileImageKey ELSE seller.profileImageKey END,
+                        cover, l.createdAt, category.name,
+                        shop.id, CASE WHEN shop.id IS NOT NULL THEN shop.shopName ELSE TRIM(CONCAT(seller.firstName, ' ', seller.lastName)) END,
+                        CASE WHEN shop.id IS NOT NULL THEN shop.createdAt ELSE seller.createdAt END,
+                        CASE WHEN shop.includeLocation = TRUE THEN shop.address ELSE NULL END)
+                    FROM Listing l
+                    LEFT JOIN l.user seller LEFT JOIN l.store shop JOIN l.category category
+                    LEFT JOIN l.assetKeys cover ON INDEX(cover) = 0
+                    WHERE l.status = :status AND l.id <> :id
+                        AND ((l.store IS NULL AND l.user.id = (
+                            SELECT source.user.id FROM Listing source WHERE source.id = :id AND source.status = :status AND source.store IS NULL
+                        )) OR l.store.id = (
+                            SELECT source.store.id FROM Listing source WHERE source.id = :id AND source.status = :status
+                        ))
+                    ORDER BY l.createdAt DESC, l.id DESC
+                    """, countQuery = """
+                    SELECT COUNT(l.id) FROM Listing l
+                    WHERE l.status = :status AND l.id <> :id
+                        AND ((l.store IS NULL AND l.user.id = (
+                            SELECT source.user.id FROM Listing source WHERE source.id = :id AND source.status = :status AND source.store IS NULL
+                        )) OR l.store.id = (
+                            SELECT source.store.id FROM Listing source WHERE source.id = :id AND source.status = :status
+                        ))
+                    """)
+    Page<ListingSummaryDto> publisherListings(
+            @Param("id") UUID id, @Param("status") ListingStatus status, Pageable pageable);
 
     /**
      * Loads color values only for the selected listing IDs, in deterministic listing/value order.
@@ -143,7 +160,7 @@ public interface ListingRecommendationRepository extends Repository<Listing, UUI
      * @return scalar listing/value pairs for summary enrichment
      */
     @Query("""
-            SELECT new com.vestyy.backend.dto.listing.ListingSummaryValueDto(l.id, color)
+            SELECT NEW com.vestyy.backend.dto.listing.ListingSummaryValueDto(l.id, color)
             FROM Listing l JOIN l.colors color WHERE l.id IN :ids ORDER BY l.id, color
             """)
     List<ListingSummaryValueDto> colors(@Param("ids") List<UUID> ids);
@@ -155,7 +172,7 @@ public interface ListingRecommendationRepository extends Repository<Listing, UUI
      * @return scalar listing/value pairs for summary enrichment
      */
     @Query("""
-            SELECT new com.vestyy.backend.dto.listing.ListingSummaryValueDto(l.id, city.name)
+            SELECT NEW com.vestyy.backend.dto.listing.ListingSummaryValueDto(l.id, city.name)
             FROM Listing l JOIN l.cities city WHERE l.id IN :ids ORDER BY l.id, city.name, city.id
             """)
     List<ListingSummaryValueDto> cities(@Param("ids") List<UUID> ids);
@@ -167,7 +184,7 @@ public interface ListingRecommendationRepository extends Repository<Listing, UUI
      * @return scalar listing/value pairs for summary enrichment
      */
     @Query("""
-            SELECT new com.vestyy.backend.dto.listing.ListingSummaryValueDto(l.id, size.name)
+            SELECT NEW com.vestyy.backend.dto.listing.ListingSummaryValueDto(l.id, size.name)
             FROM Listing l JOIN l.sizes size WHERE l.id IN :ids ORDER BY l.id, size.name, size.id
             """)
     List<ListingSummaryValueDto> sizes(@Param("ids") List<UUID> ids);

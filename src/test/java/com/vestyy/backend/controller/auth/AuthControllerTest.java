@@ -1,16 +1,5 @@
 package com.vestyy.backend.controller.auth;
 
-import com.vestyy.backend.controller.common.AbstractControllerTest;
-import com.vestyy.backend.dto.auth.JwtResponseDto;
-import com.vestyy.backend.dto.auth.LoginRequestDto;
-import com.vestyy.backend.dto.auth.SignupRequestDto;
-import com.vestyy.backend.http.common.exception.UnAuthorizedException;
-import com.vestyy.backend.service.auth.AuthService;
-import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
@@ -20,6 +9,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.vestio.common.error.UnauthorizedException;
+import com.vestyy.backend.controller.common.AbstractControllerTest;
+import com.vestyy.backend.dto.auth.JwtResponseDto;
+import com.vestyy.backend.dto.auth.LoginRequestDto;
+import com.vestyy.backend.dto.auth.SignupRequestDto;
+import com.vestyy.backend.service.auth.AuthService;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
 public class AuthControllerTest extends AbstractControllerTest {
 
     @MockitoBean
@@ -28,10 +27,13 @@ public class AuthControllerTest extends AbstractControllerTest {
     @Test
     void forgotPasswordReturnsEmailNotFoundForUnknownAccounts() throws Exception {
         mockMvc.perform(post("/api/auth/forgot-password")
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"test@example.com\"}"))
-                .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"));
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"test@example.com\"}"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"));
         mockMvc.perform(post("/api/auth/forgot-password")
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"missing@example.com\"}"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"missing@example.com\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("ERR_EMAIL_NOT_FOUND"))
                 .andExpect(jsonPath("$.message").value("Your email wasn't found."));
@@ -39,23 +41,37 @@ public class AuthControllerTest extends AbstractControllerTest {
 
     @Test
     void resetPasswordReturnsEmailNotFoundForUnknownAccounts() throws Exception {
-        mockMvc.perform(post("/api/auth/reset-password").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"missing@example.com\",\"pin\":\"123456\",\"newPassword\":\"NewPassword123!\"}"))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value("ERR_EMAIL_NOT_FOUND"));
+        mockMvc.perform(
+                        post("/api/auth/reset-password")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"email\":\"missing@example.com\",\"pin\":\"123456\",\"newPassword\":\"NewPassword123!\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("ERR_EMAIL_NOT_FOUND"));
     }
 
     @Test
     void invalidResetCodeIsRejectedWithoutAuthentication() throws Exception {
-        mockMvc.perform(post("/api/auth/reset-password").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"test@example.com\",\"pin\":\"123456\",\"newPassword\":\"NewPassword123!\"}"))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value("ERR_INVALID_RESET_PIN"));
+        mockMvc.perform(
+                        post("/api/auth/reset-password")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"email\":\"test@example.com\",\"pin\":\"123456\",\"newPassword\":\"NewPassword123!\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("ERR_INVALID_RESET_PIN"));
     }
 
     @Test
     void resetValidationNeverReturnsPasswordOrPinValues() throws Exception {
-        var response = mockMvc.perform(post("/api/auth/reset-password").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"test@example.com\",\"pin\":\"secret-pin-value\",\"newPassword\":\"secret-weak-password\"}"))
-                .andExpect(status().isBadRequest()).andReturn().getResponse().getContentAsString();
+        String response = mockMvc.perform(
+                        post("/api/auth/reset-password")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"email\":\"test@example.com\",\"pin\":\"secret-pin-value\",\"newPassword\":\"secret-weak-password\"}"))
+                .andExpect(status().isBadRequest())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         assertFalse(response.contains("secret-weak-password"));
         assertFalse(response.contains("secret-pin-value"));
     }
@@ -117,14 +133,19 @@ public class AuthControllerTest extends AbstractControllerTest {
 
     @Test
     public void refreshShouldReturnTokensWithoutAnAccessToken() throws Exception {
-        when(authService.refresh("mock-refresh")).thenReturn(JwtResponseDto.builder()
-                .accessToken("new-access").idToken("new-id").expiresIn(3600L).tokenType("Bearer").build());
+        when(authService.refresh("mock-refresh"))
+                .thenReturn(JwtResponseDto.builder()
+                        .accessToken("new-access")
+                        .idToken("new-id")
+                        .expiresIn(3600L)
+                        .tokenType("Bearer")
+                        .build());
 
         mockMvc.perform(post("/api/auth/refresh")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"refreshToken":"mock-refresh"}
-                                """))
+                                        {"refreshToken":"mock-refresh"}
+                                        """))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.accessToken").value("new-access"));
@@ -132,13 +153,13 @@ public class AuthControllerTest extends AbstractControllerTest {
 
     @Test
     public void refreshShouldRejectExpiredTokens() throws Exception {
-        when(authService.refresh("expired-refresh")).thenThrow(new UnAuthorizedException("Expired refresh token."));
+        when(authService.refresh("expired-refresh")).thenThrow(new UnauthorizedException("Expired refresh token."));
 
         mockMvc.perform(post("/api/auth/refresh")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"refreshToken":"expired-refresh"}
-                                """))
+                                        {"refreshToken":"expired-refresh"}
+                                        """))
                 .andExpect(status().isUnauthorized());
     }
 }

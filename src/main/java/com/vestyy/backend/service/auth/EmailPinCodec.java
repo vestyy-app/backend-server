@@ -15,7 +15,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class EmailPinCodec {
     private static final SecureRandom RANDOM = new SecureRandom();
-    @Value("${cognito.client-secret}") private String secret;
+
+    @Value("${cognito.client-secret}")
+    private String secret;
 
     /**
      * Generates a cryptographically random, zero-padded six-digit email PIN.
@@ -53,6 +55,7 @@ public class EmailPinCodec {
      * @return true if the supplied PIN produces the stored hash
      */
     public boolean matches(UUID id, String hash, String pin) {
-        return MessageDigest.isEqual(hash.getBytes(StandardCharsets.UTF_8), hash(id, pin).getBytes(StandardCharsets.UTF_8));
+        return MessageDigest.isEqual(
+                hash.getBytes(StandardCharsets.UTF_8), hash(id, pin).getBytes(StandardCharsets.UTF_8));
     }
 }

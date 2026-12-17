@@ -1,5 +1,10 @@
 package com.vestyy.backend.controller.catalog;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.vestyy.backend.controller.common.AbstractControllerTest;
 import com.vestyy.backend.entity.catalog.Category;
 import java.util.UUID;
@@ -9,11 +14,6 @@ import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.interceptor.SimpleKey;
 
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 public class CategoryControllerTest extends AbstractControllerTest {
 
     @Autowired
@@ -22,10 +22,7 @@ public class CategoryControllerTest extends AbstractControllerTest {
     @Test
     public void getCategoriesShouldReturnHierarchicalCategories() throws Exception {
         // Setup hierarchical data
-        Category parent = Category.builder()
-                .id(UUID.randomUUID())
-                .name("Femme")
-                .build();
+        Category parent = Category.builder().id(UUID.randomUUID()).name("Femme").build();
         parent = categoryRepository.save(parent);
 
         Category child = Category.builder()
@@ -42,7 +39,8 @@ public class CategoryControllerTest extends AbstractControllerTest {
                 .andExpect(jsonPath("$").isArray())
                 .andExpect(jsonPath("$[?(@.name == 'Femme')]").exists())
                 .andExpect(jsonPath("$[?(@.name == 'Femme')].subCategories").isNotEmpty())
-                .andExpect(jsonPath("$[?(@.name == 'Femme')].subCategories[0].sizeGroup.name").value("Clothing"));
+                .andExpect(jsonPath("$[?(@.name == 'Femme')].subCategories[0].sizeGroup.name")
+                        .value("Clothing"));
 
         // Verify cache
         Cache categoriesCache = cacheManager.getCache("categories");

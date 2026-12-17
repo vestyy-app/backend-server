@@ -2,13 +2,13 @@ package com.vestyy.backend.service.notification;
 
 import com.vestio.common.entity.Notification;
 import com.vestio.common.entity.enums.NotificationType;
+import com.vestio.common.error.ResourceNotFoundException;
 import com.vestio.common.event.payload.ListingNotificationPayload;
 import com.vestio.common.event.payload.NotificationPayload;
 import com.vestio.common.publisher.AppSyncEventsPublisher;
 import com.vestyy.backend.dto.common.PaginatedResult;
 import com.vestyy.backend.dto.notification.NotificationDto;
-import com.vestyy.backend.http.common.ErrorCode;
-import com.vestyy.backend.http.common.exception.ResourceNotFoundException;
+import com.vestyy.backend.http.common.ApiErrorCode;
 import com.vestyy.backend.mapper.common.PaginationMapper;
 import com.vestyy.backend.repository.notification.NotificationRepository;
 import com.vestyy.backend.security.auth.UserContext;
@@ -35,8 +35,9 @@ public class NotificationService {
     private final UserContext userContext;
 
     /**
-     * Persists and flushes a notification, then waits for its realtime dispatch without a listing association.
-     * Dispatch failure propagates to the caller so the enclosing transaction can roll back.
+     * Persists and flushes a notification, then waits for its realtime dispatch without a listing
+     * association. Dispatch failure propagates to the caller so the enclosing transaction can roll
+     * back.
      *
      * @param userId recipient user ID
      * @param type notification type
@@ -50,8 +51,9 @@ public class NotificationService {
     }
 
     /**
-     * Persists and flushes a notification, then waits for its realtime dispatch with an optional listing association.
-     * Dispatch failure propagates to the caller so the enclosing transaction can roll back.
+     * Persists and flushes a notification, then waits for its realtime dispatch with an optional
+     * listing association. Dispatch failure propagates to the caller so the enclosing transaction
+     * can roll back.
      *
      * @param userId recipient user ID
      * @param type notification type
@@ -65,7 +67,8 @@ public class NotificationService {
         Notification notification = Notification.builder()
                 .userId(userId)
                 .type(type)
-                .payload(Objects.requireNonNull(payload, "Notification payload is required").toMap(objectMapper))
+                .payload(Objects.requireNonNull(payload, "Notification payload is required")
+                        .toMap(objectMapper))
                 .listingId(listingId)
                 .build();
         Notification saved = notificationRepository.saveAndFlush(notification);
@@ -112,30 +115,33 @@ public class NotificationService {
      */
     @Transactional(readOnly = true)
     public long unreadCount() {
-        return notificationRepository.countByUserIdAndReadAtIsNull(userContext.getCurrentUser().getId());
+        return notificationRepository.countByUserIdAndReadAtIsNull(
+                userContext.getCurrentUser().getId());
     }
 
     /**
-     * Marks a notification belonging to the current user as read. Preserves an existing read timestamp.
+     * Marks a notification belonging to the current user as read. Preserves an existing read
+     * timestamp.
      *
      * @param id notification ID
      * @return notification with its read timestamp
-     * @throws ResourceNotFoundException if the notification does not exist or belongs to another user
+     * @throws ResourceNotFoundException if the notification does not exist or belongs to another
+     *     user
      */
     @Transactional
     public NotificationDto markRead(UUID id) {
         UUID userId = userContext.getCurrentUser().getId();
         notificationRepository.markRead(id, userId, Instant.now());
-        return notificationRepository.findByIdAndUserId(id, userId).map(NotificationDto::from)
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.ERR_RESOURCE_NOT_FOUND, "Notification not found"));
+        return notificationRepository
+                .findByIdAndUserId(id, userId)
+                .map(NotificationDto::from)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(ApiErrorCode.ERR_RESOURCE_NOT_FOUND, "Notification not found"));
     }
 
-    /**
-     * Marks all currently unread notifications of the current user as read.
-     */
+    /** Marks all currently unread notifications of the current user as read. */
     @Transactional
     public void markAllRead() {
         notificationRepository.markAllRead(userContext.getCurrentUser().getId(), Instant.now());
     }
-
 }

@@ -48,6 +48,32 @@ public class S3AssetsService {
      * @param contentType image media type
      * @return image key relative to the configured users prefix
      */
+    public String putStoreImage(
+            UUID ownerId,
+            UUID storeId,
+            String kind,
+            UUID assetId,
+            byte[] content,
+            String extension,
+            String contentType) {
+        if (!"profile".equals(kind) && !"cover".equals(kind)) {
+            throw new IllegalArgumentException("Unknown store image type");
+        }
+        String key = ownerId + "/stores/" + storeId + "/" + kind + "/" + assetId + "." + extension;
+        putObject(awsProperties.s3().usersPrefix() + "/" + key, content, contentType);
+        return key;
+    }
+
+    public void deleteStoreImage(UUID ownerId, UUID storeId, String key) {
+        if (!key.startsWith(ownerId + "/stores/" + storeId + "/")) {
+            throw new IllegalArgumentException("Image must belong to the store");
+        }
+        s3Client.deleteObject(DeleteObjectRequest.builder()
+                .bucket(awsProperties.s3().assetsBucket())
+                .key(awsProperties.s3().usersPrefix() + "/" + key)
+                .build());
+    }
+
     public String putUserProfileImage(UUID userId, UUID assetId, byte[] content, String extension, String contentType) {
         String key = userId + "/profile/" + assetId + "." + extension;
         putObject(awsProperties.s3().usersPrefix() + "/" + key, content, contentType);
@@ -65,8 +91,10 @@ public class S3AssetsService {
         if (!key.startsWith(userId + "/profile/")) {
             throw new IllegalArgumentException("Profile image must belong to the current user");
         }
-        s3Client.deleteObject(DeleteObjectRequest.builder().bucket(awsProperties.s3().assetsBucket())
-                .key(awsProperties.s3().usersPrefix() + "/" + key).build());
+        s3Client.deleteObject(DeleteObjectRequest.builder()
+                .bucket(awsProperties.s3().assetsBucket())
+                .key(awsProperties.s3().usersPrefix() + "/" + key)
+                .build());
     }
 
     /**
@@ -100,8 +128,8 @@ public class S3AssetsService {
     }
 
     /**
-     * Reads a listing original from the flat layout, falling back to the legacy
-     * asset-ID/original layout only when the first lookup returns HTTP 404.
+     * Reads a listing original from the flat layout, falling back to the legacy asset-ID/original
+     * layout only when the first lookup returns HTTP 404.
      *
      * @param listingId listing ID
      * @param assetId asset ID
@@ -155,12 +183,15 @@ public class S3AssetsService {
         // Complete pagination before deleting so mutations cannot affect the listing cursor.
         for (S3Object object : listObjects(prefix)) {
             s3Client.deleteObject(DeleteObjectRequest.builder()
-                    .bucket(awsProperties.s3().assetsBucket()).key(object.key()).build());
+                    .bucket(awsProperties.s3().assetsBucket())
+                    .key(object.key())
+                    .build());
         }
     }
 
     private void putObject(String key, byte[] content, String contentType) {
-        s3Client.putObject(PutObjectRequest.builder()
+        s3Client.putObject(
+                PutObjectRequest.builder()
                         .bucket(awsProperties.s3().assetsBucket())
                         .key(key)
                         .contentType(contentType)
@@ -177,9 +208,9 @@ public class S3AssetsService {
     }
 
     private List<S3Object> listObjects(String prefix) {
-        return s3Client.listObjectsV2Paginator(request -> request
-                        .bucket(awsProperties.s3().assetsBucket())
-                        .prefix(prefix))
+        return s3Client
+                .listObjectsV2Paginator(request ->
+                        request.bucket(awsProperties.s3().assetsBucket()).prefix(prefix))
                 .contents()
                 .stream()
                 .toList();

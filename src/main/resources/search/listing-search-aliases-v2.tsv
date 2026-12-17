@@ -1,0 +1,63 @@
+# Frozen V2 fashion aliases. Canonical token<TAB>aliases separated by pipes.
+# Match whole phrases; longest match wins. Changes require a V3 dictionary and migration.
+tshirt	tshirts|t shirt|t shirts|tee|tees|tee shirt|tee shirts|تيشرت|تيشيرت|تي شيرت|تيشورت|التيشرت|التيشيرت
+shirt	shirts|chemise|chemises|قميص|قمصان|القميص|قميجة|القميجة|9amija|9mija|9amis|qamija
+hoodie	hoodies|hooded sweatshirt|hooded sweatshirts|sweat a capuche|sweats a capuche|sweat shirt a capuche|هودي|الهودي|سويت شيرت بقبعة
+sweatshirt	sweatshirts|sweat shirt|sweat shirts|sweat|sweats|سويت شيرت|سويتشيرت
+sweater	sweaters|jumper|jumpers|pullover|pullovers|pull over|pull overs|pull|pulls|كنزة|كنزات|الكنزة|تريكو|tricot
+cardigan	cardigans|gilet en maille|جيلي صوف|كارديغان|كارديجان
+jacket	jackets|veste|vestes|جاكيت|جاكيط|جاكيطة|الجاكيت|الجاكيطة|jakita
+coat	coats|manteau|manteaux|معطف|معاطف|المعطف|كابان|kabban
+blazer	blazers|بليزر
+pants	pant|trousers|trouser|pantalon|pantalons|سروال|سراول|السروال|serwal|seroual|sserwal
+jeans	jean|جينز|دجين|جين|الجنز
+shorts	short|شورت|شورط|الشورت
+dress	dresses|robe|robes|فستان|فساتين|الفستان|كسوة|كسوات|kswa
+skirt	skirts|jupe|jupes|تنورة|تنانير|التنورة
+suit	suits|costume|costumes|بدلة|بدلات|البدلة
+tracksuit	tracksuits|track suit|track suits|survetement|survetements|بدلة رياضية|سورفيت|سورفيتمون
+pajamas	pyjamas|pajama|pyjama|بيجامة|بيجامات|بيجاما|البيجامة
+djellaba	djellabas|jellaba|jellabas|جلابة|جلابه|الجلابة|جلابات
+caftan	caftans|kaftan|kaftans|قفطان|قفاطن|القفطان|9ftan
+takchita	takchitas|tekchita|تكشيطة|تقشيطة|التكشيطة
+gandoura	gandouras|قندورة|كندورة|القندورة
+jabador	jabadors|jabadour|جبادور|الجابادور
+belgha	belghas|balgha|babouche|babouches|بلغة|بلغه|البلغة
+shoes	shoe|chaussure|chaussures|حذاء|احذية|الحذاء|الاحذية|صباط|سباط|الصباط|sbat|sabat
+sneakers	sneaker|trainers|trainer|baskets|حذاء رياضي|احذية رياضية|سبرديلة|سبرديلات|سبرديلا|sberdila|sbrdila
+boots	boot|botte|bottes|بوط|بوت
+sandals	sandal|sandale|sandales|صندل|صنادل|الصندل
+heels	high heels|high heel|chaussures a talons|talons hauts|حذاء بكعب|احذية بكعب
+bag	bags|sac|sacs|حقيبة|حقائب|الحقيبة|شكارة|الشكارة|chkara
+handbag	handbags|hand bag|hand bags|sac a main|sacs a main|حقيبة يد|حقائب يد
+backpack	backpacks|back pack|back packs|sac a dos|sacs a dos|حقيبة ظهر|حقائب ظهر
+scarf	scarves|echarpe|echarpes|وشاح|اوشحة|الوشاح
+shawl	shawls|chale|chales|شال|شالات
+hat	hats|chapeau|chapeaux|قبعة|قبعات|القبعة
+cap	caps|casquette|casquettes|كاسكيطة|كاسكيط|كاسكيتة|kaskita
+belt	belts|ceinture|ceintures|حزام|احزمة|الحزام|سمطة|السمطة|semta
+socks	sock|chaussette|chaussettes|جورب|جوارب|الجوارب|تقاشر|t9acher|t9achr
+gloves	glove|gant|gants|قفاز|قفازات
+sunglasses	sun glasses|lunettes de soleil|نظارات شمسية
+watch	watches|montre|montres|ساعة يد|ساعات يد
+necklace	necklaces|collier|colliers|قلادة|قلادات
+bracelet	bracelets|سوار|اساور
+earrings	earring|boucles d oreilles|boucle d oreille|اقراط|حلق
+white	blanc|blanche|blancs|blanches|ابيض|بيضاء|بيض|byed|byad
+black	noir|noire|noirs|noires|اسود|سوداء|كحل|k7el|k7al
+blue	bleu|bleue|bleus|bleues|ازرق|زرقاء|زرق|zre9|zra9
+red	rouge|rouges|احمر|حمراء|حمر|7mer|7mar
+green	vert|verte|verts|vertes|اخضر|خضراء|خضر|khdar
+yellow	jaune|jaunes|اصفر|صفراء|صفر|sfar
+gray	grey|gris|grise|grises|رمادي|رمادية|رصاصي|rmadi
+brown	marron|marrons|brun|brune|بني|بنية|قهوي|9ehwi
+pink	rose|roses|وردي|وردية|زهري
+purple	violet|violette|violets|violettes|mauve|بنفسجي|موف
+beige	بيج
+orange	برتقالي|برتقالية
+cotton	coton|en coton|قطن|قطني
+linen	lin|en lin|كتان
+leather	cuir|en cuir|جلد|جلدي
+wool	laine|en laine|صوف|صوفي
+silk	soie|en soie|حرير
+velvet	velours|en velours|مخمل

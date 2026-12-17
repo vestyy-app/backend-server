@@ -2,7 +2,7 @@ package com.vestyy.backend.controller.user;
 
 import com.vestyy.backend.dto.user.UserPreferencesDto;
 import com.vestyy.backend.dto.user.UserProfileDto;
-import com.vestyy.backend.security.auth.AuthRequired;
+import com.vestyy.backend.security.auth.annotations.AuthRequired;
 import com.vestyy.backend.service.user.ProfileService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -10,10 +10,10 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * REST controller for managing user profiles.
- * Provides endpoints for retrieving the current user profile and managing preferences.
+ * REST controller for managing user profiles. Provides endpoints for retrieving the current user
+ * profile and managing preferences.
  */
-@AuthRequired
+@AuthRequired(storeRequired = false)
 @RestController
 @RequestMapping("/api/profile")
 @RequiredArgsConstructor
@@ -29,6 +29,11 @@ public class ProfileController {
     @GetMapping
     public ResponseEntity<UserProfileDto> getProfile() {
         return ResponseEntity.ok(profileService.getCurrentUserProfile());
+    }
+
+    @PostMapping("/upgrade-to-pro")
+    public ResponseEntity<UserProfileDto> upgradeToPro() {
+        return ResponseEntity.ok(profileService.upgradeToPro());
     }
 
     /** Deletes only the authenticated user's account and its dependent data. */

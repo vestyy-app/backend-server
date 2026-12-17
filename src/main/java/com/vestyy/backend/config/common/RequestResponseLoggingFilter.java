@@ -1,4 +1,3 @@
-
 package com.vestyy.backend.config.common;
 
 import jakarta.servlet.FilterChain;
@@ -21,23 +20,15 @@ public class RequestResponseLoggingFilter extends OncePerRequestFilter {
 
     @Override
     protected void doFilterInternal(
-            @NonNull HttpServletRequest request,
-            @NonNull HttpServletResponse response,
-            FilterChain filterChain
-    ) throws ServletException, IOException {
-
-        ContentCachingRequestWrapper requestWrapper =
-                new ContentCachingRequestWrapper(request, CONTENT_CACHE_LIMIT);
-
-        ContentCachingResponseWrapper responseWrapper =
-                new ContentCachingResponseWrapper(response);
-
+            @NonNull HttpServletRequest request, @NonNull HttpServletResponse response, FilterChain filterChain)
+            throws ServletException, IOException {
+        ContentCachingRequestWrapper requestWrapper = new ContentCachingRequestWrapper(request, CONTENT_CACHE_LIMIT);
+        ContentCachingResponseWrapper responseWrapper = new ContentCachingResponseWrapper(response);
         try {
             filterChain.doFilter(requestWrapper, responseWrapper);
         } finally {
             logRequest(requestWrapper);
             logResponse(requestWrapper, responseWrapper);
-
             responseWrapper.copyBodyToResponse();
         }
     }
@@ -45,30 +36,18 @@ public class RequestResponseLoggingFilter extends OncePerRequestFilter {
     private void logRequest(ContentCachingRequestWrapper request) {
         String method = request.getMethod();
         String uri = request.getRequestURI();
-
         int payloadLength = request.getContentAsByteArray().length;
-
-        log.info(
-                "[API Request] {} {} | Payload Length: {} bytes",
-                method,
-                uri,
-                payloadLength
-        );
+        log.info("[API Request] {} {} | Payload Length: {} bytes", method, uri, payloadLength);
     }
 
-    private void logResponse(
-            ContentCachingRequestWrapper request,
-            ContentCachingResponseWrapper response
-    ) {
+    private void logResponse(ContentCachingRequestWrapper request, ContentCachingResponseWrapper response) {
         int status = response.getStatus();
         int payloadLength = response.getContentAsByteArray().length;
-
         log.info(
                 "[API Response] {} {} | Status: {} | Payload Length: {} bytes",
                 request.getMethod(),
                 request.getRequestURI(),
                 status,
-                payloadLength
-        );
+                payloadLength);
     }
 }

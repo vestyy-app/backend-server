@@ -1,6 +1,5 @@
 package com.vestyy.backend.config.infrastructure;
 
-import com.vestyy.backend.config.infrastructure.AwsProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -15,16 +14,12 @@ public class AwsConfig {
 
     @Bean
     public S3Client s3Client(AwsProperties awsProperties) {
-        return S3Client.builder()
-                .region(Region.of(awsProperties.region()))
-                .build();
+        return S3Client.builder().region(Region.of(awsProperties.region())).build();
     }
 
     @Bean
     public SqsClient sqsClient(AwsProperties awsProperties) {
-        return SqsClient.builder()
-                .region(Region.of(awsProperties.region()))
-                .build();
+        return SqsClient.builder().region(Region.of(awsProperties.region())).build();
     }
 
     @Bean

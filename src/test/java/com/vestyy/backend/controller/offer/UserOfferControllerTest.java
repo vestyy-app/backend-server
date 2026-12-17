@@ -1,5 +1,11 @@
 package com.vestyy.backend.controller.offer;
 
+import static org.hamcrest.Matchers.contains;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.vestio.common.entity.enums.ContactType;
 import com.vestyy.backend.entity.listing.Listing;
 import com.vestyy.backend.entity.user.User;
@@ -8,12 +14,6 @@ import java.util.List;
 import java.util.UUID;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
-
-import static org.hamcrest.Matchers.contains;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class UserOfferControllerTest extends AbstractOfferControllerTest {
 
@@ -35,15 +35,19 @@ class UserOfferControllerTest extends AbstractOfferControllerTest {
         mockMvc.perform(get("/api/offers/sent").with(authenticatedUser(testUser)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
-                .andExpect(jsonPath("$.items[0].offer.userId").value(testUser.getId().toString()))
-                .andExpect(jsonPath("$.items[0].offer.listingId").value(otherListing.getId().toString()))
+                .andExpect(jsonPath("$.items[0].offer.userId")
+                        .value(testUser.getId().toString()))
+                .andExpect(jsonPath("$.items[0].offer.listingId")
+                        .value(otherListing.getId().toString()))
                 .andExpect(jsonPath("$.items[0].listingTitle").value("Other listing"));
 
         mockMvc.perform(get("/api/offers/received").with(authenticatedUser(testUser)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
-                .andExpect(jsonPath("$.items[0].offer.userId").value(buyer.getId().toString()))
-                .andExpect(jsonPath("$.items[0].offer.listingId").value(listing.getId().toString()))
+                .andExpect(
+                        jsonPath("$.items[0].offer.userId").value(buyer.getId().toString()))
+                .andExpect(jsonPath("$.items[0].offer.listingId")
+                        .value(listing.getId().toString()))
                 .andExpect(jsonPath("$.items[0].listingTitle").value("Listing"))
                 .andExpect(jsonPath("$.items[0].senderName").value("Offer Buyer"))
                 .andExpect(jsonPath("$.items[0].senderProfileImageKey").value(profileKey))
@@ -62,8 +66,8 @@ class UserOfferControllerTest extends AbstractOfferControllerTest {
                 .andExpect(status().isOk());
 
         submitOffer(buyer, listing.getId(), """
-                {"price":99999999999999999.99,"deliveryTypes":["MEETUP","DELIVERY","PARCEL"],"message":"Either works"}
-                """)
+                        {"price":99999999999999999.99,"deliveryTypes":["MEETUP","DELIVERY","PARCEL"],"message":"Either works"}
+                        """)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").exists())
                 .andExpect(jsonPath("$.userId").value(buyer.getId().toString()))
@@ -72,20 +76,22 @@ class UserOfferControllerTest extends AbstractOfferControllerTest {
                 .andExpect(jsonPath("$.message").value("Either works"))
                 .andExpect(jsonPath("$.createdAt").value(Matchers.endsWith("Z")));
 
-        UUID sentOffer = jdbcTemplate.queryForObject("""
-                SELECT offer_id FROM user_offers
-                WHERE user_id = ? AND listing_id = ? AND first_name = ? AND last_name = ?
-                """, UUID.class, buyer.getId(), listing.getId(), buyer.getFirstName(), buyer.getLastName());
-        UUID receivedOffer = jdbcTemplate.queryForObject("""
-                SELECT offer_id FROM users_offers
-                WHERE user_id = ? AND buyer_id = ? AND listing_id = ? AND message = ?
-                """, UUID.class, testUser.getId(), buyer.getId(), listing.getId(), "Either works");
+        UUID sentOffer = jdbcTemplate.queryForObject(
+                """
+                        SELECT offer_id FROM user_offers
+                        WHERE user_id = ? AND listing_id = ? AND first_name = ? AND last_name = ?
+                        """, UUID.class, buyer.getId(), listing.getId(), buyer.getFirstName(), buyer.getLastName());
+        UUID receivedOffer = jdbcTemplate.queryForObject(
+                """
+                        SELECT offer_id FROM users_offers
+                        WHERE user_id = ? AND buyer_id = ? AND listing_id = ? AND message = ?
+                        """, UUID.class, testUser.getId(), buyer.getId(), listing.getId(), "Either works");
         assertEquals(sentOffer, receivedOffer);
-        assertEquals(new BigDecimal("99999999999999999.99"),
-                jdbcTemplate.queryForObject("SELECT price FROM users_offers WHERE offer_id = ?",
-                        BigDecimal.class, receivedOffer));
+        assertEquals(
+                new BigDecimal("99999999999999999.99"),
+                jdbcTemplate.queryForObject(
+                        "SELECT price FROM users_offers WHERE offer_id = ?", BigDecimal.class, receivedOffer));
     }
-
 
     @Test
     void paginatesOnlyTheAuthenticatedUsersOffersAndValidatesBounds() throws Exception {
@@ -97,24 +103,30 @@ class UserOfferControllerTest extends AbstractOfferControllerTest {
         User otherBuyer = createBuyer("pagination-buyer@example.com");
         Listing unrelated = createTestListing("Other offer", otherOwner, testCity, testCategory);
         submitOffer(otherBuyer, unrelated.getId(), VALID_OFFER).andExpect(status().isCreated());
-        mockMvc.perform(get("/api/offers/received").with(authenticatedUser(testUser))
-                        .param("size", "2").param("page", "1"))
+        mockMvc.perform(get("/api/offers/received")
+                        .with(authenticatedUser(testUser))
+                        .param("size", "2")
+                        .param("page", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.totalElements").value(3))
                 .andExpect(jsonPath("$.totalPages").value(2))
                 .andExpect(jsonPath("$.page").value(1));
-        mockMvc.perform(get("/api/offers/sent").with(authenticatedUser(buyer))
-                        .param("size", "2").param("page", "0"))
+        mockMvc.perform(get("/api/offers/sent")
+                        .with(authenticatedUser(buyer))
+                        .param("size", "2")
+                        .param("page", "0"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.totalElements").value(3));
-        mockMvc.perform(get("/api/offers/sent").with(authenticatedUser(buyer))
-                        .param("size", "2").param("page", "2"))
+        mockMvc.perform(get("/api/offers/sent")
+                        .with(authenticatedUser(buyer))
+                        .param("size", "2")
+                        .param("page", "2"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(0))
                 .andExpect(jsonPath("$.totalElements").value(3));
-        for (String path : new String[]{"/api/offers/sent", "/api/offers/received"}) {
+        for (String path : new String[] {"/api/offers/sent", "/api/offers/received"}) {
             mockMvc.perform(get(path).with(authenticatedUser(testUser)).param("size", "101"))
                     .andExpect(status().isBadRequest());
             mockMvc.perform(get(path).with(authenticatedUser(testUser)).param("page", "-1"))

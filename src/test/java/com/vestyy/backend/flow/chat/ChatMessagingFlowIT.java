@@ -1,5 +1,9 @@
 package com.vestyy.backend.flow.chat;
 
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
 import com.vestio.common.event.ChatEvent;
 import com.vestyy.backend.dto.chat.SendMessageRequest;
 import com.vestyy.backend.entity.listing.Listing;
@@ -20,17 +24,24 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import static org.assertj.core.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
-
 class ChatMessagingFlowIT extends AbstractServiceIT {
-    @Autowired OfferService offers;
-    @Autowired OfferRepository offerRepository;
-    @Autowired ChatRepository chats;
-    @Autowired MessageRepository messages;
-    @Autowired ChatService chatService;
-    @Autowired PlatformTransactionManager transactions;
+    @Autowired
+    OfferService offers;
+
+    @Autowired
+    OfferRepository offerRepository;
+
+    @Autowired
+    ChatRepository chats;
+
+    @Autowired
+    MessageRepository messages;
+
+    @Autowired
+    ChatService chatService;
+
+    @Autowired
+    PlatformTransactionManager transactions;
 
     private Listing listing;
     private User buyer;
@@ -56,13 +67,16 @@ class ChatMessagingFlowIT extends AbstractServiceIT {
             chatService.send(chatId, request);
             verifyNoInteractions(publisher);
         });
-        for (UUID participant : new UUID[]{testUser.getId(), buyer.getId()}) {
-            verify(publisher).dispatchEvent(argThat(event -> event instanceof ChatEvent chatEvent
-                    && chatEvent.payload().chatId().equals(chatId)
-                    && chatEvent.payload().senderId().equals(buyer.getId())
-                    && chatEvent.payload().content().equals("Hello owner")
-                    && !chatEvent.payload().system()
-                    && chatEvent.payload().systemType() == null), eq(participant));
+        for (UUID participant : new UUID[] {testUser.getId(), buyer.getId()}) {
+            verify(publisher)
+                    .dispatchEvent(
+                            argThat(event -> event instanceof ChatEvent chatEvent
+                                    && chatEvent.payload().chatId().equals(chatId)
+                                    && chatEvent.payload().senderId().equals(buyer.getId())
+                                    && chatEvent.payload().content().equals("Hello owner")
+                                    && !chatEvent.payload().system()
+                                    && chatEvent.payload().systemType() == null),
+                            eq(participant));
         }
         verifyNoMoreInteractions(publisher);
         assertThat(messages.count()).isEqualTo(2);
@@ -99,8 +113,7 @@ class ChatMessagingFlowIT extends AbstractServiceIT {
         offer.setUser(buyer);
         offer.setPrice(new BigDecimal("125.50"));
         offer.setMessage("Can we meet?");
-        offer.setDeliveryTypes(new String[]{"MEETUP"});
+        offer.setDeliveryTypes(new String[] {"MEETUP"});
         offer = offerRepository.saveAndFlush(offer);
     }
-
 }

@@ -18,9 +18,5 @@ public class ErrorResponse {
     private String path;
     private List<FieldValidationError> validationErrors;
 
-    public record FieldValidationError(
-            String field,
-            String message,
-            Object rejectedValue
-    ){}
+    public record FieldValidationError(String field, String message, Object rejectedValue) {}
 }

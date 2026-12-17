@@ -1,3 +1,4 @@
+# Buyer offers and their selected delivery options.
 databaseChangeLog:
   - property:
       name: offerUuidDefault
@@ -19,6 +20,8 @@ databaseChangeLog:
       id: create-offers-domain
       author: youssef-laarossi
       changes:
+
+        # offers: A buyer offer for a listing, including price and lifecycle status.
         - createTable:
             tableName: offers
             columns:
@@ -120,6 +123,8 @@ databaseChangeLog:
                      sent.listing_id, sent.price, sent.delivery_types, sent.message, sent.created_at, sent.status
               FROM user_offers sent
               JOIN listings l ON l.id = sent.listing_id
+
+      # Remove dependent tables before their parent tables.
       rollback:
         - dropView:
             viewName: users_offers

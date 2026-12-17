@@ -11,5 +11,4 @@ public record PublicUserProfileDto(
         String lastName,
         String profileImageKey,
         String city,
-        Instant joinedAt
-) { }
+        Instant joinedAt) {}

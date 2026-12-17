@@ -32,9 +32,10 @@ public enum SystemMessageType {
                     throw new IllegalArgumentException("offer-accepted requires a finite numeric amount", exception);
                 }
                 if (!(params.get("currency") instanceof String currency) || !currency.matches("[A-Z]{3}")) {
-                    throw new IllegalArgumentException("offer-accepted requires a three-letter uppercase currency code");
+                    throw new IllegalArgumentException(
+                            "offer-accepted requires a three-letter uppercase currency code");
                 }
-                for (String name : new String[]{"ownerName", "buyerName", "listingTitle"}) {
+                for (String name : new String[] {"ownerName", "buyerName", "listingTitle"}) {
                     if (!(params.get(name) instanceof String)) {
                         throw new IllegalArgumentException("offer-accepted requires " + name);
                     }

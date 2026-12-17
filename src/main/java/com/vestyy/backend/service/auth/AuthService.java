@@ -1,19 +1,19 @@
 package com.vestyy.backend.service.auth;
 
+import com.vestio.common.error.BadRequestException;
+import com.vestio.common.error.InternalException;
+import com.vestio.common.error.UnauthorizedException;
 import com.vestyy.backend.dto.auth.JwtResponseDto;
 import com.vestyy.backend.dto.auth.LoginRequestDto;
 import com.vestyy.backend.dto.auth.SignupRequestDto;
-import com.vestyy.backend.entity.user.User;
-import com.vestyy.backend.service.user.UserSlugService;
 import com.vestyy.backend.entity.catalog.City;
-import com.vestyy.backend.repository.catalog.CityRepository;
-import com.vestyy.backend.http.common.exception.ResourceNotFoundException;
-import com.vestyy.backend.http.common.ErrorCode;
-import com.vestyy.backend.http.common.exception.BadRequestException;
-import com.vestyy.backend.http.common.exception.InternalException;
-import com.vestyy.backend.http.common.exception.UnAuthorizedException;
+import com.vestyy.backend.entity.user.AccountType;
+import com.vestyy.backend.entity.user.User;
+import com.vestyy.backend.http.common.ApiErrorCode;
 import com.vestyy.backend.mapper.user.UserMapper;
 import com.vestyy.backend.repository.user.UserRepository;
+import com.vestyy.backend.service.catalog.CatalogService;
+import com.vestyy.backend.service.user.UserSlugService;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Base64;
@@ -29,19 +29,19 @@ import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityPr
 import software.amazon.awssdk.services.cognitoidentityprovider.model.*;
 
 /**
- * Service responsible for user authentication and account management.
- * Integrates with AWS Cognito for identity management and maintains local user records.
+ * Service responsible for user authentication and account management. Integrates with AWS Cognito
+ * for identity management and maintains local user records.
  */
 @Service
 @RequiredArgsConstructor
 public class AuthService {
 
+    private final CatalogService catalogService;
     private final UserRepository userRepository;
-    private final CityRepository cityRepository;
     private final CognitoIdentityProviderClient cognitoClient;
     private final UserMapper userMapper;
     private final UserSlugService userSlugs;
-    private final EmailVerificationService verification;
+    private final AccountSecurityService accountSecurityService;
 
     @Value("${cognito.client-id}")
     private String clientId;
@@ -61,29 +61,33 @@ public class AuthService {
      * @return true if the local profile is active, false otherwise.
      */
     private boolean isLocalProfileActive() {
-        if (activeProfiles == null) return false;
+        if (activeProfiles == null) {
+            return false;
+        }
         return Arrays.asList(activeProfiles.split(",")).contains("local");
     }
 
     /**
-     * Registers a new user.
-     * Creates the user in AWS Cognito and saves a corresponding user record in the local database.
+     * Registers a new user. Creates the user in AWS Cognito and saves a corresponding user record
+     * in the local database.
      *
      * @param request The signup request containing user details and password.
-     * @throws BadRequestException if the email is already registered locally or in Cognito,
-     *                            or the password violates Cognito's password policy.
+     * @throws BadRequestException if the email is already registered locally or in Cognito, or the
+     *     password violates Cognito's password policy.
      */
     @Transactional
     public void signup(SignupRequestDto request) {
         if (userRepository.existsByEmailIgnoreCase(request.getEmail())) {
-            throw emailAlreadyRegistered();
+            throw new BadRequestException(
+                    ApiErrorCode.ERR_EMAIL_ALREADY_ASSOCIATED_WITH_ANOTHER_ACCOUNT,
+                    "This email is already associated with an account.");
         }
 
-        City city = request.getCityId() == null ? null : cityRepository.findById(request.getCityId())
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.ERR_RESOURCE_NOT_FOUND, "City not found"));
+        City city = request.getCityId() == null ? null : catalogService.getCity(request.getCityId());
 
         // 1. Create user in Cognito
-        AttributeType emailAttr = AttributeType.builder().name("email").value(request.getEmail()).build();
+        AttributeType emailAttr =
+                AttributeType.builder().name("email").value(request.getEmail()).build();
 
         String secretHash = calculateSecretHash(clientId, clientSecret, request.getEmail());
 
@@ -100,40 +104,44 @@ public class AuthService {
             response = cognitoClient.signUp(signUpRequest);
         } catch (UsernameExistsException duplicate) {
             // Cognito can retain an account after a local database reset or failed signup commit.
-            throw emailAlreadyRegistered();
+            throw new BadRequestException(
+                    ApiErrorCode.ERR_EMAIL_ALREADY_ASSOCIATED_WITH_ANOTHER_ACCOUNT,
+                    "This email is already associated with an account.");
         } catch (InvalidPasswordException invalidPassword) {
-            throw new BadRequestException(ErrorCode.ERR_PASSWORD_POLICY,
-                    "Use at least 12 characters, including uppercase and lowercase letters, a number, and a symbol (for example, ! or @).");
+            throw new BadRequestException(
+                    ApiErrorCode.ERR_PASSWORD_POLICY,
+                    "Use at least 12 characters, including uppercase and lowercase letters, a"
+                            + " number, and a symbol (for example, ! or @).");
         }
 
         // 2. Save user in local DB
-        User user = userMapper.signupRequestToUser(request);
-        user.setId(UUID.fromString(response.userSub()));
+        User user = userMapper.signupRequestToUser(request, UUID.fromString(response.userSub()));
+        user.setAccountType(request.getAccountType() == null ? AccountType.REGULAR : request.getAccountType());
         user.setCity(city);
         user.setSlug(userSlugs.allocate(user.getFirstName(), user.getLastName()));
 
         userRepository.save(user);
-        verification.issue(user);
-    }
-
-    private BadRequestException emailAlreadyRegistered() {
-        return new BadRequestException(ErrorCode.ERR_EMAIL_ALREADY_ASSOCIATED_WITH_ANOTHER_ACCOUNT,
-                "This email is already associated with an account.");
+        accountSecurityService.issueVerificationPin(user);
     }
 
     /**
-     * Authenticates a user and returns a set of JWT tokens.
-     * Uses Cognito's ADMIN_NO_SRP_AUTH flow.
+     * Authenticates a user and returns a set of JWT tokens. Uses Cognito's ADMIN_NO_SRP_AUTH flow.
      *
      * @param request The login request containing email and password.
      * @return The JWT response containing ID, access, and refresh tokens.
-     * @throws UnAuthorizedException if the local user is missing, email is unverified or credentials are invalid.
+     * @throws UnauthorizedException if the local user is missing, email is unverified or
+     *     credentials are invalid.
      */
     public JwtResponseDto login(LoginRequestDto request) {
-        User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new UnAuthorizedException("User not found or invalid credentials."));
+        User user = userRepository
+                .findByEmail(request.getEmail())
+                .orElseThrow(() -> new UnauthorizedException(
+                        ApiErrorCode.ERR_UNAUTHORIZED, "User not found or invalid credentials."));
 
-        if (!user.isEmailVerified()) throw new UnAuthorizedException(ErrorCode.ERR_EMAIL_NOT_VERIFIED, "Please confirm your email before signing in.");
+        if (!user.isEmailVerified()) {
+            throw new UnauthorizedException(
+                    ApiErrorCode.ERR_EMAIL_NOT_VERIFIED, "Please confirm your email before signing in.");
+        }
 
         String secretHash = calculateSecretHash(clientId, clientSecret, request.getEmail());
 
@@ -144,8 +152,7 @@ public class AuthService {
                 .authParameters(Map.of(
                         "USERNAME", request.getEmail(),
                         "PASSWORD", request.getPassword(),
-                        "SECRET_HASH", secretHash
-                ))
+                        "SECRET_HASH", secretHash))
                 .build();
 
         try {
@@ -153,10 +160,11 @@ public class AuthService {
             AuthenticationResultType result = authResponse.authenticationResult();
 
             JwtResponseDto tokens = toJwtResponse(result);
-            tokens.setDisplayName(new JwtResponseDto.DisplayName(user.getFirstName(), user.getLastName(), user.getProfileImageKey()));
+            tokens.setDisplayName(
+                    new JwtResponseDto.DisplayName(user.getFirstName(), user.getLastName(), user.getProfileImageKey()));
             return tokens;
         } catch (UserNotFoundException | NotAuthorizedException e) {
-            throw new UnAuthorizedException(ErrorCode.ERR_UNAUTHORIZED, "User not found or invalid credentials.");
+            throw new UnauthorizedException(ApiErrorCode.ERR_UNAUTHORIZED, "User not found or invalid credentials.");
         }
     }
 
@@ -165,7 +173,7 @@ public class AuthService {
      *
      * @param refreshToken refresh token issued by Cognito
      * @return new ID and access tokens, expiry and any rotated refresh token
-     * @throws UnAuthorizedException if Cognito rejects the token as invalid, expired or reused
+     * @throws UnauthorizedException if Cognito rejects the token as invalid, expired or reused
      */
     public JwtResponseDto refresh(String refreshToken) {
         GetTokensFromRefreshTokenRequest request = GetTokensFromRefreshTokenRequest.builder()
@@ -175,9 +183,10 @@ public class AuthService {
                 .build();
 
         try {
-            return toJwtResponse(cognitoClient.getTokensFromRefreshToken(request).authenticationResult());
+            return toJwtResponse(
+                    cognitoClient.getTokensFromRefreshToken(request).authenticationResult());
         } catch (NotAuthorizedException | UserNotFoundException | RefreshTokenReuseException e) {
-            throw new UnAuthorizedException(ErrorCode.ERR_UNAUTHORIZED, "Invalid or expired refresh token.");
+            throw new UnauthorizedException(ApiErrorCode.ERR_UNAUTHORIZED, "Invalid or expired refresh token.");
         }
     }
 
@@ -206,17 +215,16 @@ public class AuthService {
     /**
      * Calculates the HMAC-SHA256 secret hash required by AWS Cognito for clients with a secret.
      *
-     * @param userPoolClientId     The Cognito client ID.
+     * @param userPoolClientId The Cognito client ID.
      * @param userPoolClientSecret The Cognito client secret.
-     * @param userName             The username (email).
+     * @param userName The username (email).
      * @return The base64 encoded secret hash.
      * @throws InternalException if an error occurs during hash calculation.
      */
     public String calculateSecretHash(String userPoolClientId, String userPoolClientSecret, String userName) {
         final String HMAC_SHA256_ALGORITHM = "HmacSHA256";
-        SecretKeySpec signingKey = new SecretKeySpec(
-                userPoolClientSecret.getBytes(StandardCharsets.UTF_8),
-                HMAC_SHA256_ALGORITHM);
+        SecretKeySpec signingKey =
+                new SecretKeySpec(userPoolClientSecret.getBytes(StandardCharsets.UTF_8), HMAC_SHA256_ALGORITHM);
         try {
             Mac mac = Mac.getInstance(HMAC_SHA256_ALGORITHM);
             mac.init(signingKey);
@@ -224,7 +232,7 @@ public class AuthService {
             byte[] rawHmac = mac.doFinal(userPoolClientId.getBytes(StandardCharsets.UTF_8));
             return Base64.getEncoder().encodeToString(rawHmac);
         } catch (Exception e) {
-            throw new InternalException(ErrorCode.ERR_INTERNAL_SERVER_ERROR, "Error calculating secret hash", e);
+            throw new InternalException(ApiErrorCode.ERR_INTERNAL_SERVER_ERROR, "Error calculating secret hash", e);
         }
     }
 }

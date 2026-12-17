@@ -1,5 +1,14 @@
 package com.vestyy.backend.service.asset;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
 import com.vestyy.backend.config.infrastructure.AwsProperties;
 import com.vestyy.backend.config.infrastructure.AwsProperties.S3;
 import java.io.InputStream;
@@ -23,32 +32,24 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Object;
 import software.amazon.awssdk.services.s3.paginators.ListObjectsV2Iterable;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
-
 class S3AssetsServiceTest {
 
     private static final String BUCKET = "assets-test";
     private static final byte[] CONTENT = {1, 2, 3};
 
     private final S3Client s3 = mock(S3Client.class);
-    private final S3AssetsService assets = new S3AssetsService(
-            s3, new AwsProperties("ca-central-1", new S3(BUCKET, "users", "listings"), null));
+    private final S3AssetsService assets =
+            new S3AssetsService(s3, new AwsProperties("ca-central-1", new S3(BUCKET, "users", "listings"), null));
     private final UUID ownerId = UUID.randomUUID();
     private final UUID assetId = UUID.randomUUID();
 
     @Test
     void profileImageKeysAreRelativeWhileStorageUsesConfiguredPrefix() {
-        S3AssetsService customAssets = new S3AssetsService(s3,
-                new AwsProperties("ca-central-1", new S3(BUCKET, "user-assets", "listings"), null));
+        S3AssetsService customAssets = new S3AssetsService(
+                s3, new AwsProperties("ca-central-1", new S3(BUCKET, "user-assets", "listings"), null));
         String key = ownerId + "/profile/" + assetId + ".png";
-        assertThat(customAssets.putUserProfileImage(ownerId, assetId, CONTENT, "png", "image/png")).isEqualTo(key);
+        assertThat(customAssets.putUserProfileImage(ownerId, assetId, CONTENT, "png", "image/png"))
+                .isEqualTo(key);
         ArgumentCaptor<PutObjectRequest> upload = ArgumentCaptor.forClass(PutObjectRequest.class);
         verify(s3).putObject(upload.capture(), any(RequestBody.class));
         assertThat(upload.getValue().key()).isEqualTo("user-assets/" + key);
@@ -60,8 +61,9 @@ class S3AssetsServiceTest {
 
     @Test
     void cannotDeleteAnotherUsersRelativeProfileImage() {
-        assertThatIllegalArgumentException().isThrownBy(() ->
-                assets.deleteUserProfileImage(ownerId, UUID.randomUUID() + "/profile/" + assetId + ".png"));
+        assertThatIllegalArgumentException()
+                .isThrownBy(() ->
+                        assets.deleteUserProfileImage(ownerId, UUID.randomUUID() + "/profile/" + assetId + ".png"));
         verifyNoInteractions(s3);
     }
 
@@ -71,7 +73,8 @@ class S3AssetsServiceTest {
         ArgumentCaptor<RequestBody> body = ArgumentCaptor.forClass(RequestBody.class);
         ArgumentCaptor<PutObjectRequest> request = ArgumentCaptor.forClass(PutObjectRequest.class);
 
-        assertThat(assets.putUserAsset(ownerId, assetId, "Photo.PNG", CONTENT, "image/png")).isEqualTo(key);
+        assertThat(assets.putUserAsset(ownerId, assetId, "Photo.PNG", CONTENT, "image/png"))
+                .isEqualTo(key);
 
         verify(s3).putObject(request.capture(), body.capture());
         assertThat(request.getValue().bucket()).isEqualTo(BUCKET);
@@ -87,7 +90,8 @@ class S3AssetsServiceTest {
     void storesListingAssetWithoutExtensionWhenFilenameHasNoExtension(String filename) {
         String key = "listings/%s/%s".formatted(ownerId, assetId);
 
-        assertThat(assets.putListingAsset(ownerId, assetId, filename, CONTENT, "image/png")).isEqualTo(key);
+        assertThat(assets.putListingAsset(ownerId, assetId, filename, CONTENT, "image/png"))
+                .isEqualTo(key);
 
         verify(s3).putObject(any(PutObjectRequest.class), any(RequestBody.class));
     }
@@ -103,12 +107,16 @@ class S3AssetsServiceTest {
     @Test
     void downloadsUserAndListingAssetsFromTheirOwnPrefixes() {
         GetObjectRequest userRequest = downloadRequest("users");
-        GetObjectRequest listingRequest = GetObjectRequest.builder().bucket(BUCKET)
-                .key("listings/%s/%s.png".formatted(ownerId, assetId)).build();
-        when(s3.getObjectAsBytes(userRequest)).thenReturn(
-                ResponseBytes.fromByteArray(GetObjectResponse.builder().build(), CONTENT));
-        when(s3.getObjectAsBytes(listingRequest)).thenReturn(
-                ResponseBytes.fromByteArray(GetObjectResponse.builder().build(), new byte[]{4}));
+        GetObjectRequest listingRequest = GetObjectRequest.builder()
+                .bucket(BUCKET)
+                .key("listings/%s/%s.png".formatted(ownerId, assetId))
+                .build();
+        when(s3.getObjectAsBytes(userRequest))
+                .thenReturn(
+                        ResponseBytes.fromByteArray(GetObjectResponse.builder().build(), CONTENT));
+        when(s3.getObjectAsBytes(listingRequest))
+                .thenReturn(
+                        ResponseBytes.fromByteArray(GetObjectResponse.builder().build(), new byte[] {4}));
 
         assertThat(assets.getUserAsset(ownerId, assetId, "photo.PNG")).containsExactly(CONTENT);
         assertThat(assets.getListingAsset(ownerId, assetId, "photo.png")).containsExactly((byte) 4);
@@ -121,28 +129,39 @@ class S3AssetsServiceTest {
         when(s3.listObjectsV2(any(ListObjectsV2Request.class))).thenAnswer(invocation -> {
             ListObjectsV2Request request = invocation.getArgument(0);
             if (request.continuationToken() == null) {
-                return ListObjectsV2Response.builder().contents(first)
-                        .isTruncated(true).nextContinuationToken("next").build();
+                return ListObjectsV2Response.builder()
+                        .contents(first)
+                        .isTruncated(true)
+                        .nextContinuationToken("next")
+                        .build();
             }
             assertThat(request.continuationToken()).isEqualTo("next");
-            return ListObjectsV2Response.builder().contents(second).isTruncated(false).build();
+            return ListObjectsV2Response.builder()
+                    .contents(second)
+                    .isTruncated(false)
+                    .build();
         });
-        when(s3.listObjectsV2Paginator(ArgumentMatchers.<Consumer<ListObjectsV2Request.Builder>>any())).thenAnswer(invocation -> {
-            Consumer<ListObjectsV2Request.Builder> configure = invocation.getArgument(0);
-            ListObjectsV2Request.Builder request = ListObjectsV2Request.builder();
-            configure.accept(request);
-            return new ListObjectsV2Iterable(s3, request.build());
-        });
+        when(s3.listObjectsV2Paginator(ArgumentMatchers.<Consumer<ListObjectsV2Request.Builder>>any()))
+                .thenAnswer(invocation -> {
+                    Consumer<ListObjectsV2Request.Builder> configure = invocation.getArgument(0);
+                    ListObjectsV2Request.Builder request = ListObjectsV2Request.builder();
+                    configure.accept(request);
+                    return new ListObjectsV2Iterable(s3, request.build());
+                });
 
         assertThat(assets.listUserAssets(ownerId)).containsExactly(first, second);
         assertThat(assets.listListingAssets(ownerId)).containsExactly(first, second);
 
         ArgumentCaptor<ListObjectsV2Request> pages = ArgumentCaptor.forClass(ListObjectsV2Request.class);
         verify(s3, times(4)).listObjectsV2(pages.capture());
-        assertThat(pages.getAllValues()).allMatch(request -> BUCKET.equals(request.bucket()))
+        assertThat(pages.getAllValues())
+                .allMatch(request -> BUCKET.equals(request.bucket()))
                 .extracting(ListObjectsV2Request::prefix)
-                .containsExactly("users/" + ownerId + "/", "users/" + ownerId + "/",
-                        "listings/" + ownerId + "/", "listings/" + ownerId + "/");
+                .containsExactly(
+                        "users/" + ownerId + "/",
+                        "users/" + ownerId + "/",
+                        "listings/" + ownerId + "/",
+                        "listings/" + ownerId + "/");
     }
 
     @Test
@@ -151,29 +170,40 @@ class S3AssetsServiceTest {
             ListObjectsV2Request request = invocation.getArgument(0);
             boolean first = request.continuationToken() == null;
             return ListObjectsV2Response.builder()
-                    .contents(S3Object.builder().key(request.prefix() + (first ? "first.png" : "second.png")).build())
-                    .isTruncated(first).nextContinuationToken(first ? "next" : null).build();
+                    .contents(S3Object.builder()
+                            .key(request.prefix() + (first ? "first.png" : "second.png"))
+                            .build())
+                    .isTruncated(first)
+                    .nextContinuationToken(first ? "next" : null)
+                    .build();
         });
-        when(s3.listObjectsV2Paginator(ArgumentMatchers.<Consumer<ListObjectsV2Request.Builder>>any())).thenAnswer(invocation -> {
-            Consumer<ListObjectsV2Request.Builder> configure = invocation.getArgument(0);
-            ListObjectsV2Request.Builder request = ListObjectsV2Request.builder();
-            configure.accept(request);
-            return new ListObjectsV2Iterable(s3, request.build());
-        });
+        when(s3.listObjectsV2Paginator(ArgumentMatchers.<Consumer<ListObjectsV2Request.Builder>>any()))
+                .thenAnswer(invocation -> {
+                    Consumer<ListObjectsV2Request.Builder> configure = invocation.getArgument(0);
+                    ListObjectsV2Request.Builder request = ListObjectsV2Request.builder();
+                    configure.accept(request);
+                    return new ListObjectsV2Iterable(s3, request.build());
+                });
 
         assets.deleteUserAssets(ownerId);
         assets.deleteListingAssets(assetId);
 
         ArgumentCaptor<DeleteObjectRequest> deleted = ArgumentCaptor.forClass(DeleteObjectRequest.class);
         verify(s3, times(4)).deleteObject(deleted.capture());
-        assertThat(deleted.getAllValues()).allMatch(request -> BUCKET.equals(request.bucket()))
+        assertThat(deleted.getAllValues())
+                .allMatch(request -> BUCKET.equals(request.bucket()))
                 .extracting(DeleteObjectRequest::key)
-                .containsExactly("users/" + ownerId + "/first.png", "users/" + ownerId + "/second.png",
-                        "listings/" + assetId + "/first.png", "listings/" + assetId + "/second.png");
+                .containsExactly(
+                        "users/" + ownerId + "/first.png",
+                        "users/" + ownerId + "/second.png",
+                        "listings/" + assetId + "/first.png",
+                        "listings/" + assetId + "/second.png");
     }
 
     private GetObjectRequest downloadRequest(String prefix) {
-        return GetObjectRequest.builder().bucket(BUCKET)
-                .key("%s/%s/%s/original.png".formatted(prefix, ownerId, assetId)).build();
+        return GetObjectRequest.builder()
+                .bucket(BUCKET)
+                .key("%s/%s/%s/original.png".formatted(prefix, ownerId, assetId))
+                .build();
     }
 }

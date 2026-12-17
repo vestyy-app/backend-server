@@ -2,6 +2,7 @@ package com.vestyy.backend.dto.listing;
 
 import com.vestio.common.entity.enums.Condition;
 import com.vestio.common.entity.enums.ListingStatus;
+import com.vestyy.backend.entity.user.AccountType;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -27,7 +28,61 @@ public class ListingSummaryDto {
     private final UUID coverAssetKey;
     private final Instant createdAt;
     private final String categoryName;
-    private final String descriptionPreview;
+    private UUID storeId;
+    private String sellerName;
+    private Instant sellerJoinedDate;
+    private String sellerLocation;
+
+    /** Scalar projection constructor: no entity hydration or per-card seller queries. */
+    public ListingSummaryDto(
+            UUID id,
+            String title,
+            BigDecimal price,
+            Condition condition,
+            ListingStatus status,
+            UUID userId,
+            String sellerSlug,
+            String sellerFirstName,
+            String sellerLastName,
+            String sellerProfileImageKey,
+            UUID coverAssetKey,
+            Instant createdAt,
+            String categoryName,
+            UUID storeId,
+            String sellerName,
+            Instant sellerJoinedDate,
+            String address) {
+        this(
+                id,
+                title,
+                price,
+                condition,
+                status,
+                userId,
+                sellerSlug,
+                sellerFirstName,
+                sellerLastName,
+                sellerProfileImageKey,
+                coverAssetKey,
+                createdAt,
+                categoryName);
+        this.storeId = storeId;
+        this.sellerName = sellerName;
+        this.sellerJoinedDate = sellerJoinedDate;
+        this.sellerLocation = storeId != null ? address : null;
+    }
+
+    public SellerDto getSeller() {
+        return new SellerDto(
+                storeId != null ? storeId : userId,
+                storeId != null ? AccountType.PRO : AccountType.REGULAR,
+                sellerSlug,
+                sellerName,
+                sellerJoinedDate,
+                sellerLocation,
+                sellerProfileImageKey);
+    }
+
     private final List<String> colors = new ArrayList<>();
     private final List<String> cityNames = new ArrayList<>();
     private final List<String> sizeNames = new ArrayList<>();

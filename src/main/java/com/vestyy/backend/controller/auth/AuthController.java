@@ -8,9 +8,8 @@ import com.vestyy.backend.dto.auth.RefreshTokenRequestDto;
 import com.vestyy.backend.dto.auth.ResendPinRequestDto;
 import com.vestyy.backend.dto.auth.ResetPasswordRequestDto;
 import com.vestyy.backend.dto.auth.SignupRequestDto;
+import com.vestyy.backend.service.auth.AccountSecurityService;
 import com.vestyy.backend.service.auth.AuthService;
-import com.vestyy.backend.service.auth.EmailVerificationService;
-import com.vestyy.backend.service.auth.PasswordResetService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
@@ -21,8 +20,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * REST controller for authentication operations.
- * Provides endpoints for user signup, login, and token refresh.
+ * REST controller for authentication operations. Provides endpoints for user signup, login, and
+ * token refresh.
  */
 @RestController
 @RequestMapping("/api/auth")
@@ -30,31 +29,33 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
-    private final EmailVerificationService verification;
-    private final PasswordResetService passwordReset;
+    private final AccountSecurityService accountSecurityService;
 
     @PostMapping("/forgot-password")
     public ResponseEntity<String> forgotPassword(@Valid @RequestBody ForgotPasswordRequestDto request) {
-        passwordReset.request(request.email());
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+        accountSecurityService.requestPasswordReset(request.email());
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
                 .body("If an eligible account exists, a password reset PIN has been sent.");
     }
 
     @PostMapping("/reset-password")
     public ResponseEntity<String> resetPassword(@Valid @RequestBody ResetPasswordRequestDto request) {
-        passwordReset.reset(request.email(), request.pin(), request.newPassword());
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body("Password reset. Please sign in with your new password.");
+        accountSecurityService.resetPassword(request.email(), request.pin(), request.newPassword());
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body("Password reset. Please sign in with your new password.");
     }
 
     @PostMapping("/confirm-email")
     public ResponseEntity<String> confirmEmail(@Valid @RequestBody ConfirmEmailRequestDto request) {
-        verification.confirm(request.email(), request.pin());
+        accountSecurityService.confirmEmail(request.email(), request.pin());
         return ResponseEntity.ok("Email verified. You can now sign in.");
     }
 
     @PostMapping("/resend-confirmation")
     public ResponseEntity<String> resendConfirmation(@Valid @RequestBody ResendPinRequestDto request) {
-        verification.resend(request.email());
+        accountSecurityService.resendVerificationPin(request.email());
         return ResponseEntity.ok("If the account requires verification, a PIN has been sent.");
     }
 

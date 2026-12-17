@@ -315,9 +315,15 @@ At least one text weight must be positive. Thresholds must be in (0, 1] and the 
 
 `ListingNormalizationService` uses pinned ICU4J 79.1 rules for both listing text and queries:
 Unicode NFKC case folding, diacritic removal, Latin accent folding, Arabic tatweel removal,
-punctuation/whitespace collapse, and the existing t-shirt/tee aliases. Arabic stays in Arabic;
-there is no translation or cross-script transliteration. For example, `Straße ﬂeur ＴＥＥ`
-becomes `strasse fleur tshirt`, and `قَـمِيص أَزْرَق` becomes `قميص ازرق`.
+punctuation/whitespace collapse, and the versioned fashion alias dictionary.
+The current dictionary recognizes 248 groups of clothing, footwear, accessories,
+Moroccan traditional wear, colors, materials, children’s items, homeware and electronics in English, French, Arabic, Darija and common Moroccan Latin spellings.
+Known aliases fold to shared search tokens: `قَـمِيص أَزْرَق`, `chemise bleue` and
+`9amija zre9` become `shirt blue`; `sac à dos` and `حقيبة ظهر` become `backpack`.
+Unknown words keep their normalized script. Whole-word boundaries and longest-phrase
+matching keep `shirtless` intact and distinguish `sac à main` from generic `sac`.
+Material phrases such as `en cuir` fold to `leather` so multilingual searches use the
+same tokens. `Straße ﬂeur ＴＥＥ` continues to become `strasse fleur tshirt`.
 
 Original `title` and `description` remain unchanged for display. A Spring-managed JPA listener
 stores `normalized_title` and `normalized_description` on every insert/update, including saves
@@ -327,8 +333,8 @@ for JSON serialization/deserialization and has no public getters for them. JPA u
 so SQL search can still reference these mapped columns. Native SQL imports must populate them
 using the same service; bulk SQL bypasses JPA listeners.
 
-A Liquibase Java custom change backfills existing rows in batches of 500 using the very same
-normalization service, before adding non-null constraints. It does not load entities, send events,
+Versioned Liquibase Java custom changes backfill existing rows in batches of 500 using
+rules pinned to each migration version. It does not load entities, send events,
 or change original text. SQL cannot reproduce the full ICU pipeline, so there is no SQL-only
 approximation for existing data. This Java migration requires normal Liquibase execution;
 an SQL-only migration export cannot perform its ICU backfill.
@@ -359,7 +365,7 @@ before increasing search traffic, since the existing full-text index alone canno
 ### Offer notifications
 
 Creating an offer saves one `offer-sent` notification for the listing owner in
-the same transaction. Its shared `OfferSentPayload` contains `offerId`, numeric
+the same transaction. Its shared `OfferSentNotificationPayload` contains `offerId`, numeric
 `amount`, `senderId`, `senderName` and `listingTitle`. `listingId` is a notification
 field. Names and prices come from persisted backend entities; clients cannot
 choose the recipient or sender name. Rejected and duplicate offers do not notify.
@@ -372,7 +378,7 @@ this backend branch. Its local checks were run against the matching common sourc
 ### Typed notification payloads
 
 `NotificationService.notifyUser` requires `NotificationPayload`, never an arbitrary
-map. Shared `OfferSentPayload` and `ListingNotificationPayload` implement this
+map. Shared `OfferSentNotificationPayload` and `ListingNotificationPayload` implement this
 interface. Its `toMap(ObjectMapper)` uses the application's injected Jackson mapper,
 so payload classes have no manual field-to-map implementations. The persisted
 notification and frontend JSON shapes stay unchanged.
@@ -597,3 +603,49 @@ The frontend must clear its session after a successful deletion.
 ### Public seller profiles
 
 `GET /api/users/{id}` is public and returns only `id`, `firstName`, `lastName`, `profileImageKey`, and `joinedAt` (account creation time). The name and photo match the public identity shown on listing cards. `GET /api/users/{id}/listings?page=0&size=20` returns a paginated listing summary envelope with only that seller's `AVAILABLE` listings, ordered by creation date and ID descending. Page must be nonnegative; size is 1–100. Unknown users return 404. Neither endpoint exposes private account fields or unpublished listings.
+
+## Shared API exception dependency
+
+API exceptions come from `com.vestio:vestio-common:1.0.0` (`com.vestio.common.error`).
+`HttpExceptionHandler`, `ErrorResponse`, the application's `ErrorCode` enum and
+direct exception construction remain in this backend. The handler maps numeric shared exception
+statuses to Spring responses and retains the existing JSON contract.
+
+Publish common 1.0.0 before building or deploying this backend independently.
+For coordinated development from sibling checkouts, run
+`./gradlew test --include-build ../shared-core`; Gradle uses the local common sources
+without publishing or replacing a released package.
+
+### Versioned listing normalization migrations
+
+There is one `ListingNormalizationService` and one `BackfillListingSearchText`
+implementation. Version numbers belong to migration and dictionary snapshot files.
+The application reads `search/listing-search-aliases.tsv`. Each migration selects a
+snapshot with its `aliasesResource` parameter, using the same ICU algorithm.
+
+- V1 retains the original T-shirt-only dictionary. The small `NormalizeListingSearchText`
+  entry point preserves the class reference in the already-applied original changeset;
+  it delegates all work to the generic backfill with the V1 snapshot.
+- `listing-search-normalization-v2.yaml` selects `listing-search-aliases-v2.tsv`.
+  Its rollback selects V1. The exact checksum from the previous Java-class entry point
+  is accepted for databases where that changeset already ran.
+- `listing-search-normalization-v3.yaml` selects the expanded
+  `listing-search-aliases-v3.tsv`. Its rollback selects V2.
+
+Future dictionary changes update the application TSV and add a snapshot plus a new
+migration file. Java class names stay unchanged. Existing changeset IDs and dictionary
+snapshots stay available. Deployment applies the backfill before serving new searches;
+PostgreSQL refreshes generated search vectors automatically. Original titles,
+descriptions, listing IDs and timestamps are preserved.
+
+## Store invitations
+
+Adding a store member creates an invitation; no permission is granted until the verified recipient accepts it. `POST /api/account/stores/{id}/invitations` accepts an email and `MANAGER` role, including email addresses with no account. Only owners can change store details or upload profile/cover pictures; managers retain listing, conversation, and team management. Existing Editor memberships and invitations are migrated to Manager. The legacy `POST .../members` route has the same invitation semantics. Pending invitations are listed through `GET .../invitations`. Existing members can be updated using `PUT .../members/{userId}`; this endpoint never creates membership.
+
+Recipients use `GET /api/account/store-invitations` and `POST /api/account/store-invitations/{id}/response` with `ACCEPTED` or `DECLINED`. The authenticated, verified email must match. Responses and membership creation commit atomically; opposing repeated responses conflict. Store deletion removes its invitations. There is no expiration or cancellation state.
+
+The backend emits the shared `StoreInvitationCreatedEvent` event after saving the invitation. After commit, the existing email Lambda receives either `store-invitation` or `store-invitation-signup`. Existing users also receive a persisted realtime notification; account activation delivers pending invitation notifications to newly registered recipients. Delivery uses the existing email Lambda asynchronous invocation and notification publisher; there is no new outbox.
+
+Use the published `vestio-common:2.1.0` from `shared-core` when building/deploying the backend in isolation. For this multi-repository workspace, validate both sources using `./gradlew --include-build ../shared-core test`. Deploy the email-function templates alongside the backend change.
+
+Acceptance notifications are delivered only to the invitation’s original sender, including when a manager sent it. The accepting user and other store members receive no acceptance notification.

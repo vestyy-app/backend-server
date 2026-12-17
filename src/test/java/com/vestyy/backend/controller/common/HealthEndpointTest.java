@@ -1,5 +1,9 @@
 package com.vestyy.backend.controller.common;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -11,12 +15,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.test.json.JsonCompareMode;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 // Load the production management settings, with the usual test infrastructure overrides.
-@SpringBootTest(properties = "spring.config.location=file:src/main/resources/application.yaml,classpath:application.yaml")
+@SpringBootTest(
+        properties = "spring.config.location=file:src/main/resources/application.yaml,classpath:application.yaml")
 class HealthEndpointTest extends AbstractControllerTest {
 
     @Autowired
@@ -49,7 +50,6 @@ class HealthEndpointTest extends AbstractControllerTest {
 
     @Test
     void otherManagementEndpointsRemainProtected() throws Exception {
-        mockMvc.perform(get("/actuator/env"))
-                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/actuator/env")).andExpect(status().isUnauthorized());
     }
 }

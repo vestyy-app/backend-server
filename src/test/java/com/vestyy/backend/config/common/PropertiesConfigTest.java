@@ -1,14 +1,13 @@
 package com.vestyy.backend.config.common;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.vestyy.backend.config.asset.ImageUploadProperties;
-import com.vestyy.backend.config.common.PropertiesConfig;
 import com.vestyy.backend.config.email.EmailProperties;
 import com.vestyy.backend.config.infrastructure.AwsProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.util.unit.DataSize;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 class PropertiesConfigTest {
 
@@ -23,7 +22,8 @@ class PropertiesConfigTest {
                         "app.email.function-name=test-email:live",
                         "aws.region=ca-central-1")
                 .run(context -> {
-                    assertThat(context).hasNotFailed()
+                    assertThat(context)
+                            .hasNotFailed()
                             .hasSingleBean(ImageUploadProperties.class)
                             .hasSingleBean(EmailProperties.class)
                             .hasSingleBean(AwsProperties.class);

@@ -1,9 +1,11 @@
 package com.vestyy.backend.security.auth;
 
+import com.vestio.common.error.ResourceNotFoundException;
+import com.vestyy.backend.entity.store.Store;
 import com.vestyy.backend.entity.user.User;
-import com.vestyy.backend.http.common.ErrorCode;
-import com.vestyy.backend.http.common.exception.ResourceNotFoundException;
+import com.vestyy.backend.http.common.ApiErrorCode;
 import com.vestyy.backend.repository.user.UserRepository;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
@@ -12,11 +14,14 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
- * Component providing access to the current authenticated user's context.
- * It abstracts the retrieval of user information from the security context,
- * handling different types of authentication principals (e.g., JWT from Cognito).
+ * Component providing access to the current authenticated user's context. It abstracts the
+ * retrieval of user information from the security context, handling different types of
+ * authentication principals (e.g., JWT from Cognito).
  */
 @Component
 @RequiredArgsConstructor
@@ -25,8 +30,20 @@ public class UserContext {
     private final UserRepository userRepository;
 
     /**
-     * Retrieves the email of the currently authenticated user.
-     * Supports both {@link Jwt} and {@link String} principal types.
+     * Returns the store already validated by request authentication; never resolves headers again.
+     */
+    public Store getActiveStore() {
+        RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
+        if (!(attributes instanceof ServletRequestAttributes servlet)) {
+            return null;
+        }
+        HttpServletRequest request = servlet.getRequest();
+        return (Store) request.getAttribute(StoreContext.ACTIVE_STORE_ATTRIBUTE);
+    }
+
+    /**
+     * Retrieves the email of the currently authenticated user. Supports both {@link Jwt} and {@link
+     * String} principal types.
      *
      * @return The email address of the current user.
      * @throws RuntimeException if the principal type is unknown.
@@ -107,7 +124,7 @@ public class UserContext {
         } else {
             user = userRepository.findByEmail(getCurrentUserEmail());
         }
-        return user
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.ERR_RESOURCE_NOT_FOUND, "User not found"));
+        return user.orElseThrow(
+                () -> new ResourceNotFoundException(ApiErrorCode.ERR_RESOURCE_NOT_FOUND, "User not found"));
     }
 }

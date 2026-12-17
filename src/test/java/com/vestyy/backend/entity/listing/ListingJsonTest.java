@@ -1,9 +1,10 @@
 package com.vestyy.backend.entity.listing;
 
-import org.junit.jupiter.api.Test;
-import tools.jackson.databind.json.JsonMapper;
-
 import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 class ListingJsonTest {
     @Test
@@ -14,7 +15,7 @@ class ListingJsonTest {
                 .normalizedTitle("internal normalized title")
                 .normalizedDescription("internal normalized description")
                 .build();
-        var json = JsonMapper.builder().build().valueToTree(listing);
+        JsonNode json = JsonMapper.builder().build().valueToTree(listing);
         assertEquals("Écharpe bleue", json.get("title").asString());
         assertEquals("Original display text", json.get("description").asString());
         assertFalse(json.has("normalizedTitle"));

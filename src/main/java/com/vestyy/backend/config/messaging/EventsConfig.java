@@ -26,7 +26,11 @@ public class EventsConfig {
             @Value("${APPSYNC_EVENTS_REGION:${aws.region}}") String region,
             ObjectMapper objectMapper,
             HttpClient appSyncEventsHttpClient) {
-        return new AppSyncEventsPublisher(endpoint, region, objectMapper,
-                DefaultCredentialsProvider.builder().build(), appSyncEventsHttpClient);
+        return new AppSyncEventsPublisher(
+                endpoint,
+                region,
+                objectMapper,
+                DefaultCredentialsProvider.builder().build(),
+                appSyncEventsHttpClient);
     }
 }

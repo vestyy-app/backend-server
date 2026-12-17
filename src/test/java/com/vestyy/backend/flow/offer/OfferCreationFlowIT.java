@@ -1,13 +1,17 @@
 package com.vestyy.backend.flow.offer;
 
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
 import com.vestio.common.entity.Notification;
 import com.vestio.common.entity.enums.ContactType;
 import com.vestio.common.entity.enums.NotificationType;
+import com.vestio.common.error.ResourceAlreadyExistsException;
 import com.vestyy.backend.dto.offer.CreateOfferRequest;
 import com.vestyy.backend.dto.offer.OfferDto;
 import com.vestyy.backend.entity.listing.Listing;
 import com.vestyy.backend.entity.user.User;
-import com.vestyy.backend.http.common.exception.ResourceAlreadyExistsException;
 import com.vestyy.backend.repository.notification.NotificationRepository;
 import com.vestyy.backend.repository.offer.OfferRepository;
 import com.vestyy.backend.service.common.AbstractServiceIT;
@@ -19,14 +23,15 @@ import java.util.concurrent.CompletionException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import static org.assertj.core.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
-
 class OfferCreationFlowIT extends AbstractServiceIT {
-    @Autowired OfferService offers;
-    @Autowired OfferRepository offerRepository;
-    @Autowired NotificationRepository notifications;
+    @Autowired
+    OfferService offers;
+
+    @Autowired
+    OfferRepository offerRepository;
+
+    @Autowired
+    NotificationRepository notifications;
 
     @Test
     void newOfferNotifiesOnlyTheListingOwnerDirectly() {
@@ -38,13 +43,16 @@ class OfferCreationFlowIT extends AbstractServiceIT {
         assertThat(notifications.countByUserIdAndReadAtIsNull(buyer.getId())).isZero();
         assertThat(notification.getType()).isEqualTo(NotificationType.OFFER_SENT);
         assertThat(notification.getListingId()).isEqualTo(listing.getId());
-        assertThat(notification.getPayload()).containsEntry("offerId", offer.id().toString())
+        assertThat(notification.getPayload())
+                .containsEntry("offerId", offer.id().toString())
                 .containsEntry("senderId", buyer.getId().toString())
                 .containsEntry("senderName", "Sara Benali")
                 .containsEntry("listingTitle", "Veste en jean");
-        assertThat(new BigDecimal(notification.getPayload().get("amount").toString())).isEqualByComparingTo("125.50");
-        verify(publisher).dispatchNotificationEvent(argThat(n -> n.getId().equals(notification.getId())
-                && n.getUserId().equals(testUser.getId())));
+        assertThat(new BigDecimal(notification.getPayload().get("amount").toString()))
+                .isEqualByComparingTo("125.50");
+        verify(publisher)
+                .dispatchNotificationEvent(argThat(n ->
+                        n.getId().equals(notification.getId()) && n.getUserId().equals(testUser.getId())));
         verifyNoMoreInteractions(publisher);
     }
 

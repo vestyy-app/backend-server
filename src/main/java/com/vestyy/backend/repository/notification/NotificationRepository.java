@@ -14,17 +14,26 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface NotificationRepository extends JpaRepository<Notification, UUID> {
+    @Modifying(flushAutomatically = true)
+    @Query("DELETE FROM Notification n WHERE n.userId = :userId AND n.type = OFFER_SENT AND"
+            + " n.listingId IN (SELECT l.id FROM Listing l WHERE l.store.id = :storeId)")
+    int deleteStoreTeamNotifications(@Param("userId") UUID userId, @Param("storeId") UUID storeId);
+
     Page<Notification> findByUserId(UUID userId, Pageable pageable);
+
     Page<Notification> findByUserIdAndReadAtIsNull(UUID userId, Pageable pageable);
+
     long countByUserIdAndReadAtIsNull(UUID userId);
+
     Optional<Notification> findByIdAndUserId(UUID id, UUID userId);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("update Notification n set n.readAt = :readAt where n.id = :id and n.userId = :userId and n.readAt is null")
+    @Query("UPDATE Notification n SET n.readAt = :readAt WHERE n.id = :id AND n.userId = :userId"
+            + " AND n.readAt IS NULL")
     int markRead(@Param("id") UUID id, @Param("userId") UUID userId, @Param("readAt") Instant readAt);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("update Notification n set n.readAt = :readAt where n.userId = :userId and n.readAt is null and n.createdAt <= :readAt")
+    @Query("UPDATE Notification n SET n.readAt = :readAt WHERE n.userId = :userId AND n.readAt IS"
+            + " NULL AND n.createdAt <= :readAt")
     int markAllRead(@Param("userId") UUID userId, @Param("readAt") Instant readAt);
-
 }

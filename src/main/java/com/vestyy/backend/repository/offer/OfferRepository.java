@@ -20,5 +20,8 @@ public interface OfferRepository extends JpaRepository<Offer, UUID> {
     Page<Offer> findByUser_IdOrderByCreatedAtDescIdDesc(UUID userId, Pageable pageable);
 
     @EntityGraph(attributePaths = {"listing", "user"})
-    Page<Offer> findByListing_User_IdOrderByCreatedAtDescIdDesc(UUID userId, Pageable pageable);
+    Page<Offer> findByListing_Store_IdOrderByCreatedAtDescIdDesc(UUID storeId, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"listing", "user"})
+    Page<Offer> findByListing_User_IdAndListing_StoreIsNullOrderByCreatedAtDescIdDesc(UUID userId, Pageable pageable);
 }

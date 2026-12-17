@@ -16,9 +16,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 
-/**
- * Records when a user favorited a listing.
- */
+/** Records when a user favorited a listing. */
 @Setter
 @Getter
 @Entity
