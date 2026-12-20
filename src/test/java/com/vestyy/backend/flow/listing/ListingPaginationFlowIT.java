@@ -73,8 +73,11 @@ class ListingPaginationFlowIT extends AbstractControllerTest {
     @Test
     void latestListingsArePublicAvailableAndNewestFirstAcrossCategories() throws Exception {
         Listing older = createTestListing("Older", testUser, testCity, testCategory);
-        Category otherCategory = categoryRepository.saveAndFlush(
-                Category.builder().id(UUID.randomUUID()).name("Other category").build());
+        Category otherCategory = categoryRepository.saveAndFlush(Category.builder()
+                .id(UUID.randomUUID())
+                .code("other_category")
+                .slug("other-category")
+                .build());
         Listing newer = createTestListing("Newer", testUser, testCity, otherCategory);
         Listing pending = createTestListing("Hidden", testUser, testCity, testCategory);
         pending.setStatus(ListingStatus.PENDING);

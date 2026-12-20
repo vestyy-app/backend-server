@@ -11,7 +11,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface CategoryRepository extends JpaRepository<Category, UUID> {
-    Optional<Category> findByName(String name);
+    Optional<Category> findByCode(String code);
 
     @Query("SELECT category.id FROM Category category WHERE category.parent.id IN :parentIds")
     List<UUID> findChildIds(Collection<UUID> parentIds);

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.vestio.common.entity.enums.Condition;
 import com.vestio.common.entity.enums.ContactType;
 import com.vestio.common.entity.enums.ListingStatus;
+import com.vestyy.backend.validation.listing.DistinctColors;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -37,6 +38,7 @@ public class ListingDto {
 
     private UUID brandId;
 
+    @DistinctColors
     private List<String> colors;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
@@ -59,7 +61,8 @@ public class ListingDto {
     @NotNull(message = "Category ID is required")
     private UUID categoryId;
 
-    private String categoryName;
+    private String categoryCode;
+    private String categorySlug;
     private List<UUID> sizeIds;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)

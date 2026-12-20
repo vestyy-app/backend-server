@@ -116,7 +116,7 @@ class StoreSchemaIT {
         grant(memberId, "STORE", "MANAGER");
         UUID categoryId = UUID.randomUUID();
         UUID listingId = UUID.randomUUID();
-        execute("insert into categories (id,name) values (?,'Tops')", categoryId);
+        execute("insert into categories (id,code,slug) values (?,'test_tops','test-tops')", categoryId);
         execute("""
                 insert into listings (id,title,description,normalized_title,normalized_description,price,condition,status,quantity,
                     user_id,store_id,category_id,created_at,updated_at)
@@ -162,9 +162,9 @@ class StoreSchemaIT {
                 + " (SELECT orderexecuted FROM databasechangelog WHERE id='add-user-account-type')");
         liquibase.rollback(featureChanges, "");
         connection.setAutoCommit(true);
-        UUID categoryId = UUID.randomUUID();
+        UUID categoryId = UUID.fromString("65aeaf07-a302-5175-be2d-950d4b5142b3");
         UUID listingId = UUID.randomUUID();
-        execute("INSERT INTO categories (id,name) VALUES (?,'Existing category')", categoryId);
+        assertEquals(1, count("SELECT COUNT(*) FROM categories WHERE id='" + categoryId + "' AND name='Femme'"));
         execute("""
                 INSERT INTO listings (id,title,description,normalized_title,normalized_description,price,
                     condition,status,quantity,user_id,category_id,created_at,updated_at)

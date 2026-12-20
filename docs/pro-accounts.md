@@ -10,12 +10,12 @@ stores owned by others.
 
 `Permission` is a resource-scoped grant with `user`, `resourceType`, `resourceId`,
 and `type`. Currently `ResourceType` supports `STORE`, and `PermissionType`
-supports `OWNER`, `MANAGER`, and `EDITOR`. The `permissions` table is unique by
+supports `OWNER` and `MANAGER`. The `permissions` table is unique by
 `(resource_type, resource_id, user_id)`, so each user has one permission type on
 a given resource.
 
-Store creation records an `OWNER` grant; adding a manager records a `MANAGER`
-grant for the same store resource. Editors receive an `EDITOR` grant. `stores.owner_id` remains authoritative for
+Store creation records an `OWNER` grant; accepting a manager invitation records a
+`MANAGER` grant for the same store resource. `stores.owner_id` remains authoritative for
 ownership, so an unrelated `OWNER` grant cannot invent or transfer ownership.
 `PermissionService` reads the current grant type and applies store capabilities.
 Owners cannot be removed through member APIs.
@@ -24,15 +24,18 @@ The resource reference is a typed UUID rather than a store association. Resource
 services delete their grants when deleting a resource, including stores removed
 through owner account deletion. Deleting a user cascades their own grants.
 
-| Action | Owner | Manager | Editor |
-| --- | --- | --- | --- |
-| Select and view store | Yes | Yes | Yes |
-| Edit store details and pictures | Yes | Yes | No |
-| Create store listings | Yes | Yes | Yes |
-| Update/delete listings and upload images | Any store listing | Any store listing | Own creations only |
-| Handle store offers and conversations | Yes | Yes | No |
-| Add/remove managers and editors | Yes | Yes | No |
-| Delete store | Yes | No | No |
+| Action | Owner | Manager |
+| --- | --- | --- |
+| Select and view store | Yes | Yes |
+| Edit store details and pictures | Yes | No |
+| Create store listings | Yes | Yes |
+| Update/delete listings and upload images | Any store listing | Any store listing |
+| Handle store offers and conversations | Yes | Yes |
+| Invite/remove managers | Yes | Yes |
+| Delete store | Yes | No |
+
+`store-owner-manager.yaml` migrates existing Editor grants and invitations to
+Manager and constrains new rows to the current roles.
 
 `@ProRequired` protects store creation. `@CanManageStore` authenticates and checks
 the target path store (or selected store) against the required capability.
@@ -40,13 +43,15 @@ the target path store (or selected store) against the required capability.
 These annotations work as standalone endpoint policies. StoreService operations
 are reached through these controllers and do not repeat their authorization checks.
 Listing, offer and chat services retain their distinct operation and creator checks.
-Manager/editor grants never require Pro status.
+Manager grants never require Pro status.
 
 `AddManagerRequest` lives in the store DTO package and accepts an email plus
-`type: MANAGER | EDITOR` (default `MANAGER`). Reassigning an existing member updates
-their permission type. Ownership cannot be assigned or removed using team APIs.
-Editors must match the listing creator for updates, deletes and image changes;
-creator attribution does not grant access after their store permission is revoked.
+`type: MANAGER` (default `MANAGER`). Posting to the invitation or legacy member
+route creates an invitation, including for an address with no account; it does not
+grant access immediately. The authenticated, verified recipient must accept it.
+`PUT .../members/{userId}` updates an existing member only. Ownership cannot be
+assigned or removed using team APIs. Creator attribution does not grant access
+after a store permission is revoked.
 Denied listing operations return 403 without invalidating the authentication session.
 
 ## API and identity selection
@@ -60,12 +65,22 @@ Authenticated store administration uses `/api/account/stores`. The previous
 | `GET /api/account/stores` | Authenticated; returns owned and managed stores with `role` |
 | `POST /api/account/stores` | Pro; creates store owned by authenticated user |
 | `GET /api/account/stores/current` | Accessible store selected with `X-Store-Id` |
-| `PUT /api/account/stores/{id}` | Owner or manager of target store |
-| `POST /api/account/stores/{id}/images/{profile\|cover}` | Owner or manager of target store |
+| `GET /api/account/stores/{id}` | Owner or manager of target store |
+| `PUT /api/account/stores/{id}` | Owner of target store |
+| `POST /api/account/stores/{id}/images/{profile\|cover}` | Owner of target store |
 | `GET /api/account/stores/{id}/members` | Owner or manager |
-| `POST /api/account/stores/{id}/members` | Owner or manager; body `{ "email": "member@example.com", "type": "EDITOR" }` |
+| `POST /api/account/stores/{id}/invitations` | Owner or manager; body `{ "email": "member@example.com", "type": "MANAGER" }`; creates invitation |
+| `POST /api/account/stores/{id}/members` | Legacy alias for creating an invitation |
+| `GET /api/account/stores/{id}/invitations` | Owner or manager; pending invitations |
+| `PUT /api/account/stores/{id}/members/{userId}` | Owner or manager; existing member only |
 | `DELETE /api/account/stores/{id}/members/{userId}` | Owner or manager; removes member |
 | `DELETE /api/account/stores/{id}` | Owner; cleans store and listing assets after commit |
+
+Recipients list invitations using `GET /api/account/store-invitations` and respond
+using `POST /api/account/store-invitations/{id}/response` with
+`{ "status": "ACCEPTED" }` or `{ "status": "DECLINED" }`. Acceptance and the Manager
+grant commit atomically. Opposing repeated responses conflict. Invitations have
+no expiration/cancellation state. Acceptance notifies only the original inviter.
 
 Cognito login/refresh contracts are unchanged. No additional authentication tokens
 or role claims are issued. Account type, ownership and store permissions are authoritative

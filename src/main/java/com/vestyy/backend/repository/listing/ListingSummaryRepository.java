@@ -128,7 +128,7 @@ public class ListingSummaryRepository {
                         .otherwise(user.get("profileImageKey")),
                 cover,
                 listing.get("createdAt"),
-                listing.get("category").get("name"),
+                listing.get("category").get("code"),
                 store.get("id"),
                 name,
                 builder.<Instant>selectCase()

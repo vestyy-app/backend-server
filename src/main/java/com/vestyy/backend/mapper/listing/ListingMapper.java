@@ -15,7 +15,8 @@ import org.mapstruct.*;
 public interface ListingMapper {
 
     @Mapping(source = "category.id", target = "categoryId")
-    @Mapping(source = "category.name", target = "categoryName")
+    @Mapping(source = "category.code", target = "categoryCode")
+    @Mapping(source = "category.slug", target = "categorySlug")
     @Mapping(source = "user.id", target = "userId")
     @Mapping(source = "store.id", target = "storeId")
     @Mapping(source = "user.slug", target = "sellerSlug")

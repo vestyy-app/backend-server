@@ -33,6 +33,7 @@ import com.vestyy.backend.service.catalog.CatalogService;
 import com.vestyy.backend.service.notification.NotificationService;
 import com.vestyy.backend.service.offer.OfferService;
 import com.vestyy.backend.service.permission.PermissionService;
+import com.vestyy.backend.validation.listing.ListingColors;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -152,6 +153,7 @@ public class ListingService {
      */
     @Transactional
     public ListingDto createListing(ListingDto dto) {
+        List<String> normalizedColors = ListingColors.normalize(dto.getColors());
         User user = userContext.getCurrentUser();
         Store activeStore = userContext.getActiveStore();
         if (activeStore != null) {
@@ -160,6 +162,7 @@ public class ListingService {
 
         Category category = catalogService.getCategory(dto.getCategoryId());
         Listing listing = listingMapper.toEntity(dto);
+        listing.setColors(normalizedColors);
         listing.setStore(activeStore);
         listing.setUser(user);
         listing.setCategory(category);
@@ -257,9 +260,11 @@ public class ListingService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Unauthorized to update this listing");
         }
 
+        List<String> normalizedColors = ListingColors.normalize(dto.getColors());
         permissionService.record(listing.getStore(), "LISTING_UPDATED", id);
         offerService.validateListingContactTypes(listing, dto.getContactTypes());
         listingMapper.updateListingFromDto(dto, listing);
+        listing.setColors(normalizedColors);
 
         if (dto.getCityIds() != null) {
             List<City> cities = catalogService.getCities(dto.getCityIds());

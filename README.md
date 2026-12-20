@@ -51,12 +51,27 @@ Java packages are organized by component, then domain. Production code lives und
 
 Domains include auth, user, catalog, listing, offer, chat, notification, email and asset.
 Cross-domain utilities and shared test fixtures use `common` within their component.
-Business flow tests use `flow.<domain>`. Dependencies across domains use explicit imports.
 
-`EntityPackage` and `ConfigurationPackage` anchor entity/property scanning at component
-roots so moving one domain does not narrow discovery to that domain alone. JPQL DTO names
-and Liquibase custom-change class names follow the same package structure. The ICU backfill
-changeset accepts its pre-refactor checksum for databases that already applied the old class path.
+## Listing color validation
+
+Listing creation and update accept only the 13 colors already offered by the web
+filter palette: Black, White, Gray, Brown, Beige, Red, Orange, Yellow, Green,
+Neon Green, Blue, Purple and Pink. Public `GET /api/colors` returns the same
+canonical list used by validation; this is a code-defined catalog, not a DB table.
+
+Inputs are compared using Unicode compatibility normalization, case-insensitive
+matching and collapsed Unicode whitespace. Recognized French/Arabic translations
+and standard aliases are stored as canonical English names (`Noir` → `Black`,
+`Grey` → `Gray`, `Vert fluo` → `Neon Green`). Unknown names, unsupported shades,
+null/blank entries and duplicate canonical colors return HTTP 400; invalid values
+are never silently dropped or guessed into the palette. Omitted/empty color lists
+remain valid. Both the DTO and service enforce the rule, including internal
+service calls. Existing records are not rewritten by this change.
+
+The listing data agent selects supported structured values from actual-item photos
+only, with per-color image observations in its review manifest. Marketplace color
+metadata is not evidence. Finer visible shades belong in descriptions/observations
+rather than new structured color names. The backend does not infer visual colors.
 
 ## Technologies
 
@@ -662,3 +677,42 @@ The backend emits the shared `StoreInvitationCreatedEvent` event after saving th
 Use the published `vestio-common:2.1.0` from `shared-core` when building/deploying the backend in isolation. For this multi-repository workspace, validate both sources using `./gradlew --include-build ../shared-core test`. Deploy the email-function templates alongside the backend change.
 
 Acceptance notifications are delivered only to the invitation’s original sender, including when a manager sent it. The accepting user and other store members receive no acceptance notification.
+
+## Category catalog
+
+Categories store globally unique English snake_case `code` values and English
+kebab-case URL `slug` segments, with sibling/root slug uniqueness. Display names
+and descriptions are no longer database columns. `/api/categories` returns
+`id`, `code`, `slug`, `image`, `parentId`, `sizeGroup` and `subCategories`. Listing
+responses use `categoryCode` (details also include `categorySlug`) instead of
+`categoryName`. Category UUIDs remain the listing/profile write contract.
+
+The append-only Liquibase changeset `category-english-codes-and-slugs`, authored
+by `youssef`, maps reviewed UUIDs, preserves existing images/relationships, and
+seeds 53 active categories including Beauty. Missing referenced size groups are
+created, while existing groups are preserved. Existing legacy accessories
+branches are mapped without deletion; they are never recreated in fresh
+catalogs. Unknown IDs or nonempty descriptions halt for review before migration.
+The old category merge section of `initial_data.sql` is retired; this script now
+seeds only sizes, size groups and cities. Category changes belong in Liquibase.
+
+The frontend owns FR/EN/AR labels and legacy URL aliases in
+`web-app/src/i18n/categories.json`; listing-agent references read `code`/`slug`.
+Coordinate deployments: the old backend cannot run after the name column is
+dropped. Production access/execution follows `database-agent/AGENTS.md` and the
+exact reviewed change packet. This source change does not imply a live migration.
+
+Rollback restores reviewed legacy labels (falling back to the English code for
+newly created categories) and nullable descriptions, retaining all category rows
+and relationships. It does not remove Beauty or other seeded rows, and cannot
+recover custom descriptions; the forward precondition rejects nonempty ones.
+
+Run catalog migration/HTTP checks with Java 25:
+
+```bash
+./gradlew --include-build ../shared-core test --tests '*CategoryCodeMigrationIT' --tests '*CategoryControllerTest' --tests '*SchemaMigrationIT'
+```
+
+The migration suite covers H2 and PostgreSQL 17 (Testcontainers/Docker), upgrades
+with existing listing/preference references, safe refusal of unmapped data,
+code/slug constraints, rollback, and repeat application.

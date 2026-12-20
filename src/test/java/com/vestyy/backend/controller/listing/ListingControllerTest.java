@@ -122,6 +122,94 @@ public class ListingControllerTest extends AbstractControllerTest {
     }
 
     @Test
+    void createAndUpdateRejectDuplicateColors() throws Exception {
+        Listing listing = createTestListing("Original", testUser, testCity, testCategory);
+        for (List<String> colors :
+                List.of(List.of("Noir", "Noir"), List.of("Neon Green", " NEON  GREEN "), List.of("Black", "Noir"))) {
+            ListingDto dto = ListingDto.builder()
+                    .title("Invalid colors")
+                    .price(BigDecimal.TEN)
+                    .quantity(1)
+                    .condition(Condition.GOOD)
+                    .cityIds(List.of(testCity.getId()))
+                    .categoryId(testCategory.getId())
+                    .colors(colors)
+                    .build();
+            mockMvc.perform(post("/api/listings")
+                            .with(authenticatedUser(testUser))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(dto)))
+                    .andExpect(status().isBadRequest());
+            mockMvc.perform(put("/api/listings/{id}", listing.getId())
+                            .with(authenticatedUser(testUser))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(dto)))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
+    void supportedColorCatalogIsPublicAndMatchesTheProjectPalette() throws Exception {
+        mockMvc.perform(get("/api/colors"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(13))
+                .andExpect(jsonPath(
+                        "$",
+                        containsInAnyOrder(
+                                "Black",
+                                "White",
+                                "Gray",
+                                "Brown",
+                                "Beige",
+                                "Red",
+                                "Orange",
+                                "Yellow",
+                                "Green",
+                                "Neon Green",
+                                "Blue",
+                                "Purple",
+                                "Pink")));
+    }
+
+    @Test
+    void createAndUpdateRejectUnknownColorsAndStoreCanonicalNames() throws Exception {
+        ListingDto dto = ListingDto.builder()
+                .title("Color validation")
+                .price(BigDecimal.TEN)
+                .quantity(1)
+                .condition(Condition.GOOD)
+                .cityIds(List.of(testCity.getId()))
+                .categoryId(testCategory.getId())
+                .colors(List.of("Noir", "not-a-color"))
+                .build();
+        Listing listing = createTestListing("Original", testUser, testCity, testCategory);
+        mockMvc.perform(post("/api/listings")
+                        .with(authenticatedUser(testUser))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(dto)))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(put("/api/listings/{id}", listing.getId())
+                        .with(authenticatedUser(testUser))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(dto)))
+                .andExpect(status().isBadRequest());
+        dto.setColors(List.of(" noir ", "BLEU"));
+        mockMvc.perform(post("/api/listings")
+                        .with(authenticatedUser(testUser))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(dto)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.colors", containsInAnyOrder("Black", "Blue")));
+        dto.setColors(List.of("Gris", "Vert fluo"));
+        mockMvc.perform(put("/api/listings/{id}", listing.getId())
+                        .with(authenticatedUser(testUser))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(dto)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.colors", containsInAnyOrder("Gray", "Neon Green")));
+    }
+
+    @Test
     void updateListingShouldSaveGenderBrandAndColors() throws Exception {
         Listing listing = createTestListing("Original", testUser, testCity, testCategory);
         UUID brandId = UUID.randomUUID();
@@ -693,8 +781,11 @@ public class ListingControllerTest extends AbstractControllerTest {
         void filtersIndividually(String name, String value) throws Exception {
             Listing match = listingRepository.save(matchingListing());
             Listing distractor = createTestListing("Unrelated listing", testUser, testCity, testCategory);
-            distractor.setCategory(categoryRepository.save(
-                    Category.builder().id(UUID.randomUUID()).name("Accessories").build()));
+            distractor.setCategory(categoryRepository.save(Category.builder()
+                    .id(UUID.randomUUID())
+                    .code("accessories")
+                    .slug("accessories")
+                    .build()));
             distractor.setCities(new LinkedHashSet<>(List.of(cityRepository.save(
                     City.builder().id(UUID.randomUUID()).name("Rabat").build()))));
             distractor.setPrice(new BigDecimal(name.equals("maxPrice") ? "75" : "25"));
@@ -711,16 +802,21 @@ public class ListingControllerTest extends AbstractControllerTest {
         void categoryBrowsingIncludesDescendantsWhileExactSearchDoesNot() throws Exception {
             Category child = categoryRepository.save(Category.builder()
                     .id(UUID.randomUUID())
-                    .name("Jackets")
+                    .code("jackets")
+                    .slug("jackets")
                     .parent(testCategory)
                     .build());
             Category grandchild = categoryRepository.save(Category.builder()
                     .id(UUID.randomUUID())
-                    .name("Denim")
+                    .code("denim")
+                    .slug("denim")
                     .parent(child)
                     .build());
-            Category unrelated = categoryRepository.save(
-                    Category.builder().id(UUID.randomUUID()).name("Accessories").build());
+            Category unrelated = categoryRepository.save(Category.builder()
+                    .id(UUID.randomUUID())
+                    .code("accessories")
+                    .slug("accessories")
+                    .build());
 
             Listing parentListing = listingRepository.save(matchingListing());
             Listing grandchildListing = matchingListing();
@@ -765,7 +861,8 @@ public class ListingControllerTest extends AbstractControllerTest {
                     case "categoryId" ->
                         distractor.setCategory(categoryRepository.save(Category.builder()
                                 .id(UUID.randomUUID())
-                                .name("Accessories")
+                                .code("accessories")
+                                .slug("accessories")
                                 .build()));
                     case "brandId" -> distractor.setBrandId(null);
                     case "cityIds" -> distractor.setCities(new LinkedHashSet<>(List.of()));
@@ -840,8 +937,11 @@ public class ListingControllerTest extends AbstractControllerTest {
         void ranksTitleAboveDescriptionAcrossCitiesAndWithinOneCity() throws Exception {
             City otherCity = cityRepository.save(
                     City.builder().id(UUID.randomUUID()).name("Rabat").build());
-            Category tShirts = categoryRepository.save(
-                    Category.builder().id(UUID.randomUUID()).name("T-shirts").build());
+            Category tShirts = categoryRepository.save(Category.builder()
+                    .id(UUID.randomUUID())
+                    .code("t_shirts")
+                    .slug("t-shirts")
+                    .build());
 
             Listing catalogMatch = matchingListing();
             catalogMatch.setTitle("White T-shirt");

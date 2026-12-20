@@ -54,7 +54,7 @@ public interface ListingRecommendationRepository extends Repository<Listing, UUI
                         l.id, l.title, l.price, l.condition, l.status,
                         seller.id, CASE WHEN shop.id IS NOT NULL THEN shop.slug ELSE seller.slug END,
                         CASE WHEN shop.id IS NOT NULL THEN shop.shopName ELSE seller.firstName END, CASE WHEN shop.id IS NOT NULL THEN NULL ELSE seller.lastName END, CASE WHEN shop.id IS NOT NULL THEN shop.profileImageKey ELSE seller.profileImageKey END,
-                        cover, l.createdAt, category.name,
+                        cover, l.createdAt, category.code,
                         shop.id, CASE WHEN shop.id IS NOT NULL THEN shop.shopName ELSE TRIM(CONCAT(seller.firstName, ' ', seller.lastName)) END,
                         CASE WHEN shop.id IS NOT NULL THEN shop.createdAt ELSE seller.createdAt END,
                         CASE WHEN shop.includeLocation = TRUE THEN shop.address ELSE NULL END)
@@ -127,7 +127,7 @@ public interface ListingRecommendationRepository extends Repository<Listing, UUI
                         l.id, l.title, l.price, l.condition, l.status,
                         seller.id, CASE WHEN shop.id IS NOT NULL THEN shop.slug ELSE seller.slug END,
                         CASE WHEN shop.id IS NOT NULL THEN shop.shopName ELSE seller.firstName END, CASE WHEN shop.id IS NOT NULL THEN NULL ELSE seller.lastName END, CASE WHEN shop.id IS NOT NULL THEN shop.profileImageKey ELSE seller.profileImageKey END,
-                        cover, l.createdAt, category.name,
+                        cover, l.createdAt, category.code,
                         shop.id, CASE WHEN shop.id IS NOT NULL THEN shop.shopName ELSE TRIM(CONCAT(seller.firstName, ' ', seller.lastName)) END,
                         CASE WHEN shop.id IS NOT NULL THEN shop.createdAt ELSE seller.createdAt END,
                         CASE WHEN shop.includeLocation = TRUE THEN shop.address ELSE NULL END)

@@ -40,7 +40,8 @@ class SchemaMigrationIT {
                                 + " VALUES ('00000000-0000-0000-0000-000000000099',"
                                 + " 'Test', 'User', 'duplicate@test.local',"
                                 + " 'test-user')"));
-                statement.execute("INSERT INTO categories (id, name) VALUES ('" + category + "', 'Tops')");
+                statement.execute("INSERT INTO categories (id, code, slug) VALUES ('" + category
+                        + "', 'test_tops', 'test-tops')");
                 statement.execute("INSERT INTO cities (id, name) VALUES ('" + city + "', 'Test City')");
                 statement.execute("INSERT INTO size_groups (id, name) VALUES ('" + group + "', 'Clothing')");
                 statement.execute(

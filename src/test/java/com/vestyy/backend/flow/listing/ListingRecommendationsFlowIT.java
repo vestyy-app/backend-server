@@ -169,8 +169,11 @@ class ListingRecommendationsFlowIT extends AbstractControllerTest {
     void suggestionsRankFiveRelevanceTiersWithoutDuplicatesOrEntityHydration() throws Exception {
         City otherCity = cityRepository.save(
                 City.builder().id(UUID.randomUUID()).name("Rabat").build());
-        Category otherCategory = categoryRepository.save(
-                Category.builder().id(UUID.randomUUID()).name("Shoes").build());
+        Category otherCategory = categoryRepository.save(Category.builder()
+                .id(UUID.randomUUID())
+                .code("shoes")
+                .slug("shoes")
+                .build());
         Listing source = createTestListing("Blue linen shirt", testUser, testCity, testCategory);
         source.setCities(new LinkedHashSet<>(List.of(testCity, otherCity)));
         listingRepository.save(source);

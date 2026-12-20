@@ -1,0 +1,29 @@
+# Backend agent context
+
+Read `../AGENTS.md` for the cross-repository sync when working in the combined
+Vestyy workspace. This repository uses Java 25, Spring Boot and Liquibase.
+
+- Read `README.md`, `docs/pro-accounts.md` and `TESTING_GUIDE.md` for auth,
+  store permissions, migrations and test organization.
+- Store roles are Owner and Manager. Only owners change store details/pictures
+  or delete stores. Team additions are invitations; verified acceptance creates
+  the Manager grant. Preserve personal/store isolation and immediate revocation.
+- Keep authorization in endpoint policies and the relevant listing/offer/chat
+  operation checks. Store ownership comes from `stores.owner_id`, never creator
+  attribution or an unrelated resource grant.
+- Preserve released Liquibase changeset identities and migration snapshots.
+  Add upgrade migrations instead of rewriting applied history.
+- Auth recovery must never delete a Cognito identity linked by local subject or
+  case-insensitive email. Preserve the shared signup lock and bounded retry.
+- Common API exceptions and invitation contracts live in `shared-core`.
+  This backend declares common 2.1.0. With sibling sources available, use
+  `./gradlew --include-build ../shared-core test` and relevant `--tests` filters.
+  Use `./gradlew check` for the full static/format/test gate. Report Docker-based
+  PostgreSQL test skips rather than treating them as executed coverage.
+- Update the workspace sync and affected guides when changing shared behavior.
+
+- Category identifiers are English `code`/`slug`, not translated names. Append-only
+  `category-codes.yaml` is authored by `youssef`, preserves existing IDs/links and
+  adds missing catalog rows. Keep `web-app/src/i18n/categories.json` and the
+  listing/database agent guides aligned. Do not apply it to production without
+  the exact database-agent review/approval workflow.

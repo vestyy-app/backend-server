@@ -41,7 +41,7 @@ INSERT INTO listing_cities (listing_id, city_id) VALUES ('b0eebc99-9c0b-4ef8-bb6
 INSERT INTO listing_contact_types (listing_id, contact_type) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a23', 'PARCEL');
 INSERT INTO listing_colors (listing_id, color) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a23', 'Brown');
 
-INSERT INTO listings (id, title, description, price, quantity, condition, status, user_id, category_id, created_at, updated_at) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a24', 'Wool Scarf', 'Warm wool scarf for winter.', 15.00, 1, 'NEW_WITHOUT_TAGS', 'AVAILABLE', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', '278c10d3-30d3-4593-ae35-cc6040fffda6', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+INSERT INTO listings (id, title, description, price, quantity, condition, status, user_id, category_id, created_at, updated_at) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a24', 'Wool Scarf', 'Warm wool scarf for winter.', 15.00, 1, 'NEW_WITHOUT_TAGS', 'AVAILABLE', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'aa3057d9-2a1e-55e6-95fb-07fbbec6b7a3', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 INSERT INTO listing_cities (listing_id, city_id) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a24', '13464db4-c346-5288-b2ae-97df62bc79ca');
 INSERT INTO listing_sizes (listing_id, size_id) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a24', 'a340d79b-4677-5058-a4d5-53dca0d094d0');
 INSERT INTO listing_contact_types (listing_id, contact_type) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a24', 'DELIVERY');
@@ -76,7 +76,7 @@ INSERT INTO listing_cities (listing_id, city_id) VALUES ('b0eebc99-9c0b-4ef8-bb6
 INSERT INTO listing_sizes (listing_id, size_id) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a29', 'df4148ba-6e17-5124-96ff-83c0b0548233');
 INSERT INTO listing_contact_types (listing_id, contact_type) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a29', 'DELIVERY');
 
-INSERT INTO listings (id, title, description, price, quantity, condition, status, user_id, category_id, created_at, updated_at) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a30', 'Designer Handbag', 'Limited edition leather handbag.', 450.00, 1, 'GOOD', 'AVAILABLE', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a14', '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+INSERT INTO listings (id, title, description, price, quantity, condition, status, user_id, category_id, created_at, updated_at) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a30', 'Designer Handbag', 'Limited edition leather handbag.', 450.00, 1, 'GOOD', 'AVAILABLE', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a14', 'aa3057d9-2a1e-55e6-95fb-07fbbec6b7a3', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 INSERT INTO listing_cities (listing_id, city_id) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a30', '13464db4-c346-5288-b2ae-97df62bc79ca');
 INSERT INTO listing_sizes (listing_id, size_id) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a30', 'a340d79b-4677-5058-a4d5-53dca0d094d0');
 INSERT INTO listing_contact_types (listing_id, contact_type) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a30', 'MEETUP');
@@ -101,7 +101,7 @@ INSERT INTO listing_cities (listing_id, city_id) VALUES ('b0eebc99-9c0b-4ef8-bb6
 INSERT INTO listing_sizes (listing_id, size_id) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a34', 'ab1e8325-f121-5dcf-b221-559c8176cd5f');
 INSERT INTO listing_contact_types (listing_id, contact_type) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a34', 'MEETUP');
 
-INSERT INTO listings (id, title, description, price, quantity, condition, status, user_id, category_id, created_at, updated_at) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a35', 'Belt', 'Black leather belt.', 12.00, 1, 'GOOD', 'AVAILABLE', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a14', 'd857a2d6-aad8-4368-8088-407e27a1c7c5', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+INSERT INTO listings (id, title, description, price, quantity, condition, status, user_id, category_id, created_at, updated_at) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a35', 'Belt', 'Black leather belt.', 12.00, 1, 'GOOD', 'AVAILABLE', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a14', 'e3b0febc-959f-5923-91c3-ba4877f047aa', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 INSERT INTO listing_cities (listing_id, city_id) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a35', '13464db4-c346-5288-b2ae-97df62bc79ca');
 INSERT INTO listing_sizes (listing_id, size_id) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a35', 'a340d79b-4677-5058-a4d5-53dca0d094d0');
 INSERT INTO listing_contact_types (listing_id, contact_type) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a35', 'DELIVERY');
@@ -122,9 +122,9 @@ INSERT INTO listing_cities (listing_id, city_id) VALUES ('b0eebc99-9c0b-4ef8-bb6
 INSERT INTO listing_sizes (listing_id, size_id) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a38', 'df4148ba-6e17-5124-96ff-83c0b0548233');
 INSERT INTO listing_contact_types (listing_id, contact_type) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a38', 'MEETUP');
 
-INSERT INTO listings (id, title, description, price, quantity, condition, status, user_id, category_id, created_at, updated_at) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a39', 'Beanie', 'Grey wool beanie.', 8.00, 1, 'VERY_GOOD', 'AVAILABLE', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a15', 'eaee4196-c9af-4dc6-98a2-f68044f5b089', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+INSERT INTO listings (id, title, description, price, quantity, condition, status, user_id, category_id, created_at, updated_at) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a39', 'Beanie', 'Grey wool beanie.', 8.00, 1, 'VERY_GOOD', 'AVAILABLE', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a15', '9412cf2f-bf7e-5c68-a7e1-a8b3f494e781', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 INSERT INTO listing_cities (listing_id, city_id) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a39', '13464db4-c346-5288-b2ae-97df62bc79ca');
-INSERT INTO listing_sizes (listing_id, size_id) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a39', 'a340d79b-4677-5058-a4d5-53dca0d094d0');
+INSERT INTO listing_sizes (listing_id, size_id) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a39', '42a2100a-b6ad-507d-a8e7-572d02a9c966');
 INSERT INTO listing_contact_types (listing_id, contact_type) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a39', 'DELIVERY');
 
 INSERT INTO listings (id, title, description, price, quantity, condition, status, user_id, category_id, created_at, updated_at) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a40', 'Socks', 'Pack of 3 wool socks.', 5.00, 1, 'NEW_WITH_TAGS', 'AVAILABLE', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a15', '75aa697f-4e6f-543e-a566-ec856f75d702', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
@@ -144,4 +144,4 @@ VALUES (RANDOM_UUID(), 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a14', 'd103cc35-670f-55
 INSERT INTO user_preferences (id, user_id, category_id)
 VALUES (RANDOM_UUID(), 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a14', 'deeef5b3-1228-51a7-85e5-0f6cc5406354');
 INSERT INTO user_preferences (id, user_id, category_id)
-VALUES (RANDOM_UUID(), 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a14', '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7');
+VALUES (RANDOM_UUID(), 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a14', 'aa3057d9-2a1e-55e6-95fb-07fbbec6b7a3');

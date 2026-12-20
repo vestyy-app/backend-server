@@ -31,3 +31,5 @@ databaseChangeLog:
       file: db/changelog/domains/store-invitations.yaml
   - include:
       file: db/changelog/domains/store-owner-manager.yaml
+  - include:
+      file: db/changelog/domains/category-codes.yaml

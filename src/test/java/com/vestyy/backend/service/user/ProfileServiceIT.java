@@ -69,7 +69,7 @@ public class ProfileServiceIT extends AbstractServiceIT {
         assertEquals(1, result.getCategoryIds().size());
         assertEquals(testCategory.getId(), result.getCategoryIds().get(0));
         assertEquals(1, result.getCategories().size());
-        assertEquals(testCategory.getName(), result.getCategories().get(0).getName());
+        assertEquals(testCategory.getCode(), result.getCategories().get(0).getCode());
     }
 
     @Test

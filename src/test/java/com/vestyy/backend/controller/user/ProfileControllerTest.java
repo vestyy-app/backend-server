@@ -252,7 +252,7 @@ public class ProfileControllerTest extends AbstractControllerTest {
                 .andExpect(jsonPath("$.gender").value("MALE"))
                 .andExpect(
                         jsonPath("$.categoryIds[0]").value(testCategory.getId().toString()))
-                .andExpect(jsonPath("$.categories[0].name").value(testCategory.getName()));
+                .andExpect(jsonPath("$.categories[0].code").value(testCategory.getCode()));
     }
 
     @Test

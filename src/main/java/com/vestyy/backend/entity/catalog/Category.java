@@ -16,10 +16,11 @@ public class Category {
     @Builder.Default
     private UUID id = UUID.randomUUID();
 
-    @Column(nullable = false)
-    private String name;
+    @Column(nullable = false, unique = true)
+    private String code;
 
-    private String description;
+    @Column(nullable = false)
+    private String slug;
 
     private String image;
 

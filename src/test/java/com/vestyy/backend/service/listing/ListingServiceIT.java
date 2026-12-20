@@ -122,7 +122,8 @@ public class ListingServiceIT extends AbstractServiceIT {
         Listing listing = createTestListing("Original", testUser, testCity, testCategory);
         Category replacement = categoryRepository.save(Category.builder()
                 .id(UUID.randomUUID())
-                .name("Replacement")
+                .code("replacement")
+                .slug("replacement")
                 .sizeGroup(testSizeGroup)
                 .build());
         ListingDto changes = ListingDto.builder()
@@ -139,7 +140,8 @@ public class ListingServiceIT extends AbstractServiceIT {
         ListingDto updated = listingService.updateListing(listing.getId(), changes);
 
         assertEquals(replacement.getId(), updated.getCategoryId());
-        assertEquals("Replacement", updated.getCategoryName());
+        assertEquals("replacement", updated.getCategoryCode());
+        assertEquals("replacement", updated.getCategorySlug());
         assertEquals(List.of(testSize.getId()), updated.getSizeIds());
         assertTrue(updated.getCityIds().isEmpty());
     }

@@ -149,7 +149,9 @@ public abstract class AbstractControllerTest {
         listingRepository.deleteAll();
         userPreferenceRepository.deleteAll();
         userRepository.deleteAll();
-        categoryRepository.deleteAll();
+        // Flush referencing-row removals before deleting the category hierarchy in one statement.
+        categoryRepository.flush();
+        categoryRepository.deleteAllInBatch();
         cityRepository.deleteAll();
         sizeRepository.deleteAll();
         sizeGroupRepository.deleteAll();
@@ -186,8 +188,8 @@ public abstract class AbstractControllerTest {
 
         testCategory = Category.builder()
                 .id(UUID.fromString("660e8400-e29b-41d4-a716-446655440000"))
-                .name("Tops")
-                .description("T-shirts, blouses, shirts")
+                .code("tops")
+                .slug("tops")
                 .sizeGroup(testSizeGroup)
                 .build();
         categoryRepository.save(testCategory);
@@ -216,7 +218,9 @@ public abstract class AbstractControllerTest {
         listingRepository.deleteAll();
         userPreferenceRepository.deleteAll();
         userRepository.deleteAll();
-        categoryRepository.deleteAll();
+        // Flush referencing-row removals before deleting the category hierarchy in one statement.
+        categoryRepository.flush();
+        categoryRepository.deleteAllInBatch();
         cityRepository.deleteAll();
         sizeRepository.deleteAll();
         sizeGroupRepository.deleteAll();

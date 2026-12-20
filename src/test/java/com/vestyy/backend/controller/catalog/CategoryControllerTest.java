@@ -22,12 +22,17 @@ public class CategoryControllerTest extends AbstractControllerTest {
     @Test
     public void getCategoriesShouldReturnHierarchicalCategories() throws Exception {
         // Setup hierarchical data
-        Category parent = Category.builder().id(UUID.randomUUID()).name("Femme").build();
+        Category parent = Category.builder()
+                .id(UUID.randomUUID())
+                .code("women")
+                .slug("women")
+                .build();
         parent = categoryRepository.save(parent);
 
         Category child = Category.builder()
                 .id(UUID.randomUUID())
-                .name("Robes")
+                .code("women_dresses")
+                .slug("dresses")
                 .parent(parent)
                 .sizeGroup(testSizeGroup)
                 .build();
@@ -37,10 +42,18 @@ public class CategoryControllerTest extends AbstractControllerTest {
         mockMvc.perform(get("/api/categories"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray())
-                .andExpect(jsonPath("$[?(@.name == 'Femme')]").exists())
-                .andExpect(jsonPath("$[?(@.name == 'Femme')].subCategories").isNotEmpty())
-                .andExpect(jsonPath("$[?(@.name == 'Femme')].subCategories[0].sizeGroup.name")
-                        .value("Clothing"));
+                .andExpect(jsonPath("$[?(@.code == 'women')].slug").value("women"))
+                .andExpect(jsonPath("$[?(@.code == 'women')].subCategories").isNotEmpty())
+                .andExpect(jsonPath("$[?(@.code == 'women')].subCategories[0].code")
+                        .value("women_dresses"))
+                .andExpect(jsonPath("$[?(@.code == 'women')].subCategories[0].slug")
+                        .value("dresses"))
+                .andExpect(jsonPath("$[?(@.code == 'women')].subCategories[0].sizeGroup.name")
+                        .value("Clothing"))
+                .andExpect(jsonPath("$[?(@.code == 'women')].name").isEmpty())
+                .andExpect(jsonPath("$[?(@.code == 'women')].subCategories[0].name")
+                        .isEmpty())
+                .andExpect(jsonPath("$..description").isEmpty());
 
         // Verify cache
         Cache categoriesCache = cacheManager.getCache("categories");

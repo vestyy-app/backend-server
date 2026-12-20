@@ -1,0 +1,127 @@
+databaseChangeLog:
+  - changeSet:
+      id: category-english-codes-and-slugs
+      author: youssef
+      comment: Replace category labels with stable English codes and URL slugs; add the beauty catalog without changing
+        existing IDs or references. Unknown categories and nonempty descriptions require a reviewed mapping first.
+      preConditions:
+        - onFail: HALT
+        - onError: HALT
+        - sqlCheck:
+            expectedResult: 0
+            sql: SELECT COUNT(*) FROM categories WHERE id NOT IN ('d4afc3c3-ce8c-58e4-b5c4-5860ffdbd736', '65aeaf07-a302-5175-be2d-950d4b5142b3',
+              'e3b8db94-6af2-5246-96be-56d25820dd1c', 'eee5ceaa-736d-53b4-85cd-6ca878ad3fb3', 'aa3057d9-2a1e-55e6-95fb-07fbbec6b7a3',
+              'bd44b1c2-d7ba-441c-a324-a21b7676835a', 'd787cc57-bee3-5422-93f8-ea24691e3239', 'deeef5b3-1228-51a7-85e5-0f6cc5406354',
+              '9e468a12-7ff6-57e7-b235-f693d3657845', 'e1611b2b-87df-59d3-9d21-30cafe2fe9a8', 'd9d457e0-4e94-5081-88fe-319f575d3a98',
+              '77bc4938-c572-56f8-9797-ec9bb3240b80', 'b5ce8cf8-7f91-5fe6-94a7-59128cd742a3', 'd0b99ed7-fac8-521e-b512-2832dbe9f174',
+              'd60d476e-acde-5af8-87d3-2c6d48eb4996', 'd103cc35-670f-5520-b0b8-846cb4950a02', 'a55fb5d3-11f5-5f66-a2c5-fc61a467656b',
+              '9eff6390-c2fc-5683-a360-93c99c82eb96', '75aa697f-4e6f-543e-a566-ec856f75d702', 'a5875435-98bf-5825-a654-a1bb44d428cf',
+              'f16831eb-3079-58a6-8a61-f5f6003115bf', '1fa34196-7138-51b0-bf5c-ef1a1b783c42', '506d68f9-ecc4-5dc0-9355-2e74bca09331',
+              '2975fe84-ef33-5056-b272-17f5c5c73333', '6b9d8067-b786-526f-99b6-3df2ab9be269', 'e3b0febc-959f-5923-91c3-ba4877f047aa',
+              '83c74245-a574-4901-bf3e-6b431b4f339e', '9412cf2f-bf7e-5c68-a7e1-a8b3f494e781', '643090d8-7434-5c37-92a8-29372ae7340a',
+              '593e57cc-611c-53b8-98ab-6ce146a18643', 'd219ab3d-59fd-50f0-b47b-31dbfad8153a', '785d358e-f083-51a2-8957-a5e8c84bc933',
+              '280b284f-d0b7-54bd-be5c-25bbe8771265', '9c9f02e9-fb48-53b3-8af5-4a73ca1a67cd', 'abfa8737-ec8f-5851-91d9-442c8d28f3f1',
+              'f1dac599-2e1d-55d8-9cde-a04d02a5d8d5', '9421cd84-e6a3-5e0c-b4d4-caf810f2b90a', '8f8dd627-ff87-57bd-97fa-6a88d63a2755',
+              'd403a08c-1fa8-5e00-9ba6-8342ebad9b83', '5e18cd5a-f228-53d3-80a8-aaa9fe4a3920', '059a92f6-58ae-5ae1-bbc8-82b39bec87d2',
+              'd5392ef0-f7af-508b-9b4c-15e1ed582fb1', 'b1cf3c8d-f508-59c3-8531-2cfa0fd6be5e', '4c934d61-f71b-5d67-a57f-cd2cb0f6b130',
+              '00ff13fd-a673-5dfc-b4d7-ce135f15385b', '68f61eb1-119a-58dd-8aaf-95781b6402f7', 'ebdacd5e-742a-5df1-ad15-93578cdaf3a4',
+              '27c4fbff-48fc-51b7-aef6-5edf42f737db', '70fa28c6-1077-531c-8e23-8ab227519e5c', '083732aa-15a1-5593-82ef-4f6e503ab5f0',
+              'd2fd2568-a957-5a3d-aa4d-c6e2b4a9c860', '2782de2e-c588-52cf-88a7-26787013ca46', '002feba1-523b-563e-a567-16a041d655c8',
+              '1b49aae4-1f31-4b14-a99a-0a8993480c1f', '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a', 'd857a2d6-aad8-4368-8088-407e27a1c7c5',
+              'eaee4196-c9af-4dc6-98a2-f68044f5b089', '893f9bf9-d9b7-462d-a1d9-e5846d9d37fd', '33713b47-24cc-48bd-87a0-bc6bf9026428',
+              '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7', '278c10d3-30d3-4593-ae35-cc6040fffda6')
+        - sqlCheck:
+            expectedResult: 0
+            sql: SELECT COUNT(*) FROM categories WHERE description IS NOT NULL AND TRIM(description) <> ''
+      changes:
+        - sql:
+            dbms: postgresql
+            splitStatements: false
+            sql: |-
+              SET LOCAL statement_timeout = '10s';
+              SET LOCAL lock_timeout = '2s';
+              LOCK TABLE categories IN SHARE ROW EXCLUSIVE MODE;
+              DO $$ BEGIN
+                IF EXISTS (SELECT 1 FROM categories WHERE id NOT IN ('d4afc3c3-ce8c-58e4-b5c4-5860ffdbd736', '65aeaf07-a302-5175-be2d-950d4b5142b3', 'e3b8db94-6af2-5246-96be-56d25820dd1c', 'eee5ceaa-736d-53b4-85cd-6ca878ad3fb3', 'aa3057d9-2a1e-55e6-95fb-07fbbec6b7a3', 'bd44b1c2-d7ba-441c-a324-a21b7676835a', 'd787cc57-bee3-5422-93f8-ea24691e3239', 'deeef5b3-1228-51a7-85e5-0f6cc5406354', '9e468a12-7ff6-57e7-b235-f693d3657845', 'e1611b2b-87df-59d3-9d21-30cafe2fe9a8', 'd9d457e0-4e94-5081-88fe-319f575d3a98', '77bc4938-c572-56f8-9797-ec9bb3240b80', 'b5ce8cf8-7f91-5fe6-94a7-59128cd742a3', 'd0b99ed7-fac8-521e-b512-2832dbe9f174', 'd60d476e-acde-5af8-87d3-2c6d48eb4996', 'd103cc35-670f-5520-b0b8-846cb4950a02', 'a55fb5d3-11f5-5f66-a2c5-fc61a467656b', '9eff6390-c2fc-5683-a360-93c99c82eb96', '75aa697f-4e6f-543e-a566-ec856f75d702', 'a5875435-98bf-5825-a654-a1bb44d428cf', 'f16831eb-3079-58a6-8a61-f5f6003115bf', '1fa34196-7138-51b0-bf5c-ef1a1b783c42', '506d68f9-ecc4-5dc0-9355-2e74bca09331', '2975fe84-ef33-5056-b272-17f5c5c73333', '6b9d8067-b786-526f-99b6-3df2ab9be269', 'e3b0febc-959f-5923-91c3-ba4877f047aa', '83c74245-a574-4901-bf3e-6b431b4f339e', '9412cf2f-bf7e-5c68-a7e1-a8b3f494e781', '643090d8-7434-5c37-92a8-29372ae7340a', '593e57cc-611c-53b8-98ab-6ce146a18643', 'd219ab3d-59fd-50f0-b47b-31dbfad8153a', '785d358e-f083-51a2-8957-a5e8c84bc933', '280b284f-d0b7-54bd-be5c-25bbe8771265', '9c9f02e9-fb48-53b3-8af5-4a73ca1a67cd', 'abfa8737-ec8f-5851-91d9-442c8d28f3f1', 'f1dac599-2e1d-55d8-9cde-a04d02a5d8d5', '9421cd84-e6a3-5e0c-b4d4-caf810f2b90a', '8f8dd627-ff87-57bd-97fa-6a88d63a2755', 'd403a08c-1fa8-5e00-9ba6-8342ebad9b83', '5e18cd5a-f228-53d3-80a8-aaa9fe4a3920', '059a92f6-58ae-5ae1-bbc8-82b39bec87d2', 'd5392ef0-f7af-508b-9b4c-15e1ed582fb1', 'b1cf3c8d-f508-59c3-8531-2cfa0fd6be5e', '4c934d61-f71b-5d67-a57f-cd2cb0f6b130', '00ff13fd-a673-5dfc-b4d7-ce135f15385b', '68f61eb1-119a-58dd-8aaf-95781b6402f7', 'ebdacd5e-742a-5df1-ad15-93578cdaf3a4', '27c4fbff-48fc-51b7-aef6-5edf42f737db', '70fa28c6-1077-531c-8e23-8ab227519e5c', '083732aa-15a1-5593-82ef-4f6e503ab5f0', 'd2fd2568-a957-5a3d-aa4d-c6e2b4a9c860', '2782de2e-c588-52cf-88a7-26787013ca46', '002feba1-523b-563e-a567-16a041d655c8', '1b49aae4-1f31-4b14-a99a-0a8993480c1f', '7b12f1ca-4d6f-4b8d-9ccf-afa2d1a18e4a', 'd857a2d6-aad8-4368-8088-407e27a1c7c5', 'eaee4196-c9af-4dc6-98a2-f68044f5b089', '893f9bf9-d9b7-462d-a1d9-e5846d9d37fd', '33713b47-24cc-48bd-87a0-bc6bf9026428', '6f5e1e05-1122-4d33-853f-d0f0df0f7bf7', '278c10d3-30d3-4593-ae35-cc6040fffda6')) THEN
+                  RAISE EXCEPTION 'Unmapped category ID: review the English category mapping before migration';
+                END IF;
+                IF EXISTS (SELECT 1 FROM categories WHERE description IS NOT NULL AND TRIM(description) <> '') THEN
+                  RAISE EXCEPTION 'Nonempty category description: review before dropping this column';
+                END IF;
+              END $$;
+        - addColumn:
+            tableName: categories
+            columns:
+              - column:
+                  name: code
+                  type: VARCHAR(128)
+              - column:
+                  name: slug
+                  type: VARCHAR(128)
+        - sqlFile:
+            path: db/changelog/data/category-codes-20261220.sql
+        - addNotNullConstraint:
+            tableName: categories
+            columnName: code
+            columnDataType: VARCHAR(128)
+        - addNotNullConstraint:
+            tableName: categories
+            columnName: slug
+            columnDataType: VARCHAR(128)
+        - addUniqueConstraint:
+            tableName: categories
+            columnNames: code
+            constraintName: uq_categories_code
+        - addUniqueConstraint:
+            tableName: categories
+            columnNames: parent_id, slug
+            constraintName: uq_categories_parent_slug
+        - sql:
+            dbms: postgresql
+            sql: CREATE UNIQUE INDEX uq_categories_root_slug ON categories (slug) WHERE parent_id IS NULL; ALTER
+              TABLE categories ADD CONSTRAINT ck_categories_code CHECK (code ~ '^[a-z][a-z0-9]*(_[a-z0-9]+)*$');
+              ALTER TABLE categories ADD CONSTRAINT ck_categories_slug CHECK (slug ~ '^[a-z][a-z0-9]*(-[a-z0-9]+)*$');
+        - sql:
+            dbms: h2
+            sql: ALTER TABLE categories ADD CONSTRAINT ck_categories_code CHECK (REGEXP_LIKE(code, '^[a-z][a-z0-9]*(_[a-z0-9]+)*$'));
+              ALTER TABLE categories ADD CONSTRAINT ck_categories_slug CHECK (REGEXP_LIKE(slug, '^[a-z][a-z0-9]*(-[a-z0-9]+)*$'));
+        - dropColumn:
+            tableName: categories
+            columnName: name
+        - dropColumn:
+            tableName: categories
+            columnName: description
+      rollback:
+        - addColumn:
+            tableName: categories
+            columns:
+              - column:
+                  name: name
+                  type: VARCHAR(255)
+              - column:
+                  name: description
+                  type: VARCHAR(255)
+        - sqlFile:
+            path: db/changelog/data/category-codes-20261220-rollback.sql
+        - addNotNullConstraint:
+            tableName: categories
+            columnName: name
+            columnDataType: VARCHAR(255)
+        - sql:
+            sql: ALTER TABLE categories DROP CONSTRAINT ck_categories_code; ALTER TABLE categories DROP CONSTRAINT
+              ck_categories_slug;
+        - sql:
+            dbms: postgresql
+            sql: DROP INDEX uq_categories_root_slug;
+        - dropUniqueConstraint:
+            tableName: categories
+            constraintName: uq_categories_parent_slug
+        - dropUniqueConstraint:
+            tableName: categories
+            constraintName: uq_categories_code
+        - dropColumn:
+            tableName: categories
+            columnName: slug
+        - dropColumn:
+            tableName: categories
+            columnName: code

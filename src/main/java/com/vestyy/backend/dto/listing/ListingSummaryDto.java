@@ -27,7 +27,7 @@ public class ListingSummaryDto {
     private final String sellerProfileImageKey;
     private final UUID coverAssetKey;
     private final Instant createdAt;
-    private final String categoryName;
+    private final String categoryCode;
     private UUID storeId;
     private String sellerName;
     private Instant sellerJoinedDate;
@@ -47,7 +47,7 @@ public class ListingSummaryDto {
             String sellerProfileImageKey,
             UUID coverAssetKey,
             Instant createdAt,
-            String categoryName,
+            String categoryCode,
             UUID storeId,
             String sellerName,
             Instant sellerJoinedDate,
@@ -65,7 +65,7 @@ public class ListingSummaryDto {
                 sellerProfileImageKey,
                 coverAssetKey,
                 createdAt,
-                categoryName);
+                categoryCode);
         this.storeId = storeId;
         this.sellerName = sellerName;
         this.sellerJoinedDate = sellerJoinedDate;
