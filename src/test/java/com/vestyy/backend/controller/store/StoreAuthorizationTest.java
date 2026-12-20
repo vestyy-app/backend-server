@@ -23,6 +23,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 class StoreAuthorizationTest extends AbstractControllerTest {
     @MockitoSpyBean
@@ -61,13 +62,13 @@ class StoreAuthorizationTest extends AbstractControllerTest {
         long invitations = jdbc.queryForObject("SELECT COUNT(*) FROM store_invitations", Long.class);
         long grants = jdbc.queryForObject("SELECT COUNT(*) FROM permissions", Long.class);
         String path = "/api/account/stores/" + malformedId;
-        var requests = List.of(
+        List<MockHttpServletRequestBuilder> requests = List.of(
                 get(path),
                 put(path).content("{\"shopName\":\"Denied\"}"),
                 delete(path),
                 post(path + "/invitations").content("{\"email\":\"new@example.com\",\"type\":\"MANAGER\"}"),
                 put(path + "/members/" + testUser.getId()).content("{\"type\":\"MANAGER\"}"));
-        for (var request : requests) {
+        for (MockHttpServletRequestBuilder request : requests) {
             mockMvc.perform(request.with(authenticatedUser(testUser))
                             .header("X-Store-Id", storeId)
                             .contentType(MediaType.APPLICATION_JSON))

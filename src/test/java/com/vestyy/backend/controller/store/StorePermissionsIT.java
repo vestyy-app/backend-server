@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.vestio.common.entity.enums.ListingStatus;
 import com.vestyy.backend.controller.common.AbstractControllerTest;
+import com.vestyy.backend.entity.listing.Listing;
 import com.vestyy.backend.entity.store.Store;
 import com.vestyy.backend.entity.user.AccountType;
 import com.vestyy.backend.entity.user.User;
@@ -237,7 +238,7 @@ class StorePermissionsIT extends AbstractControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(0));
         // Assets are asynchronous; advance this fixture to a sellable state.
-        var listing = listingRepository.findById(listingId).orElseThrow();
+        Listing listing = listingRepository.findById(listingId).orElseThrow();
         listing.setStatus(ListingStatus.AVAILABLE);
         listingRepository.saveAndFlush(listing);
         String offerBody = mockMvc.perform(post("/api/listings/{id}/offers", listingId)

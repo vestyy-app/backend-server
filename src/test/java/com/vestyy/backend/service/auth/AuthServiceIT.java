@@ -27,6 +27,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.InOrder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.context.event.ApplicationEvents;
@@ -277,7 +278,7 @@ public class AuthServiceIT extends AbstractServiceIT {
         assertFalse(user.isEmailVerified());
         assertTrue(userRepository.findById(oldId).isEmpty());
         assertEquals(1, applicationEvents.stream(VerificationPinCreated.class).count());
-        var calls = inOrder(cognitoClient);
+        InOrder calls = inOrder(cognitoClient);
         calls.verify(cognitoClient).signUp(any(SignUpRequest.class));
         calls.verify(cognitoClient)
                 .adminGetUser(AdminGetUserRequest.builder()
@@ -341,7 +342,8 @@ public class AuthServiceIT extends AbstractServiceIT {
                 .thenReturn(identity(UUID.randomUUID(), "orphan", email));
         when(cognitoClient.adminDeleteUser(any(AdminDeleteUserRequest.class)))
                 .thenThrow(NotAuthorizedException.builder().build());
-        var failure = assertThrows(ResponseStatusException.class, () -> authService.signup(newSignup(email)));
+        ResponseStatusException failure =
+                assertThrows(ResponseStatusException.class, () -> authService.signup(newSignup(email)));
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, failure.getStatusCode());
         verify(cognitoClient, times(1)).signUp(any(SignUpRequest.class));
         assertTrue(userRepository.findByEmail(email).isEmpty());
@@ -386,7 +388,7 @@ public class AuthServiceIT extends AbstractServiceIT {
         request.setEmail(email);
         request.setPassword("Password123!");
         assertThrows(UnauthorizedException.class, () -> authService.login(request));
-        var calls = inOrder(cognitoClient);
+        InOrder calls = inOrder(cognitoClient);
         calls.verify(cognitoClient).adminInitiateAuth(any(AdminInitiateAuthRequest.class));
         calls.verify(cognitoClient)
                 .adminGetUser(AdminGetUserRequest.builder()
@@ -547,7 +549,7 @@ public class AuthServiceIT extends AbstractServiceIT {
         LoginRequestDto request = new LoginRequestDto();
         request.setEmail(email);
         request.setPassword("Password123!");
-        var failure = assertThrows(ResponseStatusException.class, () -> authService.login(request));
+        ResponseStatusException failure = assertThrows(ResponseStatusException.class, () -> authService.login(request));
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, failure.getStatusCode());
         assertTrue(userRepository.findByEmail(email).isEmpty());
     }

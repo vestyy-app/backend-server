@@ -14,6 +14,9 @@ import com.vestyy.backend.repository.store.StoreInvitationRepository;
 import com.vestyy.backend.repository.store.StoreRepository;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -71,7 +74,7 @@ class StoreInvitationsIT extends AbstractControllerTest {
     }
 
     JsonNode invite(String email) throws Exception {
-        var body = mockMvc.perform(post("/api/account/stores/{id}/invitations", store.getId())
+        String body = mockMvc.perform(post("/api/account/stores/{id}/invitations", store.getId())
                         .with(authenticatedUser(testUser))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"" + email + "\",\"type\":\"MANAGER\"}"))
@@ -95,7 +98,7 @@ class StoreInvitationsIT extends AbstractControllerTest {
     @ValueSource(strings = {"OWNER", "MANAGER"})
     void existingMembersCannotBeInvitedAgainEvenWithDifferentEmailCase(String targetRole) throws Exception {
         User member = recipient("existing-member@example.com");
-        var accepted = invite(member.getEmail());
+        JsonNode accepted = invite(member.getEmail());
         String acceptedId = accepted.get("id").asString();
         respond(member, acceptedId, "ACCEPTED", 200);
         User target = targetRole.equals("OWNER") ? testUser : member;
@@ -136,7 +139,7 @@ class StoreInvitationsIT extends AbstractControllerTest {
     @Test
     void existingRecipientGetsNotificationAndAccessOnlyAfterAcceptance() throws Exception {
         User user = recipient("invitee@example.com");
-        var invitation = invite("INVITEE@example.com");
+        JsonNode invitation = invite("INVITEE@example.com");
         assertThat(invitation.get("profileImageKey").asString()).isEqualTo("avatar-key");
         assertThat(notifications.findAll())
                 .anyMatch(n ->
@@ -158,7 +161,7 @@ class StoreInvitationsIT extends AbstractControllerTest {
     @Test
     void acceptanceNotifiesOnlyTheOriginalSenderEvenWhenTheyAreNotTheOwner() throws Exception {
         User sender = recipient("inviting-manager@example.com");
-        var managerInvitation = mockMvc.perform(post("/api/account/stores/{id}/invitations", store.getId())
+        String managerInvitation = mockMvc.perform(post("/api/account/stores/{id}/invitations", store.getId())
                         .with(authenticatedUser(testUser))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"inviting-manager@example.com\",\"type\":\"MANAGER\"}"))
@@ -168,7 +171,7 @@ class StoreInvitationsIT extends AbstractControllerTest {
                 .getContentAsString();
         respond(sender, objectMapper.readTree(managerInvitation).get("id").asString(), "ACCEPTED", 200);
         User user = recipient("manager-invitee@example.com");
-        var body = mockMvc.perform(post("/api/account/stores/{id}/invitations", store.getId())
+        String body = mockMvc.perform(post("/api/account/stores/{id}/invitations", store.getId())
                         .with(authenticatedUser(sender))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"manager-invitee@example.com\",\"type\":\"MANAGER\"}"))
@@ -188,7 +191,7 @@ class StoreInvitationsIT extends AbstractControllerTest {
 
     @Test
     void unknownEmailCanRegisterLaterAndAcceptTheOriginalInvitation() throws Exception {
-        var invitation = invite("future@example.com");
+        JsonNode invitation = invite("future@example.com");
         assertThat(invitation.get("userId").isNull()).isTrue();
         User user = recipient("future@example.com");
         new TransactionTemplate(transactions)
@@ -207,12 +210,12 @@ class StoreInvitationsIT extends AbstractControllerTest {
     @Test
     void declineDoesNotGrantMembershipAndCanBeReinvited() throws Exception {
         User user = recipient("declines@example.com");
-        var invitation = invite(user.getEmail());
+        JsonNode invitation = invite(user.getEmail());
         respond(user, invitation.get("id").asString(), "DECLINED", 200);
         respond(user, invitation.get("id").asString(), "DECLINED", 200);
         mockMvc.perform(get("/api/account/stores").with(authenticatedUser(user)))
                 .andExpect(jsonPath("$.length()").value(0));
-        var replacement = invite(user.getEmail());
+        JsonNode replacement = invite(user.getEmail());
         assertThat(replacement.get("id").asString())
                 .isNotEqualTo(invitation.get("id").asString());
         respond(user, invitation.get("id").asString(), "ACCEPTED", 404);
@@ -236,7 +239,7 @@ class StoreInvitationsIT extends AbstractControllerTest {
     void otherUsersAndUnverifiedEmailsCannotRespond() throws Exception {
         User user = recipient("intended@example.com");
         User other = recipient("other@example.com");
-        var invitation = invite(user.getEmail());
+        JsonNode invitation = invite(user.getEmail());
         respond(other, invitation.get("id").asString(), "ACCEPTED", 404);
         user.setEmailVerified(false);
         userRepository.saveAndFlush(user);
@@ -247,7 +250,7 @@ class StoreInvitationsIT extends AbstractControllerTest {
     @Test
     void duplicatesInvalidRolesAndPendingResponsesAreRejected() throws Exception {
         User user = recipient("duplicate@example.com");
-        var invitation = invite(user.getEmail());
+        JsonNode invitation = invite(user.getEmail());
         mockMvc.perform(post("/api/account/stores/{id}/members", store.getId())
                         .with(authenticatedUser(testUser))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -273,8 +276,8 @@ class StoreInvitationsIT extends AbstractControllerTest {
     void concurrentOppositeResponsesCannotOverwriteEachOther() throws Exception {
         User user = recipient("concurrent@example.com");
         String id = invite(user.getEmail()).get("id").asString();
-        var start = new java.util.concurrent.CountDownLatch(1);
-        try (var threads = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+        CountDownLatch start = new CountDownLatch(1);
+        try (ExecutorService threads = Executors.newVirtualThreadPerTaskExecutor()) {
             java.util.List<java.util.concurrent.Future<Integer>> results = new java.util.ArrayList<>();
             for (String response : new String[] {"ACCEPTED", "DECLINED"}) {
                 results.add(threads.submit(() -> {

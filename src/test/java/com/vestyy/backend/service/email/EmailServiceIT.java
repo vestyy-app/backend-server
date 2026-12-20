@@ -7,6 +7,7 @@ import static org.mockito.Mockito.*;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import com.vestio.common.event.StoreInvitationCreatedEvent;
 import com.vestyy.backend.config.email.EmailProperties;
 import com.vestyy.backend.event.auth.AccountCreated;
 import com.vestyy.backend.event.auth.PasswordChanged;
@@ -77,7 +78,7 @@ class EmailServiceIT {
     @Test
     void invitationEmailUsesTheCorrectVariantAfterCommit() throws Exception {
         UUID id = UUID.randomUUID();
-        var existing = new com.vestio.common.event.StoreInvitationCreatedEvent(
+        StoreInvitationCreatedEvent existing = new StoreInvitationCreatedEvent(
                 UUID.randomUUID(),
                 id,
                 UUID.randomUUID(),
@@ -88,9 +89,9 @@ class EmailServiceIT {
                 account.userId(),
                 "EDITOR");
         committed(existing);
-        var captured = ArgumentCaptor.forClass(InvokeRequest.class);
+        ArgumentCaptor<InvokeRequest> captured = ArgumentCaptor.forClass(InvokeRequest.class);
         verify(lambda).invoke(captured.capture());
-        var payload = JsonMapper.builder()
+        JsonNode payload = JsonMapper.builder()
                 .build()
                 .readTree(captured.getValue().payload().asUtf8String());
         assertEquals("store-invitation", payload.get("type").asString());
@@ -98,7 +99,7 @@ class EmailServiceIT {
         when(lambda.invoke(any(InvokeRequest.class)))
                 .thenReturn(CompletableFuture.completedFuture(
                         InvokeResponse.builder().statusCode(202).build()));
-        var signup = new com.vestio.common.event.StoreInvitationCreatedEvent(
+        StoreInvitationCreatedEvent signup = new StoreInvitationCreatedEvent(
                 UUID.randomUUID(),
                 id,
                 UUID.randomUUID(),

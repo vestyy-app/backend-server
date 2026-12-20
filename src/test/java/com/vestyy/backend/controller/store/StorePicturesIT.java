@@ -115,7 +115,7 @@ class StorePicturesIT extends AbstractControllerTest {
     @Test
     void managerUploadsAreForbiddenBeforeAndAfterRevocation() throws Exception {
         UUID id = create("{\"shopName\":\"Managed shop\"}");
-        var manager = userRepository.saveAndFlush(User.builder()
+        User manager = userRepository.saveAndFlush(User.builder()
                 .id(UUID.randomUUID())
                 .slug("manager-upload")
                 .email("manager-upload@example.com")

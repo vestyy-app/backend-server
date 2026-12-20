@@ -8,6 +8,7 @@ import com.vestyy.backend.dto.chat.SendMessageRequest;
 import com.vestyy.backend.dto.common.PaginatedResult;
 import com.vestyy.backend.entity.chat.Chat;
 import com.vestyy.backend.entity.chat.Message;
+import com.vestyy.backend.entity.store.Store;
 import com.vestyy.backend.entity.store.StoreCapability;
 import com.vestyy.backend.entity.user.User;
 import com.vestyy.backend.http.common.ApiErrorCode;
@@ -33,7 +34,7 @@ public class ChatService {
     private final PermissionService permissions;
 
     private UUID activeStoreId() {
-        var store = userContext.getActiveStore();
+        Store store = userContext.getActiveStore();
         return store == null
                 ? null
                 : permissions

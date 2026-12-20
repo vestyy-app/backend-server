@@ -167,8 +167,8 @@ class ApiAuthenticationInterceptorTest {
 
     @Test
     void storeAnnotationsRequireAuthenticationOnTheirOwn() throws Exception {
-        var permissions = mock(PermissionService.class);
-        var interceptor =
+        PermissionService permissions = mock(PermissionService.class);
+        ApiAuthenticationInterceptor interceptor =
                 new ApiAuthenticationInterceptor(mock(UserRepository.class), mock(StoreRepository.class), permissions);
         for (String endpoint : List.of("storeManagementEndpoint", "storeOwnerEndpoint")) {
             MockHttpServletResponse response = new MockHttpServletResponse();
@@ -194,10 +194,11 @@ class ApiAuthenticationInterceptorTest {
                 .subject(manager.getId().toString())
                 .build();
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of()));
-        var permissions = mock(PermissionService.class);
+        PermissionService permissions = mock(PermissionService.class);
         UUID target = UUID.randomUUID();
         when(permissions.requireStoreOwner(target)).thenThrow(new ResponseStatusException(HttpStatus.FORBIDDEN));
-        var interceptor = new ApiAuthenticationInterceptor(users, mock(StoreRepository.class), permissions);
+        ApiAuthenticationInterceptor interceptor =
+                new ApiAuthenticationInterceptor(users, mock(StoreRepository.class), permissions);
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE, Map.of("id", target.toString()));
         assertTrue(interceptor.preHandle(

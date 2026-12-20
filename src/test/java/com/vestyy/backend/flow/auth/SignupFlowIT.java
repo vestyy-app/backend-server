@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 import com.vestyy.backend.dto.auth.SignupRequestDto;
+import com.vestyy.backend.entity.user.User;
 import com.vestyy.backend.security.auth.UserContext;
 import com.vestyy.backend.service.auth.AuthService;
 import com.vestyy.backend.service.common.AbstractServiceIT;
@@ -69,7 +70,7 @@ class SignupFlowIT extends AbstractServiceIT {
                         .build());
         HttpResponse<String> response = signup("cognito-only@example.com");
         assertEquals(200, response.statusCode());
-        var user = userRepository.findByEmail("cognito-only@example.com").orElseThrow();
+        User user = userRepository.findByEmail("cognito-only@example.com").orElseThrow();
         assertEquals(newId, user.getId());
         assertFalse(user.isEmailVerified());
         assertTrue(userRepository.findById(oldId).isEmpty());

@@ -179,7 +179,7 @@ public class StoreService {
         if (userId.equals(store.getOwner().getId()))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The owner role cannot be changed");
         if (type != PermissionType.MANAGER) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose MANAGER");
-        var grant = resourcePermissions
+        Permission grant = resourcePermissions
                 .findByResourceTypeAndResourceIdAndUserId(ResourceType.STORE, id, userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Member not found"));
         if (grant.getType() != type) {

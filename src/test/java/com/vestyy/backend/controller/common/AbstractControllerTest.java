@@ -35,6 +35,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest
@@ -86,7 +87,7 @@ public abstract class AbstractControllerTest {
     protected void acceptStoreInvitation(User recipient, UUID storeId) throws Exception {
         recipient.setEmailVerified(true);
         userRepository.saveAndFlush(recipient);
-        var response = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
+        String response = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
                                 "/api/account/store-invitations")
                         .with(authenticatedUser(recipient)))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status()
@@ -94,7 +95,7 @@ public abstract class AbstractControllerTest {
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
-        for (var invitation : objectMapper.readTree(response)) {
+        for (JsonNode invitation : objectMapper.readTree(response)) {
             if (storeId.toString().equals(invitation.get("storeId").asString())) {
                 mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
                                         "/api/account/store-invitations/{id}/response",
@@ -111,13 +112,13 @@ public abstract class AbstractControllerTest {
     }
 
     protected void assignAcceptedStoreMember(UUID storeId, User recipient, String role) throws Exception {
-        var members = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
+        String members = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
                                 "/api/account/stores/{id}/members", storeId)
                         .with(authenticatedUser(testUser)))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
-        for (var member : objectMapper.readTree(members)) {
+        for (JsonNode member : objectMapper.readTree(members)) {
             if (recipient.getId().toString().equals(member.get("userId").asString())) {
                 mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(
                                         "/api/account/stores/{id}/members/{userId}", storeId, recipient.getId())

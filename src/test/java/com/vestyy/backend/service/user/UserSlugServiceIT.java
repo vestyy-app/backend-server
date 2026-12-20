@@ -105,7 +105,7 @@ class UserSlugServiceIT extends AbstractServiceIT {
             }
         };
         try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
-            var outcomes = executor.invokeAll(List.of(job, job), 20, TimeUnit.SECONDS);
+            List<Future<String>> outcomes = executor.invokeAll(List.of(job, job), 20, TimeUnit.SECONDS);
             assertThat(List.of(outcomes.get(0).get(), outcomes.get(1).get()))
                     .containsExactlyInAnyOrder("created", "duplicate");
         }

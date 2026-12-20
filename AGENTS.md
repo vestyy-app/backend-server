@@ -33,3 +33,7 @@ Vestyy workspace. This repository uses Java 25, Spring Boot and Liquibase.
   in `ListingControllerTest`, rather than standalone validator suites. Do not add
   standalone database persistence, schema or migration test suites; those were
   removed at the user's request.
+
+- Use explicit Java types for local variables, loop variables and resources.
+  Do not use `var`; retain normal instance/local scope unless shared static state
+  is independently required.
