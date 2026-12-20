@@ -27,3 +27,9 @@ Vestyy workspace. This repository uses Java 25, Spring Boot and Liquibase.
   adds missing catalog rows. Keep `web-app/src/i18n/categories.json` and the
   listing/database agent guides aligned. Do not apply it to production without
   the exact database-agent review/approval workflow.
+
+- Keep controller, service and business-flow tests, plus focused security coverage.
+  Put listing validation scenarios in `ListingServiceIT` and HTTP boundary checks
+  in `ListingControllerTest`, rather than standalone validator suites. Do not add
+  standalone database persistence, schema or migration test suites; those were
+  removed at the user's request.

@@ -11,11 +11,19 @@ All tests live under `src/test/java/com/vestyy/backend` and run through Gradle's
 | Business flows | `flow.<domain>` | `<FlowName>FlowIT` | Scenarios spanning services or endpoints |
 | Isolated unit tests | Subject's package | `<SubjectName>Test` | Mock-only service tests and other isolated logic |
 
-Use the actual production class name: `AuthControllerTest` tests `AuthController`, and `AuthServiceIT` tests `AuthService`. Group related endpoint cases inside that controller's class using `@Nested`, such as `ListingControllerTest.Search`. Repository, migration, security, and application-context integration checks also use the `IT` suffix in their respective packages.
+Use the actual production class name: `AuthControllerTest` tests `AuthController`, and `AuthServiceIT` tests `AuthService`. Group related endpoint cases inside that controller's class using `@Nested`, such as `ListingControllerTest.Search`. Security and application-context integration checks also use the `IT` suffix in their respective packages.
 
 A flow gets its own class named for the behavior, such as `SignupFlowIT`, `AccountActivationFlowIT`, `PasswordResetFlowIT`, `OfferAcceptanceFlowIT`, or `ChatMessagingFlowIT`. Put these in the matching `flow.<domain>` package, such as `flow.auth` or `flow.offer`. Tests for one service belong in its service integration class; scenarios spanning services or endpoints belong in the corresponding flow class.
 
 Mock-only service tests such as `S3AssetsServiceTest` use the `Test` suffix. Controller tests still use a real Spring context and H2; the organization describes what they verify rather than requiring every test to be isolated.
+
+Standalone database persistence, schema and migration test suites have been removed.
+Keep controller, service and business-flow coverage, along with focused security,
+configuration, serialization and event-contract tests. Listing validation coverage
+lives in `ListingServiceIT` and exercises actual create/update calls; HTTP boundary
+checks remain in `ListingControllerTest`. Application tests still initialize their
+databases through the real Liquibase changelog; this is not
+a dedicated migration-upgrade or rollback test suite.
 
 ## Running tests
 
@@ -83,26 +91,23 @@ Use transactions where appropriate for the behavior. Tests verifying commit, rol
 
 Most tests use H2 configuration in `src/test/resources/application.yaml`. Liquibase applies the real migrations during application startup. Cognito and external event publishing are mocked by the base classes; tests needing different responses can stub their inherited clients.
 
-PostgreSQL-specific search, recommendation and migration compatibility tests use PostgreSQL 17
+PostgreSQL-specific search and recommendation flow tests use PostgreSQL 17
 Testcontainers and skip when Docker is unavailable. Their packages follow the same domain layout.
 
 ## Store coverage
 
-Run the store HTTP tests, PostgreSQL schema tests, endpoint annotation checks and
+Run the store HTTP tests, endpoint annotation checks and
 account-deletion checks together:
 
 ```bash
-./gradlew test --tests '*controller.store.*' --tests '*persistence.store.*' --tests '*ApiAuthenticationInterceptorTest' --tests '*ProfileDeletionControllerTest' --tests '*SchemaMigrationIT'
+./gradlew test --tests '*controller.store.*' --tests '*ApiAuthenticationInterceptorTest' --tests '*ProfileDeletionControllerTest'
 ```
 
 `StoreControllerTest` covers role changes, immediate revocation, personal/store
 isolation, forged creator IDs, request validation and anonymous administration.
-The existing store tests cover creation, owner/manager permissions and Editor-to-Manager upgrades, images,
+The existing store tests cover creation, Owner/Manager permissions, images,
 listing mutations, offers, conversations and realtime revocation.
-`StoreSchemaIT` tests the store schema on PostgreSQL, including role checks,
-unique grants, user-deletion behavior, safe changelog reapplication, and upgrades
-that preserve existing personal listings and migration history. Store
-account-deletion tests also verify transaction rollback and asset cleanup boundaries.
+Store account-deletion controller tests also verify transaction rollback and asset cleanup boundaries.
 
 ## Local application
 

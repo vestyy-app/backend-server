@@ -7,21 +7,28 @@ import com.vestio.common.entity.enums.Condition;
 import com.vestio.common.entity.enums.ContactType;
 import com.vestio.common.entity.enums.ListingStatus;
 import com.vestio.common.entity.enums.NotificationType;
+import com.vestio.common.error.BadRequestException;
 import com.vestio.common.error.ResourceNotFoundException;
 import com.vestyy.backend.dto.listing.ListingDto;
 import com.vestyy.backend.dto.listing.ListingSummaryDto;
 import com.vestyy.backend.entity.catalog.Category;
 import com.vestyy.backend.entity.listing.Listing;
 import com.vestyy.backend.entity.user.User;
+import com.vestyy.backend.http.common.ApiErrorCode;
 import com.vestyy.backend.repository.notification.NotificationRepository;
 import com.vestyy.backend.service.common.AbstractServiceIT;
+import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +42,138 @@ public class ListingServiceIT extends AbstractServiceIT {
 
     @Autowired
     private NotificationRepository notificationRepository;
+
+    @Autowired
+    private EntityManager entityManager;
+
+    static Stream<Arguments> invalidColorValues() {
+        return Stream.of(
+                        List.of("Noir", "Noir"),
+                        List.of("Noir", " noir "),
+                        List.of("Noir", "Black"),
+                        List.of("Gray", "Grey", "Gris"),
+                        List.of("أزرق", "Bleu"),
+                        List.of("Neon Green", "NEON  GREEN"),
+                        List.of("Neon Green", "neon\u00a0green"),
+                        List.of("Bleu", "Ｂｌｅｕ"),
+                        List.of("أحمر", "ا\u0654حمر"),
+                        List.of("Ultraviolet"),
+                        List.of("Blue", "not-a-color"),
+                        List.of("Bleu marine"),
+                        Arrays.asList("Noir", null),
+                        List.of("\u00a0"),
+                        List.of(""))
+                .map(colors -> Arguments.of(colors));
+    }
+
+    static Stream<Arguments> optionalColorValues() {
+        return Stream.<List<String>>of(null, List.of()).map(colors -> Arguments.of(colors));
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidColorValues")
+    void createRejectsInvalidColorsWithoutPersistingAListingOrNotification(List<String> colors) {
+        long listingsBefore = listingRepository.count();
+        long notificationsBefore = notificationRepository.count();
+
+        BadRequestException error =
+                assertThrows(BadRequestException.class, () -> listingService.createListing(listingWithColors(colors)));
+
+        assertEquals(ApiErrorCode.ERR_INVALID_LISTING_COLORS, error.getErrorCode());
+        assertEquals(listingsBefore, listingRepository.count());
+        assertEquals(notificationsBefore, notificationRepository.count());
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidColorValues")
+    void updateRejectsInvalidColorsWithoutChangingTheListing(List<String> colors) {
+        Listing original = createTestListing("Original", testUser, testCity, testCategory);
+        UUID id = original.getId();
+        listingRepository.flush();
+        long notificationsBefore = notificationRepository.count();
+
+        BadRequestException error = assertThrows(
+                BadRequestException.class, () -> listingService.updateListing(id, listingWithColors(colors)));
+
+        assertEquals(ApiErrorCode.ERR_INVALID_LISTING_COLORS, error.getErrorCode());
+        listingRepository.flush();
+        entityManager.clear();
+        Listing unchanged = listingRepository.findById(id).orElseThrow();
+        assertEquals("Original", unchanged.getTitle());
+        assertEquals(new BigDecimal("100.00"), unchanged.getPrice());
+        assertEquals(List.of("Black"), unchanged.getColors());
+        assertEquals(notificationsBefore, notificationRepository.count());
+    }
+
+    @ParameterizedTest
+    @MethodSource("optionalColorValues")
+    void createAndUpdateAllowOmittedOrEmptyColors(List<String> colors) {
+        ListingDto created = listingService.createListing(listingWithColors(colors));
+        listingRepository.flush();
+        entityManager.clear();
+        assertTrue(listingRepository
+                .findById(created.getId())
+                .orElseThrow()
+                .getColors()
+                .isEmpty());
+
+        listingService.updateListing(created.getId(), listingWithColors(List.of("Blue")));
+        listingService.updateListing(created.getId(), listingWithColors(colors));
+        listingRepository.flush();
+        entityManager.clear();
+        assertTrue(listingRepository
+                .findById(created.getId())
+                .orElseThrow()
+                .getColors()
+                .isEmpty());
+    }
+
+    @Test
+    void createAndUpdatePersistOnlyCanonicalColorNames() {
+        ListingDto created = listingService.createListing(listingWithColors(List.of(" noir ", "BLEU", "أخضر فاقع")));
+        assertEquals(List.of("Black", "Blue", "Neon Green"), created.getColors());
+        listingRepository.flush();
+        entityManager.clear();
+        assertEquals(
+                List.of("Black", "Blue", "Neon Green"),
+                listingRepository.findById(created.getId()).orElseThrow().getColors());
+
+        ListingDto updated =
+                listingService.updateListing(created.getId(), listingWithColors(List.of("Gris", "Vert fluo")));
+        assertEquals(List.of("Gray", "Neon Green"), updated.getColors());
+        listingRepository.flush();
+        entityManager.clear();
+        assertEquals(
+                List.of("Gray", "Neon Green"),
+                listingRepository.findById(created.getId()).orElseThrow().getColors());
+    }
+
+    @Test
+    void differentListingsMayPersistTheSameColor() {
+        ListingDto first = listingService.createListing(listingWithColors(List.of("Noir")));
+        ListingDto second = listingService.createListing(listingWithColors(List.of("Noir")));
+        assertNotEquals(first.getId(), second.getId());
+        listingRepository.flush();
+        entityManager.clear();
+        for (UUID id : List.of(first.getId(), second.getId())) {
+            assertEquals(
+                    List.of("Black"),
+                    listingRepository.findById(id).orElseThrow().getColors());
+        }
+    }
+
+    private ListingDto listingWithColors(List<String> colors) {
+        return ListingDto.builder()
+                .title("Validated colors")
+                .price(BigDecimal.TEN)
+                .quantity(1)
+                .condition(Condition.GOOD)
+                .contactTypes(List.of(ContactType.MEETUP))
+                .cityIds(List.of(testCity.getId()))
+                .categoryId(testCategory.getId())
+                .colors(colors)
+                .build();
+    }
 
     @Test
     public void createListingShouldPersistListing() {

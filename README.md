@@ -710,9 +710,9 @@ recover custom descriptions; the forward precondition rejects nonempty ones.
 Run catalog migration/HTTP checks with Java 25:
 
 ```bash
-./gradlew --include-build ../shared-core test --tests '*CategoryCodeMigrationIT' --tests '*CategoryControllerTest' --tests '*SchemaMigrationIT'
+./gradlew --include-build ../shared-core test --tests '*CategoryControllerTest' --tests '*ListingServiceIT'
 ```
 
-The migration suite covers H2 and PostgreSQL 17 (Testcontainers/Docker), upgrades
-with existing listing/preference references, safe refusal of unmapped data,
-code/slug constraints, rollback, and repeat application.
+Category HTTP and listing-service tests exercise the application contract with
+the current schema. Dedicated database/schema/migration suites are not maintained;
+see `TESTING_GUIDE.md` for the retained test scope.
