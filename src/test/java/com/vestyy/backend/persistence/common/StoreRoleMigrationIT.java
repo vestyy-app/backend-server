@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.sql.*;
+import java.util.stream.IntStream;
 import liquibase.Contexts;
 import liquibase.Liquibase;
 import liquibase.database.jvm.JdbcConnection;
@@ -18,8 +19,14 @@ class StoreRoleMigrationIT {
                         "db/changelog/db.changelog-master.yaml",
                         new ClassLoaderResourceAccessor(),
                         new JdbcConnection(connection))) {
-            liquibase.update(new Contexts());
-            liquibase.rollback(1, "");
+            var changesets = liquibase.getDatabaseChangeLog().getChangeSets();
+            int roleMigrationIndex = IntStream.range(0, changesets.size())
+                    .filter(index -> "store-owner-manager-roles"
+                            .equals(changesets.get(index).getId()))
+                    .findFirst()
+                    .orElseThrow();
+            // Build the schema immediately before this migration, regardless of later additions.
+            liquibase.update(roleMigrationIndex, "");
             try (Statement sql = connection.createStatement()) {
                 sql.execute(
                         "INSERT INTO users (id,first_name,last_name,email,slug) VALUES ('00000000-0000-0000-0000-000000000001','Store','Owner','owner@example.com','owner'),('00000000-0000-0000-0000-000000000002','Store','Editor','editor@example.com','editor')");
