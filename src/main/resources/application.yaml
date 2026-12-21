@@ -35,7 +35,8 @@ logging:
     com.vestyy.backend: INFO
     org.springframework.web: INFO
   pattern:
-    level: "%5p [requestId=%X{requestId:--} trace_id=%X{trace_id:--} span_id=%X{span_id:--}]"
+    console: "%d{HH:mm:ss} [%X{requestId}] [%X{userId}] %-5level %msg%n"
+    file: "%d{HH:mm:ss} [%X{requestId}] [%X{userId}] %-5level %msg%n"
 
 management:
   endpoints:

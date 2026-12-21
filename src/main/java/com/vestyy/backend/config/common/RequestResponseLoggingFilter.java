@@ -7,7 +7,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
@@ -26,6 +28,7 @@ public class RequestResponseLoggingFilter extends OncePerRequestFilter {
 
     public static final String REQUEST_ID_HEADER = "X-Request-Id";
     private static final int CONTENT_CACHE_LIMIT = 1024 * 1024; // 1 MB
+    private static final List<String> MDC_KEYS = List.of("requestId", "userId", "storeId");
 
     @Override
     protected void doFilterInternal(
@@ -33,7 +36,11 @@ public class RequestResponseLoggingFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         long startedAt = System.nanoTime();
         String requestId = resolveRequestId(request);
-        String previousRequestId = MDC.get("requestId");
+        Map<String, String> previousContext = new HashMap<>();
+        for (String key : MDC_KEYS) {
+            previousContext.put(key, MDC.get(key));
+            MDC.remove(key);
+        }
         MDC.put("requestId", requestId);
         response.setHeader(REQUEST_ID_HEADER, requestId);
         ContentCachingRequestWrapper requestWrapper = new ContentCachingRequestWrapper(request, CONTENT_CACHE_LIMIT);
@@ -49,10 +56,13 @@ public class RequestResponseLoggingFilter extends OncePerRequestFilter {
                 }
                 responseWrapper.copyBodyToResponse();
             } finally {
-                if (previousRequestId == null) {
-                    MDC.remove("requestId");
-                } else {
-                    MDC.put("requestId", previousRequestId);
+                for (String key : MDC_KEYS) {
+                    String previousValue = previousContext.get(key);
+                    if (previousValue == null) {
+                        MDC.remove(key);
+                    } else {
+                        MDC.put(key, previousValue);
+                    }
                 }
             }
         }

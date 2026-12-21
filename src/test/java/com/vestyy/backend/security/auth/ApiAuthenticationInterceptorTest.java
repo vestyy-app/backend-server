@@ -20,6 +20,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.MDC;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -37,6 +38,8 @@ class ApiAuthenticationInterceptorTest {
     void clearContext() {
         SecurityContextHolder.clearContext();
         RequestContextHolder.resetRequestAttributes();
+        MDC.remove("userId");
+        MDC.remove("storeId");
     }
 
     @AuthRequired
@@ -100,6 +103,8 @@ class ApiAuthenticationInterceptorTest {
                         response,
                         new HandlerMethod(this, getClass().getMethod("protectedEndpoint"))));
         assertEquals(401, response.getStatus());
+        assertNull(MDC.get("userId"));
+        assertNull(MDC.get("storeId"));
     }
 
     @Test
@@ -154,6 +159,8 @@ class ApiAuthenticationInterceptorTest {
         UserContext context = new UserContext(users);
         assertEquals(user.getId(), request.getAttribute(ApiAuthenticationInterceptor.LOG_USER_ID_ATTRIBUTE));
         assertEquals(store.getId(), request.getAttribute(ApiAuthenticationInterceptor.LOG_STORE_ID_ATTRIBUTE));
+        assertEquals(user.getId().toString(), MDC.get("userId"));
+        assertEquals(store.getId().toString(), MDC.get("storeId"));
         assertSame(store, context.getActiveStore());
         assertSame(store, context.getActiveStore());
         verify(stores, times(1)).findByIdAndOwnerId(store.getId(), user.getId());
@@ -209,6 +216,8 @@ class ApiAuthenticationInterceptorTest {
                 new HandlerMethod(this, getClass().getMethod("storeManagementEndpoint"))));
         assertEquals(manager.getId(), request.getAttribute(ApiAuthenticationInterceptor.LOG_USER_ID_ATTRIBUTE));
         assertEquals(target, request.getAttribute(ApiAuthenticationInterceptor.LOG_STORE_ID_ATTRIBUTE));
+        assertEquals(manager.getId().toString(), MDC.get("userId"));
+        assertEquals(target.toString(), MDC.get("storeId"));
         request = new MockHttpServletRequest();
         request.setAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE, Map.of("id", target.toString()));
         MockHttpServletResponse denied = new MockHttpServletResponse();
@@ -217,6 +226,8 @@ class ApiAuthenticationInterceptorTest {
         assertEquals(403, denied.getStatus());
         assertEquals(manager.getId(), request.getAttribute(ApiAuthenticationInterceptor.LOG_USER_ID_ATTRIBUTE));
         assertNull(request.getAttribute(ApiAuthenticationInterceptor.LOG_STORE_ID_ATTRIBUTE));
+        assertEquals(manager.getId().toString(), MDC.get("userId"));
+        assertNull(MDC.get("storeId"));
         verify(permissions).requireStore(target, StoreCapability.MANAGE_STORE);
         verify(permissions).requireStoreOwner(target);
     }

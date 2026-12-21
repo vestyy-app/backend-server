@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.MDC;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.security.authentication.AuthenticationTrustResolver;
 import org.springframework.security.authentication.AuthenticationTrustResolverImpl;
@@ -52,6 +53,8 @@ public class ApiAuthenticationInterceptor implements HandlerInterceptor {
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+        MDC.remove("userId");
+        MDC.remove("storeId");
         if (!(handler instanceof HandlerMethod method)) {
             return true;
         }
@@ -89,6 +92,7 @@ public class ApiAuthenticationInterceptor implements HandlerInterceptor {
         }
         User user = currentUser.get();
         request.setAttribute(LOG_USER_ID_ATTRIBUTE, user.getId());
+        MDC.put("userId", user.getId().toString());
         if (policy != null && user.getAccountType() != AccountType.PRO) {
             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
             return false;
@@ -104,6 +108,7 @@ public class ApiAuthenticationInterceptor implements HandlerInterceptor {
             request.setAttribute(StoreContext.ACTIVE_STORE_ATTRIBUTE, store);
             if (store != null) {
                 request.setAttribute(LOG_STORE_ID_ATTRIBUTE, store.getId());
+                MDC.put("storeId", store.getId().toString());
             }
             if (storePolicy != null || ownerPolicy != null) {
                 String idParameter =
@@ -128,6 +133,7 @@ public class ApiAuthenticationInterceptor implements HandlerInterceptor {
                     permissions.requireStore(targetId, storePolicy.value());
                 }
                 request.setAttribute(LOG_STORE_ID_ATTRIBUTE, targetId);
+                MDC.put("storeId", targetId.toString());
             }
             return true;
         } catch (ResponseStatusException denied) {

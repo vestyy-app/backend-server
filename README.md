@@ -51,6 +51,23 @@ The request ID is included in the logging MDC and default log pattern during the
 synchronous request, then cleared/restored to prevent leakage between requests.
 Async callbacks do not automatically inherit that MDC.
 
+### Mapped Diagnostic Context (MDC)
+
+During synchronous HTTP handling, the logging filter scopes `requestId`, `userId`
+and `storeId` to the current request. The authentication interceptor sets identity
+fields only after validating the user/session and store access. Store administration
+uses the authorized target store. Anonymous requests have no identity MDC values.
+Controller and service console/file logs use the exact pattern
+`%d{HH:mm:ss} [%X{requestId}] [%X{userId}] %-5level %msg%n`.
+Missing request/user IDs render as empty brackets. Store and trace/span context
+remain available as structured OTLP fields.
+
+The filter clears inherited request identity on entry and restores prior values on
+exit, including failures and health requests. It leaves agent trace context intact.
+MDC is thread-local; this does not propagate application identity into asynchronous
+tasks. The OpenTelemetry Logback appender exports only `requestId`, `userId` and
+`storeId` as additional MDC attributes; trace/span context uses native OTLP fields.
+
 Default/deployed logging uses INFO for the root logger, `com.vestyy.backend` and
 Spring Web. The local profile enables DEBUG only for `com.vestyy.backend`; Spring
 Web remains at INFO. Infrastructure supplies `LOGGING_FILE_NAME` for file output.
@@ -113,8 +130,9 @@ Database spans describe JDBC calls made by this backend, not PostgreSQL server
 internals. Other services need their own instrumentation to continue the trace.
 
 OTLP log records carry trace/span context during active instrumented operations.
-The file log pattern includes `requestId`, `trace_id` and `span_id`; no trace means
-`-`. Existing request-ID validation and synchronous MDC lifecycle remain unchanged.
+The console/file pattern prints `requestId` and `userId`; `storeId` is exported
+as MDC metadata and trace/span IDs use native OTLP fields. Existing request-ID
+validation and synchronous MDC lifecycle remain unchanged.
 Logging levels remain INFO, and trace sampling still honors the upstream decision.
 Enabling all signals does not enable DEBUG logs, record request bodies or create
 custom business metrics automatically.

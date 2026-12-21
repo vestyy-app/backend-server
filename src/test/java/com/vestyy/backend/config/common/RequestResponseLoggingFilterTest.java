@@ -10,6 +10,7 @@ import com.vestyy.backend.security.auth.StoreContext;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -39,6 +40,9 @@ class RequestResponseLoggingFilterTest {
         logger.detachAppender(logs);
         logs.stop();
         MDC.remove("requestId");
+        MDC.remove("userId");
+        MDC.remove("storeId");
+        MDC.remove("trace_id");
     }
 
     @Test
@@ -170,5 +174,49 @@ class RequestResponseLoggingFilterTest {
 
         assertNotEquals(suppliedId, response.getHeader("X-Request-Id"));
         assertEquals("outer-request", MDC.get("requestId"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void isolatesIdentityMdcAndPreservesTraceContext(boolean fail) throws Exception {
+        Map<String, String> outerContext = Map.of(
+                "requestId",
+                "outer-request",
+                "userId",
+                "outer-user",
+                "storeId",
+                "outer-store",
+                "trace_id",
+                "agent-trace");
+        MDC.setContextMap(outerContext);
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/listings");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        jakarta.servlet.FilterChain chain = (incoming, outgoing) -> {
+            assertNull(MDC.get("userId"));
+            assertNull(MDC.get("storeId"));
+            assertEquals("agent-trace", MDC.get("trace_id"));
+            MDC.put("userId", UUID.randomUUID().toString());
+            MDC.put("storeId", UUID.randomUUID().toString());
+            if (fail) {
+                throw new ServletException("failure");
+            }
+        };
+        if (fail) {
+            assertThrows(ServletException.class, () -> filter.doFilter(request, response, chain));
+        } else {
+            filter.doFilter(request, response, chain);
+        }
+        assertEquals(outerContext, MDC.getCopyOfContextMap());
+
+        MDC.clear();
+        filter.doFilter(new MockHttpServletRequest(), new MockHttpServletResponse(), (incoming, outgoing) -> {
+            assertNull(MDC.get("userId"));
+            assertNull(MDC.get("storeId"));
+            MDC.put("userId", UUID.randomUUID().toString());
+            MDC.put("storeId", UUID.randomUUID().toString());
+        });
+        assertNull(MDC.get("requestId"));
+        assertNull(MDC.get("userId"));
+        assertNull(MDC.get("storeId"));
     }
 }

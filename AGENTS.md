@@ -29,6 +29,11 @@ Vestyy workspace. This repository uses Java 25, Spring Boot and Liquibase.
   The image enables Micrometer and Actuator registry instrumentation to send
   Spring Boot metrics through that same agent. The agent owns tracing/MDC;
   do not add a second tracing SDK/exporter alongside it.
+  Request MDC scopes `requestId`, validated `userId` and authorized `storeId` to
+  synchronous handling, clearing/restoring them on every exit. Keep agent-owned
+  `trace_id`/`span_id` intact and restrict exported MDC to these approved keys.
+  Console/file logs use `%d{HH:mm:ss} [%X{requestId}] [%X{userId}] %-5level %msg%n`;
+  store and trace/span context remain structured OTLP fields.
 
 - Category identifiers are English `code`/`slug`, not translated names. Append-only
   `category-codes.yaml` is authored by `youssef`, preserves existing IDs/links and
