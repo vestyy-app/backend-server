@@ -95,6 +95,47 @@ class RequestResponseLoggingFilterTest {
     }
 
     @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "/actuator/health",
+                "/actuator/health/",
+                "/actuator/health/liveness",
+                "/actuator/health/readiness"
+            })
+    void omitsHealthLogsWhilePreservingRequestIdMdcAndResponse(String path) throws Exception {
+        String requestId = UUID.randomUUID().toString();
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/vestyy" + path);
+        request.setContextPath("/vestyy");
+        request.addHeader("X-Request-Id", requestId);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MDC.put("requestId", "outer-request");
+
+        filter.doFilter(request, response, (incoming, outgoing) -> {
+            assertEquals(requestId, MDC.get("requestId"));
+            ((HttpServletResponse) outgoing).setStatus(503);
+            outgoing.getOutputStream().write("{\"status\":\"DOWN\"}".getBytes(StandardCharsets.UTF_8));
+        });
+
+        assertTrue(logs.list.isEmpty());
+        assertEquals(requestId, response.getHeader("X-Request-Id"));
+        assertEquals("outer-request", MDC.get("requestId"));
+        assertEquals(503, response.getStatus());
+        assertEquals("{\"status\":\"DOWN\"}", response.getContentAsString());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/actuator/healthcheck", "/actuator/healthiness", "/api/actuator/health", "/actuator/info"})
+    void continuesLoggingPathsOutsideHealthEndpoints(String path) throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", path);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        filter.doFilter(request, response, (incoming, outgoing) -> {});
+
+        assertEquals(2, logs.list.size());
+        assertTrue(logs.list.getFirst().getFormattedMessage().contains("GET " + path));
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"untrusted-client-value", "1-1-1-1-1", "injected\r\nlog"})
     void replacesInvalidRequestIds(String untrustedId) throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();

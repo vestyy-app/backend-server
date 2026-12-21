@@ -104,6 +104,9 @@ HTTP logging and its authenticated identity attributes have focused coverage:
 
 These checks cover request-ID validation/propagation, MDC cleanup, elapsed time,
 body preservation without content logging, and validated user/selected/path store IDs.
+They also verify that actuator health probes omit HTTP log entries while keeping
+response bodies/statuses, request IDs and MDC restoration, and that similar paths
+outside the health endpoint still log normally.
 
 Run the store HTTP tests, endpoint annotation checks and
 account-deletion checks together:

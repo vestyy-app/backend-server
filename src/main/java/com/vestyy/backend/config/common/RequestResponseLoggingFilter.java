@@ -42,9 +42,11 @@ public class RequestResponseLoggingFilter extends OncePerRequestFilter {
             filterChain.doFilter(requestWrapper, responseWrapper);
         } finally {
             try {
-                long durationMs = (System.nanoTime() - startedAt) / 1_000_000;
-                logRequest(requestWrapper, requestId);
-                logResponse(requestWrapper, responseWrapper, requestId, durationMs);
+                if (!isHealthRequest(requestWrapper)) {
+                    long durationMs = (System.nanoTime() - startedAt) / 1_000_000;
+                    logRequest(requestWrapper, requestId);
+                    logResponse(requestWrapper, responseWrapper, requestId, durationMs);
+                }
                 responseWrapper.copyBodyToResponse();
             } finally {
                 if (previousRequestId == null) {
@@ -54,6 +56,11 @@ public class RequestResponseLoggingFilter extends OncePerRequestFilter {
                 }
             }
         }
+    }
+
+    private boolean isHealthRequest(HttpServletRequest request) {
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        return path.equals("/actuator/health") || path.startsWith("/actuator/health/");
     }
 
     private String resolveRequestId(HttpServletRequest request) {

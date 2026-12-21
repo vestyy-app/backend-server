@@ -39,6 +39,12 @@ the authorized path store on store administration routes, or the validated selec
 store for identity-scoped operations. Bodies, query strings and authentication
 headers are not printed by the HTTP logger.
 
+Actuator `/actuator/health` and its subpaths, including liveness and readiness,
+are omitted from these request/response log entries. Their response bodies,
+statuses, request IDs and request-ID MDC cleanup are preserved. Other routes
+continue to log normally. This suppresses application HTTP log entries, not
+OpenTelemetry health-request spans or metrics.
+
 Each response carries `X-Request-Id`. A single canonical UUID supplied through that
 header is reused; missing, malformed or duplicate values generate a new UUID.
 The request ID is included in the logging MDC and default log pattern during the
