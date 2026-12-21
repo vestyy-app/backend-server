@@ -34,6 +34,8 @@ Vestyy workspace. This repository uses Java 25, Spring Boot and Liquibase.
   `trace_id`/`span_id` intact and restrict exported MDC to these approved keys.
   Console/file logs use `%d{HH:mm:ss} [%X{requestId}] [%X{userId}] %-5level %msg%n`;
   store and trace/span context remain structured OTLP fields.
+  HTTP message bodies omit duplicate request/user/store IDs; keep the IDs in MDC
+  and exported metadata.
 
 - Category identifiers are English `code`/`slug`, not translated names. Append-only
   `category-codes.yaml` is authored by `youssef`, preserves existing IDs/links and
@@ -42,6 +44,7 @@ Vestyy workspace. This repository uses Java 25, Spring Boot and Liquibase.
   the exact database-agent review/approval workflow.
 
 - Keep controller, service and business-flow tests, plus focused security coverage.
+  Dedicated logger/telemetry test suites are omitted at the user's request.
   Put listing validation scenarios in `ListingServiceIT` and HTTP boundary checks
   in `ListingControllerTest`, rather than standalone validator suites. Do not add
   standalone database persistence, schema or migration test suites; those were

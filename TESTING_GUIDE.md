@@ -96,17 +96,14 @@ Testcontainers and skip when Docker is unavailable. Their packages follow the sa
 
 ## Store coverage
 
-HTTP logging and its authenticated identity attributes have focused coverage:
+Authentication and authorized user/store context retain focused security coverage:
 
 ```bash
-./gradlew --include-build ../shared-core test --tests '*RequestResponseLoggingFilterTest' --tests '*ApiAuthenticationInterceptorTest'
+./gradlew --include-build ../shared-core test --tests '*ApiAuthenticationInterceptorTest'
 ```
 
-These checks cover request-ID validation/propagation, MDC cleanup, elapsed time,
-body preservation without content logging, and validated user/selected/path store IDs.
-They also verify that actuator health probes omit HTTP log entries while keeping
-response bodies/statuses, request IDs and MDC restoration, and that similar paths
-outside the health endpoint still log normally.
+These checks cover authenticated sessions and authorized user/selected/path store IDs.
+Dedicated logger and telemetry test suites are omitted at the user's request.
 
 Run the store HTTP tests, endpoint annotation checks and
 account-deletion checks together:

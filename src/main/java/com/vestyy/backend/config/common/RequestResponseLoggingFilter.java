@@ -1,6 +1,5 @@
 package com.vestyy.backend.config.common;
 
-import com.vestyy.backend.security.auth.ApiAuthenticationInterceptor;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -51,8 +50,8 @@ public class RequestResponseLoggingFilter extends OncePerRequestFilter {
             try {
                 if (!isHealthRequest(requestWrapper)) {
                     long durationMs = (System.nanoTime() - startedAt) / 1_000_000;
-                    logRequest(requestWrapper, requestId);
-                    logResponse(requestWrapper, responseWrapper, requestId, durationMs);
+                    logRequest(requestWrapper);
+                    logResponse(requestWrapper, responseWrapper, durationMs);
                 }
                 responseWrapper.copyBodyToResponse();
             } finally {
@@ -89,44 +88,21 @@ public class RequestResponseLoggingFilter extends OncePerRequestFilter {
         return UUID.randomUUID().toString();
     }
 
-    private Object userId(HttpServletRequest request) {
-        Object id = request.getAttribute(ApiAuthenticationInterceptor.LOG_USER_ID_ATTRIBUTE);
-        return id == null ? "-" : id;
-    }
-
-    private Object storeId(HttpServletRequest request) {
-        Object id = request.getAttribute(ApiAuthenticationInterceptor.LOG_STORE_ID_ATTRIBUTE);
-        return id == null ? "-" : id;
-    }
-
-    private void logRequest(ContentCachingRequestWrapper request, String requestId) {
+    private void logRequest(ContentCachingRequestWrapper request) {
         String method = request.getMethod();
         String uri = request.getRequestURI();
         int payloadLength = request.getContentAsByteArray().length;
-        log.info(
-                "[API Request] {} {} | Request ID: {} | User ID: {} | Store ID: {} | Payload Length: {} bytes",
-                method,
-                uri,
-                requestId,
-                userId(request),
-                storeId(request),
-                payloadLength);
+        log.info("[API Request] {} {} | Payload Length: {} bytes", method, uri, payloadLength);
     }
 
     private void logResponse(
-            ContentCachingRequestWrapper request,
-            ContentCachingResponseWrapper response,
-            String requestId,
-            long durationMs) {
+            ContentCachingRequestWrapper request, ContentCachingResponseWrapper response, long durationMs) {
         int status = response.getStatus();
         int payloadLength = response.getContentAsByteArray().length;
         log.info(
-                "[API Response] {} {} | Request ID: {} | User ID: {} | Store ID: {} | Status: {} | Duration: {} ms | Payload Length: {} bytes",
+                "[API Response] {} {} | Status: {} | Duration: {} ms | Payload Length: {} bytes",
                 request.getMethod(),
                 request.getRequestURI(),
-                requestId,
-                userId(request),
-                storeId(request),
                 status,
                 durationMs,
                 payloadLength);

@@ -33,11 +33,10 @@ queue. See `email-function/README.md` for the contract and deployment sequence.
 ## HTTP logging
 
 HTTP requests and responses are logged at INFO with method, path, cached body byte
-counts, request ID and validated acting user/store UUIDs (`-` when unavailable).
-Response entries also include status and elapsed milliseconds. The store ID is
-the authorized path store on store administration routes, or the validated selected
-store for identity-scoped operations. Bodies, query strings and authentication
-headers are not printed by the HTTP logger.
+counts. Response entries also include status and elapsed milliseconds. Request,
+user and store IDs remain in MDC/exported metadata and are not repeated in HTTP
+message bodies. Bodies, query strings and authentication headers are not printed
+by the HTTP logger.
 
 Actuator `/actuator/health` and its subpaths, including liveness and readiness,
 are omitted from these request/response log entries. Their response bodies,
