@@ -30,6 +30,25 @@ Users can request another confirmation/reset PIN. Once AWS accepts a request,
 Lambda retries delivery failures and sends exhausted requests to its failure
 queue. See `email-function/README.md` for the contract and deployment sequence.
 
+## HTTP logging
+
+HTTP requests and responses are logged at INFO with method, path, cached body byte
+counts, request ID and validated acting user/store UUIDs (`-` when unavailable).
+Response entries also include status and elapsed milliseconds. The store ID is
+the authorized path store on store administration routes, or the validated selected
+store for identity-scoped operations. Bodies, query strings and authentication
+headers are not printed by the HTTP logger.
+
+Each response carries `X-Request-Id`. A single canonical UUID supplied through that
+header is reused; missing, malformed or duplicate values generate a new UUID.
+The request ID is included in the logging MDC and default log pattern during the
+synchronous request, then cleared/restored to prevent leakage between requests.
+Async callbacks do not automatically inherit that MDC.
+
+Default/deployed logging uses INFO for the root logger, `com.vestyy.backend` and
+Spring Web. The local profile enables DEBUG only for `com.vestyy.backend`; Spring
+Web remains at INFO. Infrastructure supplies `LOGGING_FILE_NAME` for file output.
+
 ## Backend package organization
 
 Java packages are organized by component, then domain. Production code lives under

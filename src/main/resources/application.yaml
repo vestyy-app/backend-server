@@ -29,6 +29,14 @@ spring:
           issuer-uri: ${COGNITO_ISSUER_URI}
           jwk-set-uri: ${COGNITO_JWK_SET_URI}
 
+logging:
+  level:
+    root: INFO
+    com.vestyy.backend: INFO
+    org.springframework.web: INFO
+  pattern:
+    level: "%5p [requestId=%X{requestId:--}]"
+
 management:
   endpoints:
     web:

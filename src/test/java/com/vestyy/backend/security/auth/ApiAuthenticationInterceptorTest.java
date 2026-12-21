@@ -152,6 +152,8 @@ class ApiAuthenticationInterceptorTest {
                         new MockHttpServletResponse(),
                         new HandlerMethod(this, getClass().getMethod("protectedEndpoint"))));
         UserContext context = new UserContext(users);
+        assertEquals(user.getId(), request.getAttribute(ApiAuthenticationInterceptor.LOG_USER_ID_ATTRIBUTE));
+        assertEquals(store.getId(), request.getAttribute(ApiAuthenticationInterceptor.LOG_STORE_ID_ATTRIBUTE));
         assertSame(store, context.getActiveStore());
         assertSame(store, context.getActiveStore());
         verify(stores, times(1)).findByIdAndOwnerId(store.getId(), user.getId());
@@ -205,10 +207,16 @@ class ApiAuthenticationInterceptorTest {
                 request,
                 new MockHttpServletResponse(),
                 new HandlerMethod(this, getClass().getMethod("storeManagementEndpoint"))));
+        assertEquals(manager.getId(), request.getAttribute(ApiAuthenticationInterceptor.LOG_USER_ID_ATTRIBUTE));
+        assertEquals(target, request.getAttribute(ApiAuthenticationInterceptor.LOG_STORE_ID_ATTRIBUTE));
+        request = new MockHttpServletRequest();
+        request.setAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE, Map.of("id", target.toString()));
         MockHttpServletResponse denied = new MockHttpServletResponse();
         assertFalse(interceptor.preHandle(
                 request, denied, new HandlerMethod(this, getClass().getMethod("storeOwnerEndpoint"))));
         assertEquals(403, denied.getStatus());
+        assertEquals(manager.getId(), request.getAttribute(ApiAuthenticationInterceptor.LOG_USER_ID_ATTRIBUTE));
+        assertNull(request.getAttribute(ApiAuthenticationInterceptor.LOG_STORE_ID_ATTRIBUTE));
         verify(permissions).requireStore(target, StoreCapability.MANAGE_STORE);
         verify(permissions).requireStoreOwner(target);
     }

@@ -50,5 +50,5 @@ aws:
 
 logging:
   level:
-    org.app.vestiobackend: DEBUG
-    org.springframework.web: DEBUG
+    com.vestyy.backend: DEBUG
+    org.springframework.web: INFO

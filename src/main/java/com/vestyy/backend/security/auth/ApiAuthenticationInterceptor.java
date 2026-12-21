@@ -32,6 +32,9 @@ import org.springframework.web.servlet.HandlerMapping;
 @RequiredArgsConstructor
 public class ApiAuthenticationInterceptor implements HandlerInterceptor {
 
+    public static final String LOG_USER_ID_ATTRIBUTE = ApiAuthenticationInterceptor.class.getName() + ".logUserId";
+    public static final String LOG_STORE_ID_ATTRIBUTE = ApiAuthenticationInterceptor.class.getName() + ".logStoreId";
+
     private final UserRepository users;
     private final StoreRepository stores;
     private final PermissionService permissions;
@@ -85,6 +88,7 @@ public class ApiAuthenticationInterceptor implements HandlerInterceptor {
             return false;
         }
         User user = currentUser.get();
+        request.setAttribute(LOG_USER_ID_ATTRIBUTE, user.getId());
         if (policy != null && user.getAccountType() != AccountType.PRO) {
             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
             return false;
@@ -98,6 +102,9 @@ public class ApiAuthenticationInterceptor implements HandlerInterceptor {
                 return false;
             }
             request.setAttribute(StoreContext.ACTIVE_STORE_ATTRIBUTE, store);
+            if (store != null) {
+                request.setAttribute(LOG_STORE_ID_ATTRIBUTE, store.getId());
+            }
             if (storePolicy != null || ownerPolicy != null) {
                 String idParameter =
                         ownerPolicy != null ? ownerPolicy.storeIdParameter() : storePolicy.storeIdParameter();
@@ -120,6 +127,7 @@ public class ApiAuthenticationInterceptor implements HandlerInterceptor {
                 } else {
                     permissions.requireStore(targetId, storePolicy.value());
                 }
+                request.setAttribute(LOG_STORE_ID_ATTRIBUTE, targetId);
             }
             return true;
         } catch (ResponseStatusException denied) {

@@ -1,5 +1,6 @@
 package com.vestyy.backend.config.auth;
 
+import com.vestyy.backend.config.common.RequestResponseLoggingFilter;
 import com.vestyy.backend.repository.store.StoreRepository;
 import com.vestyy.backend.repository.user.UserRepository;
 import com.vestyy.backend.security.auth.ApiAuthenticationInterceptor;
@@ -97,7 +98,9 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(List.of("http://localhost:3000"));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", StoreContext.HEADER));
+        configuration.setAllowedHeaders(List.of(
+                "Authorization", "Content-Type", StoreContext.HEADER, RequestResponseLoggingFilter.REQUEST_ID_HEADER));
+        configuration.setExposedHeaders(List.of(RequestResponseLoggingFilter.REQUEST_ID_HEADER));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration(API_PATH, configuration);

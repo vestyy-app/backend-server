@@ -10,6 +10,7 @@ import com.vestyy.backend.entity.store.Store;
 import com.vestyy.backend.entity.user.AccountType;
 import com.vestyy.backend.entity.user.User;
 import com.vestyy.backend.repository.store.StoreRepository;
+import com.vestyy.backend.security.auth.ApiAuthenticationInterceptor;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -66,6 +67,9 @@ class StoreControllerTest extends AbstractControllerTest {
         }
         mockMvc.perform(get("/api/account/stores/{id}", shop.getId()).with(authenticatedUser(actor)))
                 .andExpect(status().isOk())
+                .andExpect(header().exists("X-Request-Id"))
+                .andExpect(request().attribute(ApiAuthenticationInterceptor.LOG_USER_ID_ATTRIBUTE, actor.getId()))
+                .andExpect(request().attribute(ApiAuthenticationInterceptor.LOG_STORE_ID_ATTRIBUTE, shop.getId()))
                 .andExpect(jsonPath("$.id").value(shop.getId().toString()))
                 .andExpect(jsonPath("$.slug").value(shop.getSlug()))
                 .andExpect(jsonPath("$.shopName").value(shop.getShopName()))
