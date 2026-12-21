@@ -76,6 +76,8 @@ OTEL_METRICS_EXPORTER=otlp
 OTEL_LOGS_EXPORTER=otlp
 OTEL_TRACES_SAMPLER=parentbased_always_on
 OTEL_PROPAGATORS=tracecontext,baggage
+OTEL_INSTRUMENTATION_MICROMETER_ENABLED=true
+OTEL_INSTRUMENTATION_SPRING_BOOT_ACTUATOR_AUTOCONFIGURE_ENABLED=true
 OTEL_RESOURCE_ATTRIBUTES=service.namespace=vestyy,deployment.environment.name=prod,cloud.region=ca-central-1,service.version=<image-tag>
 ```
 
@@ -94,6 +96,21 @@ Logback application logs. Alloy receives and forwards all three OTLP signals to
 Grafana Cloud. Backend logs are not also tailed into Loki when OTLP is enabled,
 avoiding duplicate application logs. Bootstrap logs and host metrics still come
 from Alloy; application file logs continue to CloudWatch.
+
+Spring Boot Actuator supplies Micrometer metrics. The image explicitly enables
+the agent's Micrometer bridge and Actuator registry auto-configuration, which
+are disabled by default in agent 2.x. These metrics use the agent's existing
+OpenTelemetry SDK and OTLP exporter. Some Micrometer JVM/HTTP metrics overlap
+with agent metrics; dashboards must select the intended metric/instrumentation
+scope rather than sum both. Tracing and trace MDC are owned by the Java agent;
+there is no separate Micrometer Tracing SDK/exporter in the application.
+
+For one traced request, the intended path is browser Faro → Next.js on Vercel
+(`@vercel/otel`) → Spring Boot on AWS (OpenTelemetry agent + Micrometer + MDC) →
+PostgreSQL JDBC / supported downstream clients. HTTP boundaries propagate W3C
+`traceparent`: the trace ID stays the same while each span has its own span ID.
+Database spans describe JDBC calls made by this backend, not PostgreSQL server
+internals. Other services need their own instrumentation to continue the trace.
 
 OTLP log records carry trace/span context during active instrumented operations.
 The file log pattern includes `requestId`, `trace_id` and `span_id`; no trace means

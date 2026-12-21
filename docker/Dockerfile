@@ -17,6 +17,14 @@ ENV OTEL_METRICS_EXPORTER=otlp
 ENV OTEL_LOGS_EXPORTER=otlp
 ENV OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
 ENV OTEL_SERVICE_NAME=vestyy-backend
+ENV OTEL_RESOURCE_ATTRIBUTES="service.namespace=vestyy,service.version=${APP_VERSION}"
+ENV OTEL_PROPAGATORS=tracecontext,baggage
+ENV OTEL_TRACES_SAMPLER=parentbased_always_on
+# Bridge Spring Boot's Micrometer registry into the agent's single OTLP pipeline.
+ENV OTEL_INSTRUMENTATION_MICROMETER_ENABLED=true
+ENV OTEL_INSTRUMENTATION_SPRING_BOOT_ACTUATOR_AUTOCONFIGURE_ENABLED=true
+# Export only the validated request-ID MDC value as a structured log attribute.
+ENV OTEL_INSTRUMENTATION_LOGBACK_APPENDER_EXPERIMENTAL_CAPTURE_MDC_ATTRIBUTES=requestId
 
 WORKDIR /app
 COPY build/libs/*.jar app.jar

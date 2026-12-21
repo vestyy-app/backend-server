@@ -26,6 +26,9 @@ Vestyy workspace. This repository uses Java 25, Spring Boot and Liquibase.
   `vestyy-backend`. Infrastructure points it to host Alloy; Grafana
   credentials stay on the host. Preserve incoming W3C context, parent-based
   sampling and request-ID logging. See README's OpenTelemetry section.
+  The image enables Micrometer and Actuator registry instrumentation to send
+  Spring Boot metrics through that same agent. The agent owns tracing/MDC;
+  do not add a second tracing SDK/exporter alongside it.
 
 - Category identifiers are English `code`/`slug`, not translated names. Append-only
   `category-codes.yaml` is authored by `youssef`, preserves existing IDs/links and
