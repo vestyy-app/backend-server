@@ -49,6 +49,58 @@ Default/deployed logging uses INFO for the root logger, `com.vestyy.backend` and
 Spring Web. The local profile enables DEBUG only for `com.vestyy.backend`; Spring
 Web remains at INFO. Infrastructure supplies `LOGGING_FILE_NAME` for file output.
 
+## OpenTelemetry
+
+The Docker image includes OpenTelemetry Java agent **2.34.0**, pinned by release
+URL and SHA-256 checksum. The JVM loads it with `-javaagent`, independently of
+`JAVA_TOOL_OPTIONS`, so the UTC setting and caller-supplied JVM options remain
+available. The image excludes Gradle's plain JAR and runs the executable Boot JAR
+as the existing non-root user.
+
+The SDK is enabled by default and exports traces, application metrics and logs
+over OTLP. Production infrastructure supplies the private host Alloy endpoint:
+
+```dotenv
+OTEL_SDK_DISABLED=false
+OTEL_SERVICE_NAME=vestyy-backend
+OTEL_EXPORTER_OTLP_ENDPOINT=http://host.docker.internal:4318
+OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+OTEL_TRACES_EXPORTER=otlp
+OTEL_METRICS_EXPORTER=otlp
+OTEL_LOGS_EXPORTER=otlp
+OTEL_TRACES_SAMPLER=parentbased_always_on
+OTEL_PROPAGATORS=tracecontext,baggage
+OTEL_RESOURCE_ATTRIBUTES=service.namespace=vestyy,deployment.environment.name=prod,cloud.region=ca-central-1,service.version=<image-tag>
+```
+
+The launch template adds Docker's `host.docker.internal:host-gateway` alias;
+Alloy listens on the corresponding host bridge address, not public interfaces.
+For other deployments, set the endpoint to a reachable collector address; Docker
+container `localhost` does not reach a collector on the host.
+
+The agent continues incoming W3C `traceparent` context and instruments supported
+HTTP, JDBC and AWS SDK calls. Parent-based sampling preserves the upstream
+decision, including unsampled Faro sessions. This does not create spans around
+every service method or instrument the separate Lambda consumers.
+
+The Java agent captures supported application/JVM/HTTP/database metrics and
+Logback application logs. Alloy receives and forwards all three OTLP signals to
+Grafana Cloud. Backend logs are not also tailed into Loki when OTLP is enabled,
+avoiding duplicate application logs. Bootstrap logs and host metrics still come
+from Alloy; application file logs continue to CloudWatch.
+
+OTLP log records carry trace/span context during active instrumented operations.
+The file log pattern includes `requestId`, `trace_id` and `span_id`; no trace means
+`-`. Existing request-ID validation and synchronous MDC lifecycle remain unchanged.
+Logging levels remain INFO, and trace sampling still honors the upstream decision.
+Enabling all signals does not enable DEBUG logs, record request bodies or create
+custom business metrics automatically.
+
+Grafana credentials belong to the host Alloy secret, never the application image
+or container environment. See the infrastructure repository's
+`docs/backend-tracing-rollout.md` for the coordinated release and validation steps.
+These are local source changes, not proof of a deployed agent or live ingestion.
+
 ## Backend package organization
 
 Java packages are organized by component, then domain. Production code lives under

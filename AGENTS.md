@@ -21,6 +21,11 @@ Vestyy workspace. This repository uses Java 25, Spring Boot and Liquibase.
   Use `./gradlew check` for the full static/format/test gate. Report Docker-based
   PostgreSQL test skips rather than treating them as executed coverage.
 - Update the workspace sync and affected guides when changing shared behavior.
+- Docker includes checksum-pinned OpenTelemetry Java agent 2.34.0, enabled by
+  default, with traces, application metrics and logs exported over OTLP as
+  `vestyy-backend`. Infrastructure points it to host Alloy; Grafana
+  credentials stay on the host. Preserve incoming W3C context, parent-based
+  sampling and request-ID logging. See README's OpenTelemetry section.
 
 - Category identifiers are English `code`/`slug`, not translated names. Append-only
   `category-codes.yaml` is authored by `youssef`, preserves existing IDs/links and

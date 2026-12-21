@@ -4,7 +4,7 @@ spring:
       parameterstore:
         enabled: false
   application:
-    name: vestio-backend
+    name: vestyy-backend
   datasource:
     url: ${PRIMARY_JDBC_URL}
   jpa:
@@ -35,7 +35,7 @@ logging:
     com.vestyy.backend: INFO
     org.springframework.web: INFO
   pattern:
-    level: "%5p [requestId=%X{requestId:--}]"
+    level: "%5p [requestId=%X{requestId:--} trace_id=%X{trace_id:--} span_id=%X{span_id:--}]"
 
 management:
   endpoints:
