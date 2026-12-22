@@ -125,3 +125,27 @@ The `local` profile uses dev PostgreSQL and Cognito. Liquibase applies pending m
 ```bash
 ./gradlew bootRun --args='--spring.profiles.active=local'
 ```
+
+## Category cache coverage
+
+`CatalogServiceIT` checks service-level category tree reuse, descendant expansion
+across levels, immutable cached IDs, root/exact/unrestricted filter isolation and
+reload after eviction. Controller and service fixtures clear both local category
+caches when resetting catalog rows, preventing cached IDs and DTOs from leaking
+between scenarios. `CategoryControllerTest` retains the HTTP hierarchy contract.
+
+## Summary and upload memory regressions
+
+`UserOfferControllerTest` and `ChatControllerTest` enable Hibernate statistics for
+focused HTTP regressions asserting that summary reads do not load managed offer,
+listing, chat or message entities or fetch entity collections. Their existing
+contract tests cover pagination, covers, message ties and payloads; store tests
+retain identity and revoked-manager checks. `AssetServiceTest` verifies bounded
+signature reads, and `S3AssetsServiceTest` covers multipart streaming without
+`getBytes()`, replay from the start on retry, stream closure and I/O/S3 failures.
+
+Inline liked coverage lives in `ListingControllerTest` (authenticated/guest
+responses, viewer isolation, recommendations, detail and password-change
+revocation) and `ListingServiceQueryIT` (PostgreSQL projection query counts and
+absence of listing/favorite entity or collection hydration). The query suite uses
+Testcontainers and skips without Docker.

@@ -32,8 +32,14 @@ queue. See `email-function/README.md` for the contract and deployment sequence.
 
 ## HTTP logging
 
-HTTP requests and responses are logged at INFO with method, path, cached body byte
-counts. Response entries also include status and elapsed milliseconds. Request,
+HTTP requests and responses are logged at INFO with method, path and payload sizes
+in decimal KB below 1 MB, or MB at and above 1 MB (three decimal places; 1 KB =
+1,000 bytes and 1 MB = 1,000,000 bytes). Response bytes are counted as application
+output is forwarded, without retaining or copying the whole body. Writer output
+uses only a small character-encoding buffer. Counts describe application bytes,
+not compressed network traffic. Request size retains the existing bounded 1 MiB
+content cache and describes bytes captured from the consumed request body, not
+necessarily the entire upload. Response entries also include status and elapsed milliseconds. Request,
 user and store IDs remain in MDC/exported metadata and are not repeated in HTTP
 message bodies. Bodies, query strings and authentication headers are not printed
 by the HTTP logger.
@@ -538,7 +544,7 @@ All `/api/chats` endpoints require authentication. Only the owner and buyer can 
 | GET | `/api/chats/{id}/messages?page=0&size=20` | Paginated regular and system messages |
 | POST | `/api/chats/{id}/messages` | New regular message (HTTP 201) |
 
-Pages contain `items`, `page`, `size`, `totalElements` and `totalPages`. Chat DTOs include a nullable `listingCoverAssetKey` (the first image in the listing’s ordered asset keys), retrieved alongside the summary without loading the image collection per chat. Image-less listings return null; replacing or reordering listing images updates the cover on the next read. They also include an embedded `lastMessage` (`MessageDto`, or null when empty), including system messages. Chats sort by the latest message timestamp descending, falling back to chat creation time when empty, then by chat ID descending. Message history sorts by message `createdAt` and then message ID descending. Equal message timestamps select the greatest message ID as the preview. The database query retrieves each chat and its preview together before pagination. Page numbers start at zero; size is 1–100. Send requests contain only `{ "content": "Hello" }`, with nonblank text up to 4,000 characters. Unknown fields, including sender and system metadata, are ignored. The service derives the sender from authentication, verifies membership and locks the chat while saving. User messages always have `system: false`, `systemType: null` and `params: null`. All timestamps are ISO 8601 UTC. Regular messages and offer-accepted system messages publish a typed `ChatEvent` to `/chat/{ownerId}` and `/chat/{buyerId}` after the database transaction commits. Event ID equals message ID; the payload has the same fields as `MessageDto`, including the wire value of `systemType`. Rolled-back messages never publish. Chat transport failures are logged without failing an already committed send, and each participant is attempted independently. There is no durable chat delivery queue; clients reload persisted history on reconnect or focus.
+Pages contain `items`, `page`, `size`, `totalElements` and `totalPages`. Chat DTOs include a nullable `listingCoverAssetKey` (the first image in the listing’s ordered asset keys), retrieved alongside the summary without loading the image collection per chat. List and detail summaries use scalar projections for chat, listing, participant and latest-message fields; they do not hydrate those managed entities. Image-less listings return null; replacing or reordering listing images updates the cover on the next read. They also include an embedded `lastMessage` (`MessageDto`, or null when empty), including system messages. Chats sort by the latest message timestamp descending, falling back to chat creation time when empty, then by chat ID descending. Message history sorts by message `createdAt` and then message ID descending. Equal message timestamps select the greatest message ID as the preview. The database query retrieves each chat and its preview together before pagination. Page numbers start at zero; size is 1–100. Send requests contain only `{ "content": "Hello" }`, with nonblank text up to 4,000 characters. Unknown fields, including sender and system metadata, are ignored. The service derives the sender from authentication, verifies membership and appends the message without explicitly locking the chat row. User messages always have `system: false`, `systemType: null` and `params: null`. All timestamps are ISO 8601 UTC. Regular messages and offer-accepted system messages publish a typed `ChatEvent` to `/chat/{ownerId}` and `/chat/{buyerId}` after the database transaction commits. Event ID equals message ID; the payload has the same fields as `MessageDto`, including the wire value of `systemType`. Rolled-back messages never publish. Chat transport failures are logged without failing an already committed send, and each participant is attempted independently. There is no durable chat delivery queue; clients reload persisted history on reconnect or focus.
 
 ### Profile images
 
@@ -827,3 +833,77 @@ Run catalog migration/HTTP checks with Java 25:
 Category HTTP and listing-service tests exercise the application contract with
 the current schema. Dedicated database/schema/migration suites are not maintained;
 see `TESTING_GUIDE.md` for the retained test scope.
+
+## Notification badge reads
+
+Authenticated `GET /api/notifications/unread-offers` returns an array of
+`{id, offerId}` references for the current user's unread `OFFER_SENT` notifications.
+It queries only matching notifications and omits full notification payloads. The
+web client uses these references for an exact badge count and to mark visible
+offers read, without walking general unread history. Existing history and unread
+count endpoints remain unchanged. Deploy this backend endpoint before the web
+consumer. This describes local source, not a verified deployment.
+
+## Reduced explicit locking
+
+Chat message sends use the existing participant/store-scoped read lookup and insert
+messages independently, without `SELECT FOR UPDATE` on the chat. Removing a favorite
+uses a normal listing lookup and deletes only the caller's favorite; favorite
+creation retains serialization for its existence check and unique pair. Tour
+completion uses conditional updates of the selected completion timestamp, preserving
+its first completion and the Pro-account guard without a preceding locked entity
+read. Database writes still acquire their normal transactional locks. Offer, listing
+mutation, store/team, account deletion and signup/orphan-cleanup safeguards remain.
+These are local implementation changes, not a verified production rollout.
+
+## Local category caches
+
+Category trees are cached at `CatalogService.getAllCategories()` so HTTP and internal
+callers share the `categories` cache. Descendant expansion for listing search uses
+the `categoryDescendants` cache keyed by the selected category UUID, including the
+selected category itself. Exact-category and unrestricted searches bypass descendant
+caching; unknown IDs keep their existing no-match behavior. Cached ID sets are
+immutable and concurrent misses for the same key share one load.
+
+Both caches use the existing instance-local Caffeine policy: 24 hours after write,
+maximum 100 entries per cache, cleared on process restart. There is no Valkey, Redis
+or infrastructure change. Category changes made directly in the database require
+evicting both caches on every running instance or restarting those instances for
+immediate visibility; otherwise entries expire normally. No automatic invalidation
+or administration endpoint is introduced. These changes describe local source.
+
+## Summary projections and streaming multipart uploads
+
+Sent and personal/store received-offer lists select only their response fields,
+constructing `OfferSummaryDto` directly through its scalar projection constructor.
+A single additional query loads delivery options for the current page's listings;
+listing colors, cities, sizes, descriptions and full image collections are not
+hydrated. Chat list/detail summaries select scalar participant, cover and latest
+message fields, preserving store access rules, latest-message ties, counts and
+response formats. Write paths continue to use managed entities.
+
+Listing, user-profile and store-picture multipart uploads stream from the request's
+temporary multipart storage into the synchronous S3 client, with their known
+content lengths. Each SDK attempt opens a fresh stream from the beginning; the
+previous stream is closed on retry and the current one is closed on success or
+failure. No `MultipartFile.getBytes()` or full-size request-body byte-array copy is
+used by these upload paths. Profile/store signature validation reads only the first
+12 bytes before uploading the full original. Existing size/type validation, keys,
+image-processing queue publication and transaction behavior are preserved. This
+reduces application heap copies; it does not bypass servlet multipart parsing or
+its temporary storage. This describes local source, not a verified deployment.
+
+## Inline favorite status
+
+Listing detail and summary responses include read-only `liked`. Authenticated
+viewers get a scalar `EXISTS` against their favorites in the same listing query;
+guests get false. This applies to browse/latest/search, recommendations, publisher,
+public profile/store and personal summary pages. The query also checks the viewer's
+password-change session revocation without loading favorites or adding a per-card
+query. Client writes cannot set `liked`.
+
+Frontend public listing reads forward optional authentication, omit store context
+and disable shared fetch caching. Cards and detail use the returned flag, with local
+updates after save/unsave. Only the Favorites page calls the existing paginated
+`GET /api/listings/favorites`; there is no separate status endpoint. Deploy backend
+before web. This describes local source, not verified deployment.

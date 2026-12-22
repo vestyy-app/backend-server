@@ -6,6 +6,7 @@ import com.vestyy.backend.entity.user.User;
 import com.vestyy.backend.repository.user.UserRepository;
 import com.vestyy.backend.security.auth.UserContext;
 import java.time.Instant;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -25,13 +26,13 @@ public class TourService {
 
     @Transactional
     public TourStatusDto complete(AccountType type) {
-        User user = users.findForUpdateById(context.getCurrentUser().getId()).orElseThrow();
+        UUID userId = context.getCurrentUser().getId();
+        Instant completedAt = Instant.now();
+        if (type == AccountType.PRO) users.completeProTour(userId, completedAt);
+        else users.completeRegularTour(userId, completedAt);
+        User user = users.findById(userId).orElseThrow();
         if (type == AccountType.PRO && user.getAccountType() != AccountType.PRO)
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "A Pro account is required");
-        if (type == AccountType.PRO && user.getProTourCompletedAt() == null) user.setProTourCompletedAt(Instant.now());
-        if (type == AccountType.REGULAR && user.getRegularTourCompletedAt() == null)
-            user.setRegularTourCompletedAt(Instant.now());
-        users.saveAndFlush(user);
         return dto(user);
     }
 

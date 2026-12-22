@@ -1,7 +1,10 @@
 package com.vestyy.backend.repository.notification;
 
 import com.vestio.common.entity.Notification;
+import com.vestio.common.entity.enums.NotificationType;
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -24,6 +27,16 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
     Page<Notification> findByUserIdAndReadAtIsNull(UUID userId, Pageable pageable);
 
     long countByUserIdAndReadAtIsNull(UUID userId);
+
+    interface UnreadOffer {
+        UUID getId();
+
+        Map<String, Object> getPayload();
+    }
+
+    @Query("SELECT n.id AS id, n.payload AS payload FROM Notification n"
+            + " WHERE n.userId = :userId AND n.readAt IS NULL AND n.type = :type")
+    List<UnreadOffer> findUnreadOffers(@Param("userId") UUID userId, @Param("type") NotificationType type);
 
     Optional<Notification> findByIdAndUserId(UUID id, UUID userId);
 

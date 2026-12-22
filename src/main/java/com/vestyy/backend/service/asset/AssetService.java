@@ -2,6 +2,7 @@ package com.vestyy.backend.service.asset;
 
 import com.vestyy.backend.config.asset.ImageUploadProperties;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -52,7 +53,7 @@ public class AssetService {
         }
         validateImage(image);
         try {
-            byte[] content = image.getBytes();
+            byte[] content = imageSignature(image);
             String extension;
             String contentType;
             if (content.length >= 8
@@ -92,9 +93,9 @@ public class AssetService {
                         HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Image content does not match its content type");
             }
             return storeId == null
-                    ? s3AssetsService.putUserProfileImage(userId, UUID.randomUUID(), content, extension, contentType)
+                    ? s3AssetsService.putUserProfileImage(userId, UUID.randomUUID(), image, extension, contentType)
                     : s3AssetsService.putStoreImage(
-                            userId, storeId, kind, UUID.randomUUID(), content, extension, contentType);
+                            userId, storeId, kind, UUID.randomUUID(), image, extension, contentType);
         } catch (IOException exception) {
             throw new IllegalArgumentException("Could not read uploaded image", exception);
         } catch (SdkException exception) {
@@ -179,12 +180,14 @@ public class AssetService {
 
     private UploadedAsset uploadListingImage(UUID listingId, MultipartFile image) {
         UUID assetId = UUID.randomUUID();
-        try {
-            String objectKey = s3AssetsService.putListingAsset(
-                    listingId, assetId, imageFilename(image), image.getBytes(), image.getContentType());
-            return new UploadedAsset(assetId, objectKey);
-        } catch (IOException exception) {
-            throw new IllegalArgumentException("Could not read uploaded image", exception);
+        String objectKey = s3AssetsService.putListingAsset(
+                listingId, assetId, imageFilename(image), image, image.getContentType());
+        return new UploadedAsset(assetId, objectKey);
+    }
+
+    private byte[] imageSignature(MultipartFile image) throws IOException {
+        try (InputStream stream = image.getInputStream()) {
+            return stream.readNBytes(12);
         }
     }
 

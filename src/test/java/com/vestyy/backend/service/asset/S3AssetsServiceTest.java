@@ -2,6 +2,7 @@ package com.vestyy.backend.service.asset;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -11,7 +12,11 @@ import static org.mockito.Mockito.when;
 
 import com.vestyy.backend.config.infrastructure.AwsProperties;
 import com.vestyy.backend.config.infrastructure.AwsProperties.S3;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
@@ -20,6 +25,7 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
+import org.springframework.mock.web.MockMultipartFile;
 import software.amazon.awssdk.core.ResponseBytes;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -29,6 +35,7 @@ import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
 import software.amazon.awssdk.services.s3.model.ListObjectsV2Response;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.model.S3Exception;
 import software.amazon.awssdk.services.s3.model.S3Object;
 import software.amazon.awssdk.services.s3.paginators.ListObjectsV2Iterable;
 
@@ -42,6 +49,87 @@ class S3AssetsServiceTest {
             new S3AssetsService(s3, new AwsProperties("ca-central-1", new S3(BUCKET, "users", "listings"), null));
     private final UUID ownerId = UUID.randomUUID();
     private final UUID assetId = UUID.randomUUID();
+
+    @Test
+    void multipartUploadsStreamWithoutGetBytesAndReopenFromTheStartForRetries() {
+        List<TrackedStream> streams = new ArrayList<>();
+        MockMultipartFile image = new MockMultipartFile("images", "photo.png", "image/png", CONTENT) {
+            @Override
+            public byte[] getBytes() {
+                throw new AssertionError("Must not buffer multipart uploads");
+            }
+
+            @Override
+            public InputStream getInputStream() {
+                TrackedStream stream = new TrackedStream(CONTENT);
+                streams.add(stream);
+                return stream;
+            }
+        };
+        when(s3.putObject(any(PutObjectRequest.class), any(RequestBody.class))).thenAnswer(invocation -> {
+            RequestBody body = invocation.getArgument(1);
+            assertThat(body.optionalContentLength()).contains((long) CONTENT.length);
+            InputStream first = body.contentStreamProvider().newStream();
+            assertThat(first.read()).isEqualTo(1);
+            InputStream retry = body.contentStreamProvider().newStream();
+            assertThat(streams.getFirst().closed).isTrue();
+            assertThat(retry.readAllBytes()).containsExactly(CONTENT);
+            return software.amazon.awssdk.services.s3.model.PutObjectResponse.builder()
+                    .build();
+        });
+        assertThat(assets.putListingAsset(ownerId, assetId, "photo.png", image, "image/png"))
+                .isEqualTo("listings/%s/%s.png".formatted(ownerId, assetId));
+        assertThat(streams).hasSize(2).allMatch(stream -> stream.closed);
+    }
+
+    @Test
+    void unreadableMultipartStreamsPropagateTheReadFailure() throws Exception {
+        IOException failure = new IOException("Read failed");
+        org.springframework.web.multipart.MultipartFile image =
+                mock(org.springframework.web.multipart.MultipartFile.class);
+        when(image.getInputStream()).thenThrow(failure);
+        when(s3.putObject(any(PutObjectRequest.class), any(RequestBody.class))).thenAnswer(invocation -> {
+            RequestBody body = invocation.getArgument(1);
+            body.contentStreamProvider().newStream();
+            throw new AssertionError("Unreadable stream should fail before sending content");
+        });
+        assertThatThrownBy(() -> assets.putListingAsset(ownerId, assetId, "photo.png", image, "image/png"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasCause(failure);
+    }
+
+    @Test
+    void multipartUploadClosesTheStreamWhenS3Fails() {
+        TrackedStream stream = new TrackedStream(CONTENT);
+        MockMultipartFile image = new MockMultipartFile("images", "photo.png", "image/png", CONTENT) {
+            @Override
+            public InputStream getInputStream() {
+                return stream;
+            }
+        };
+        when(s3.putObject(any(PutObjectRequest.class), any(RequestBody.class))).thenAnswer(invocation -> {
+            RequestBody body = invocation.getArgument(1);
+            body.contentStreamProvider().newStream().read();
+            throw S3Exception.builder().statusCode(503).message("Unavailable").build();
+        });
+        assertThatThrownBy(() -> assets.putListingAsset(ownerId, assetId, "photo.png", image, "image/png"))
+                .isInstanceOf(S3Exception.class);
+        assertThat(stream.closed).isTrue();
+    }
+
+    private static final class TrackedStream extends ByteArrayInputStream {
+        private boolean closed;
+
+        private TrackedStream(byte[] bytes) {
+            super(bytes);
+        }
+
+        @Override
+        public void close() throws IOException {
+            closed = true;
+            super.close();
+        }
+    }
 
     @Test
     void profileImageKeysAreRelativeWhileStorageUsesConfiguredPrefix() {

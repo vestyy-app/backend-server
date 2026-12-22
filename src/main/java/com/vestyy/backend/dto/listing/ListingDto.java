@@ -1,5 +1,6 @@
 package com.vestyy.backend.dto.listing;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.vestio.common.entity.enums.Condition;
 import com.vestio.common.entity.enums.ContactType;
@@ -20,10 +21,13 @@ import lombok.NoArgsConstructor;
 
 @Data
 @Builder
-@NoArgsConstructor
+@NoArgsConstructor(onConstructor_ = @JsonCreator)
 @AllArgsConstructor
 public class ListingDto {
     private UUID id;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private boolean liked;
 
     @NotBlank(message = "Title is required")
     private String title;

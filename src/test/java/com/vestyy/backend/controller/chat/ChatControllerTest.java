@@ -16,22 +16,55 @@ import com.vestyy.backend.entity.user.User;
 import com.vestyy.backend.repository.chat.ChatRepository;
 import com.vestyy.backend.repository.chat.MessageRepository;
 import com.vestyy.backend.repository.offer.OfferRepository;
+import jakarta.persistence.EntityManagerFactory;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.JsonNode;
 
+@SpringBootTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 class ChatControllerTest extends AbstractControllerTest {
+    @Autowired
+    private EntityManagerFactory entityManagerFactory;
+
+    @Test
+    void chatSummariesDoNotHydrateChatsListingsOffersOrMessages() throws Exception {
+        Message latest = new Message();
+        latest.setChat(chat);
+        latest.setSender(buyer);
+        latest.setContent("Projected latest message");
+        latest = messages.saveAndFlush(latest);
+        Statistics statistics =
+                entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        statistics.clear();
+        mockMvc.perform(get("/api/chats").with(authenticatedUser(buyer)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].lastMessage.id")
+                        .value(latest.getId().toString()));
+        mockMvc.perform(get("/api/chats/{id}", chat.getId()).with(authenticatedUser(buyer)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lastMessage.content").value("Projected latest message"));
+        for (Class<?> entity : List.of(Chat.class, Listing.class, Offer.class, Message.class)) {
+            assertThat(statistics.getEntityStatistics(entity.getName()).getLoadCount())
+                    .isZero();
+        }
+        assertThat(statistics.getCollectionFetchCount()).isZero();
+    }
+
     @Autowired
     ChatRepository chats;
 

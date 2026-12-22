@@ -3,10 +3,12 @@ package com.vestyy.backend.controller.notification;
 import com.vestyy.backend.dto.common.PaginatedResult;
 import com.vestyy.backend.dto.notification.NotificationDto;
 import com.vestyy.backend.dto.notification.NotificationUnreadCountDto;
+import com.vestyy.backend.dto.notification.UnreadOfferNotificationDto;
 import com.vestyy.backend.security.auth.annotations.AuthRequired;
 import com.vestyy.backend.service.notification.NotificationService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -30,6 +32,11 @@ public class NotificationController {
     @GetMapping("/unread-count")
     public NotificationUnreadCountDto unreadCount() {
         return new NotificationUnreadCountDto(notificationService.unreadCount());
+    }
+
+    @GetMapping("/unread-offers")
+    public List<UnreadOfferNotificationDto> unreadOffers() {
+        return notificationService.unreadOffers();
     }
 
     @PutMapping("/{id}/read")

@@ -241,7 +241,11 @@ public class ListingControllerTest extends AbstractControllerTest {
         UUID id = listing.getId();
         MockMultipartFile image = new MockMultipartFile("images", "photo.PNG", "image/png", new byte[] {1});
         when(assetsService.putListingAsset(
-                        eq(id), any(UUID.class), eq("photo.PNG"), any(byte[].class), eq("image/png")))
+                        eq(id),
+                        any(UUID.class),
+                        eq("photo.PNG"),
+                        any(org.springframework.web.multipart.MultipartFile.class),
+                        eq("image/png")))
                 .thenAnswer(upload -> "listings/" + id + "/" + upload.getArgument(1) + ".png");
 
         mockMvc.perform(multipart("/api/listings/{id}/assets", id).file(image).with(authenticatedUser(testUser)))
@@ -257,7 +261,12 @@ public class ListingControllerTest extends AbstractControllerTest {
 
         ArgumentCaptor<UUID> assetIds = ArgumentCaptor.forClass(UUID.class);
         verify(assetsService, times(2))
-                .putListingAsset(eq(id), assetIds.capture(), eq("photo.PNG"), any(byte[].class), eq("image/png"));
+                .putListingAsset(
+                        eq(id),
+                        assetIds.capture(),
+                        eq("photo.PNG"),
+                        any(org.springframework.web.multipart.MultipartFile.class),
+                        eq("image/png"));
         UUID replacementId = assetIds.getValue();
         mockMvc.perform(get("/api/listings/{id}", id).with(authenticatedUser(testUser)))
                 .andExpect(status().isNotFound());
@@ -439,6 +448,47 @@ public class ListingControllerTest extends AbstractControllerTest {
                 .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(assetsService, eventPublisher);
+    }
+
+    @Test
+    void publicListingResponsesIncludeOnlyTheViewersLikedState() throws Exception {
+        User seller = createSeller();
+        Listing saved = createTestListing("Inline liked saved", seller, testCity, testCategory);
+        Listing unsaved = createTestListing("Inline liked unsaved", seller, testCity, testCategory);
+        mockMvc.perform(post("/api/listings/{id}/favorite", saved.getId()).with(authenticatedUser(testUser)))
+                .andExpect(status().isOk());
+        for (String path : List.of("/api/listings", "/api/listings/latest", "/api/listings/search")) {
+            mockMvc.perform(get(path).param("size", "100").with(authenticatedUser(testUser)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items[?(@.id == '" + saved.getId() + "')].liked")
+                            .value(org.hamcrest.Matchers.contains(true)))
+                    .andExpect(jsonPath("$.items[?(@.id == '" + unsaved.getId() + "')].liked")
+                            .value(org.hamcrest.Matchers.contains(false)));
+            mockMvc.perform(get(path).param("size", "100"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items[*].liked")
+                            .value(org.hamcrest.Matchers.everyItem(org.hamcrest.Matchers.is(false))));
+        }
+        mockMvc.perform(get("/api/listings/{id}", saved.getId()).with(authenticatedUser(testUser)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.liked").value(true));
+        mockMvc.perform(get("/api/listings/{id}", saved.getId()).with(authenticatedUser(seller)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.liked").value(false));
+        mockMvc.perform(get("/api/listings/{id}", saved.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.liked").value(false));
+        for (String suffix : List.of("suggestions", "publisher-listings")) {
+            mockMvc.perform(get("/api/listings/{id}/" + suffix, unsaved.getId()).with(authenticatedUser(testUser)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items[?(@.id == '" + saved.getId() + "')].liked")
+                            .value(org.hamcrest.Matchers.contains(true)));
+        }
+        testUser.setPasswordChangedAt(java.time.Instant.now().plusSeconds(60));
+        userRepository.saveAndFlush(testUser);
+        mockMvc.perform(get("/api/listings/{id}", saved.getId()).with(authenticatedUser(testUser)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.liked").value(false));
     }
 
     @Test

@@ -34,9 +34,12 @@ import com.vestyy.backend.security.auth.UserContext;
 import com.vestyy.backend.service.chat.ChatMessageEvents;
 import com.vestyy.backend.service.notification.NotificationService;
 import com.vestyy.backend.service.permission.PermissionService;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -78,10 +81,8 @@ public class OfferService {
      */
     @Transactional(readOnly = true)
     public PaginatedResult<OfferSummaryDto> getSentOffers(int page, int size) {
-        return PaginationMapper.from(offerRepository
-                .findByUser_IdOrderByCreatedAtDescIdDesc(
-                        userContext.getCurrentUser().getId(), PageRequest.of(page, size))
-                .map(this::toOfferSummary));
+        return offerSummaries(
+                offerRepository.findSentSummaries(userContext.getCurrentUser().getId(), PageRequest.of(page, size)));
     }
 
     /**
@@ -97,12 +98,11 @@ public class OfferService {
         if (store != null) {
             permissionService.requireStore(store.getId(), StoreCapability.MANAGE_CONVERSATIONS);
         }
-        Page<Offer> offers = store == null
-                ? offerRepository.findByListing_User_IdAndListing_StoreIsNullOrderByCreatedAtDescIdDesc(
+        Page<OfferSummaryDto> offers = store == null
+                ? offerRepository.findPersonalReceivedSummaries(
                         userContext.getCurrentUser().getId(), PageRequest.of(page, size))
-                : offerRepository.findByListing_Store_IdOrderByCreatedAtDescIdDesc(
-                        store.getId(), PageRequest.of(page, size));
-        return PaginationMapper.from(offers.map(this::toOfferSummary));
+                : offerRepository.findStoreReceivedSummaries(store.getId(), PageRequest.of(page, size));
+        return offerSummaries(offers);
     }
 
     /**
@@ -345,18 +345,20 @@ public class OfferService {
                 offer.getCreatedAt());
     }
 
-    private OfferSummaryDto toOfferSummary(Offer offer) {
-        Listing listing = offer.getListing();
-        return new OfferSummaryDto(
-                toOfferDto(offer),
-                listing.getTitle(),
-                listing.getStatus(),
-                listing.getContactTypes(),
-                listing.getAssetKeys() == null || listing.getAssetKeys().isEmpty()
-                        ? null
-                        : listing.getAssetKeys().getFirst(),
-                fullName(offer.getUser()),
-                offer.getUser().getProfileImageKey());
+    private PaginatedResult<OfferSummaryDto> offerSummaries(Page<OfferSummaryDto> offers) {
+        if (offers.isEmpty()) return PaginationMapper.from(offers);
+        List<UUID> listingIds = offers.stream()
+                .map(summary -> summary.offer().listingId())
+                .distinct()
+                .toList();
+        Map<UUID, List<ContactType>> deliveryTypes = new HashMap<>();
+        for (OfferRepository.ListingDeliveryType value : offerRepository.findListingDeliveryTypes(listingIds)) {
+            deliveryTypes
+                    .computeIfAbsent(value.getListingId(), ignored -> new ArrayList<>())
+                    .add(value.getContactType());
+        }
+        return PaginationMapper.from(offers.map(summary -> summary.withListingDeliveryTypes(
+                deliveryTypes.getOrDefault(summary.offer().listingId(), List.of()))));
     }
 
     /**

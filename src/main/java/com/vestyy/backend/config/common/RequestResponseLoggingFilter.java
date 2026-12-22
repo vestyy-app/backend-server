@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
@@ -18,7 +19,6 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.ContentCachingRequestWrapper;
-import org.springframework.web.util.ContentCachingResponseWrapper;
 
 @Slf4j
 @Component
@@ -43,9 +43,10 @@ public class RequestResponseLoggingFilter extends OncePerRequestFilter {
         MDC.put("requestId", requestId);
         response.setHeader(REQUEST_ID_HEADER, requestId);
         ContentCachingRequestWrapper requestWrapper = new ContentCachingRequestWrapper(request, CONTENT_CACHE_LIMIT);
-        ContentCachingResponseWrapper responseWrapper = new ContentCachingResponseWrapper(response);
+        CountingResponseWrapper responseWrapper = new CountingResponseWrapper(response);
         try {
             filterChain.doFilter(requestWrapper, responseWrapper);
+            if (!request.isAsyncStarted()) responseWrapper.finishBody();
         } finally {
             try {
                 if (!isHealthRequest(requestWrapper)) {
@@ -53,7 +54,6 @@ public class RequestResponseLoggingFilter extends OncePerRequestFilter {
                     logRequest(requestWrapper);
                     logResponse(requestWrapper, responseWrapper, durationMs);
                 }
-                responseWrapper.copyBodyToResponse();
             } finally {
                 for (String key : MDC_KEYS) {
                     String previousValue = previousContext.get(key);
@@ -92,19 +92,24 @@ public class RequestResponseLoggingFilter extends OncePerRequestFilter {
         String method = request.getMethod();
         String uri = request.getRequestURI();
         int payloadLength = request.getContentAsByteArray().length;
-        log.info("[API Request] {} {} | Payload Length: {} bytes", method, uri, payloadLength);
+        log.info("[API Request] {} {} | Payload Length: {}", method, uri, formatPayloadSize(payloadLength));
     }
 
-    private void logResponse(
-            ContentCachingRequestWrapper request, ContentCachingResponseWrapper response, long durationMs) {
+    private void logResponse(ContentCachingRequestWrapper request, CountingResponseWrapper response, long durationMs) {
         int status = response.getStatus();
-        int payloadLength = response.getContentAsByteArray().length;
+        long payloadLength = response.getBytesWritten();
         log.info(
-                "[API Response] {} {} | Status: {} | Duration: {} ms | Payload Length: {} bytes",
+                "[API Response] {} {} | Status: {} | Duration: {} ms | Payload Length: {}",
                 request.getMethod(),
                 request.getRequestURI(),
                 status,
                 durationMs,
-                payloadLength);
+                formatPayloadSize(payloadLength));
+    }
+
+    private String formatPayloadSize(long bytes) {
+        // Decimal units: 1 KB = 1,000 bytes and 1 MB = 1,000,000 bytes.
+        if (bytes >= 1_000_000) return String.format(Locale.ROOT, "%.3f MB", bytes / 1_000_000.0);
+        return String.format(Locale.ROOT, "%.3f KB", bytes / 1_000.0);
     }
 }

@@ -54,7 +54,7 @@ class AssetServiceTest {
         MockMultipartFile image = new MockMultipartFile("images", "C:\\fakepath\\photo.PNG", "image/png", content);
         MockMultipartFile empty = new MockMultipartFile("images", "empty.png", "image/png", new byte[0]);
         String objectKey = "listings/test/original.png";
-        when(storage.putListingAsset(eq(listingId), any(UUID.class), eq("photo.PNG"), eq(content), eq("image/png")))
+        when(storage.putListingAsset(eq(listingId), any(UUID.class), eq("photo.PNG"), eq(image), eq("image/png")))
                 .thenReturn(objectKey);
 
         List<UploadedAsset> assets = assetService.uploadListingImages(listingId, List.of(empty, image));
@@ -63,7 +63,7 @@ class AssetServiceTest {
         UploadedAsset asset = assets.getFirst();
         assertThat(asset.id()).isNotNull();
         assertThat(asset.objectKey()).isEqualTo(objectKey);
-        verify(storage).putListingAsset(listingId, asset.id(), "photo.PNG", content, "image/png");
+        verify(storage).putListingAsset(listingId, asset.id(), "photo.PNG", image, "image/png");
         verifyNoInteractions(eventPublisher);
     }
 
@@ -92,17 +92,38 @@ class AssetServiceTest {
     }
 
     @Test
-    void reportsUnreadableImageWithoutCallingStorage() throws IOException {
+    void propagatesStreamingReadFailureWithoutQueuingOptimization() throws IOException {
         MultipartFile image = mock(MultipartFile.class);
         IOException readFailure = new IOException("Read failed");
         when(image.getOriginalFilename()).thenReturn("photo.png");
         when(image.getContentType()).thenReturn("image/png");
-        when(image.getBytes()).thenThrow(readFailure);
+        when(storage.putListingAsset(eq(listingId), any(UUID.class), eq("photo.png"), eq(image), eq("image/png")))
+                .thenThrow(new IllegalArgumentException("Could not read uploaded image", readFailure));
 
         assertThatThrownBy(() -> assetService.uploadListingImages(listingId, List.of(image)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasCause(readFailure);
-        verifyNoInteractions(storage, eventPublisher);
+        verifyNoInteractions(eventPublisher);
+    }
+
+    @Test
+    void profileValidationReadsOnlyTheSignatureAndPassesTheMultipartFileToStorage() throws IOException {
+        AssetService service = new AssetService(
+                new ImageUploadProperties(DataSize.ofMegabytes(10), Set.of("png")), storage, eventPublisher);
+        MultipartFile image = mock(MultipartFile.class);
+        java.io.InputStream stream = mock(java.io.InputStream.class);
+        byte[] signature = {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10, 0, 0, 0, 0};
+        when(image.getOriginalFilename()).thenReturn("avatar.png");
+        when(image.getContentType()).thenReturn("image/png");
+        when(image.getSize()).thenReturn(5_000_000L);
+        when(image.getInputStream()).thenReturn(stream);
+        when(stream.readNBytes(12)).thenReturn(signature);
+        when(storage.putUserProfileImage(eq(listingId), any(UUID.class), eq(image), eq("png"), eq("image/png")))
+                .thenReturn("profile/avatar.png");
+        assertThat(service.uploadUserProfileImage(listingId, image)).isEqualTo("profile/avatar.png");
+        verify(stream).readNBytes(12);
+        verify(stream).close();
+        verify(image, org.mockito.Mockito.never()).getBytes();
     }
 
     @Test

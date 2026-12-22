@@ -3,6 +3,7 @@ package com.vestyy.backend.repository.listing;
 import com.vestio.common.entity.enums.ListingStatus;
 import com.vestyy.backend.entity.listing.Listing;
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -30,11 +31,28 @@ public interface ListingRepository extends JpaRepository<Listing, UUID>, JpaSpec
             attributePaths = {"user", "category", "store", "store.owner"})
     Optional<Listing> findByIdAndStatus(UUID id, ListingStatus status);
 
+    interface Detail {
+        Listing getListing();
+
+        boolean getLiked();
+    }
+
+    @EntityGraph(
+            type = EntityGraph.EntityGraphType.LOAD,
+            attributePaths = {"user", "category", "store", "store.owner"})
+    @Query("SELECT l AS listing, " + FavoriteStatus.HQL
+            + " AS liked FROM Listing l WHERE l.id = :id AND l.status = :status")
+    Optional<Detail> findDetail(
+            @Param("id") UUID id,
+            @Param("status") ListingStatus status,
+            @Param("viewerId") UUID viewerId,
+            @Param("authenticatedAt") Instant authenticatedAt);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Listing> findForUpdateById(UUID id);
 
     /**
-     * Locks the listing for the duration of a favorite mutation.
+     * Locks the listing while creating a favorite; removal uses an ordinary lookup.
      *
      * @param id The UUID of the listing.
      * @return The locked listing, if it exists.

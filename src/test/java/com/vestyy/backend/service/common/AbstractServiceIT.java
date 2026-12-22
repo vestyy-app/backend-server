@@ -31,6 +31,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.cache.CacheManager;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -43,6 +44,9 @@ import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityPr
 @SpringBootTest
 @ActiveProfiles("test")
 public abstract class AbstractServiceIT {
+
+    @Autowired
+    private CacheManager catalogCaches;
 
     @Autowired
     protected UserRepository userRepository;
@@ -81,6 +85,8 @@ public abstract class AbstractServiceIT {
 
     @BeforeEach
     public void setup() {
+        catalogCaches.getCache("categories").clear();
+        catalogCaches.getCache("categoryDescendants").clear();
         when(publisher.dispatchNotificationEvent(any())).thenReturn(CompletableFuture.completedFuture(null));
         when(publisher.dispatchEvent(any(), any())).thenReturn(CompletableFuture.completedFuture(null));
         SecurityContextHolder.clearContext();
@@ -158,6 +164,7 @@ public abstract class AbstractServiceIT {
 
         Authentication authentication = mock(Authentication.class);
         when(authentication.getPrincipal()).thenReturn(jwt);
+        when(authentication.isAuthenticated()).thenReturn(true);
 
         SecurityContext securityContext = mock(SecurityContext.class);
         when(securityContext.getAuthentication()).thenReturn(authentication);

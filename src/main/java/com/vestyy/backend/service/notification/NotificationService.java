@@ -8,11 +8,13 @@ import com.vestio.common.event.payload.NotificationPayload;
 import com.vestio.common.publisher.AppSyncEventsPublisher;
 import com.vestyy.backend.dto.common.PaginatedResult;
 import com.vestyy.backend.dto.notification.NotificationDto;
+import com.vestyy.backend.dto.notification.UnreadOfferNotificationDto;
 import com.vestyy.backend.http.common.ApiErrorCode;
 import com.vestyy.backend.mapper.common.PaginationMapper;
 import com.vestyy.backend.repository.notification.NotificationRepository;
 import com.vestyy.backend.security.auth.UserContext;
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -117,6 +119,18 @@ public class NotificationService {
     public long unreadCount() {
         return notificationRepository.countByUserIdAndReadAtIsNull(
                 userContext.getCurrentUser().getId());
+    }
+
+    /** Returns unread incoming-offer references without loading unrelated notification history. */
+    @Transactional(readOnly = true)
+    public List<UnreadOfferNotificationDto> unreadOffers() {
+        return notificationRepository
+                .findUnreadOffers(userContext.getCurrentUser().getId(), NotificationType.OFFER_SENT)
+                .stream()
+                .map(notification -> new UnreadOfferNotificationDto(
+                        notification.getId(),
+                        notification.getPayload().get("offerId") instanceof String offerId ? offerId : null))
+                .toList();
     }
 
     /**

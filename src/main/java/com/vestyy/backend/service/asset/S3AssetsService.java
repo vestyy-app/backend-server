@@ -1,12 +1,16 @@
 package com.vestyy.backend.service.asset;
 
 import com.vestyy.backend.config.infrastructure.AwsProperties;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.http.ContentStreamProvider;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
@@ -61,6 +65,37 @@ public class S3AssetsService {
         }
         String key = ownerId + "/stores/" + storeId + "/" + kind + "/" + assetId + "." + extension;
         putObject(awsProperties.s3().usersPrefix() + "/" + key, content, contentType);
+        return key;
+    }
+
+    /** Streams a multipart store image; retries reopen the request's temporary upload. */
+    public String putStoreImage(
+            UUID ownerId,
+            UUID storeId,
+            String kind,
+            UUID assetId,
+            MultipartFile image,
+            String extension,
+            String contentType) {
+        if (!"profile".equals(kind) && !"cover".equals(kind)) {
+            throw new IllegalArgumentException("Unknown store image type");
+        }
+        String key = ownerId + "/stores/" + storeId + "/" + kind + "/" + assetId + "." + extension;
+        putObject(awsProperties.s3().usersPrefix() + "/" + key, image, contentType);
+        return key;
+    }
+
+    public String putUserProfileImage(
+            UUID userId, UUID assetId, MultipartFile image, String extension, String contentType) {
+        String key = userId + "/profile/" + assetId + "." + extension;
+        putObject(awsProperties.s3().usersPrefix() + "/" + key, image, contentType);
+        return key;
+    }
+
+    public String putListingAsset(
+            UUID listingId, UUID assetId, String fileName, MultipartFile image, String contentType) {
+        String key = listingAssetKey(listingId, assetId, fileName);
+        putObject(key, image, contentType);
         return key;
     }
 
@@ -197,6 +232,57 @@ public class S3AssetsService {
                         .contentType(contentType)
                         .build(),
                 RequestBody.fromBytes(content));
+    }
+
+    private void putObject(String key, MultipartFile image, String contentType) {
+        try (MultipartContent content = new MultipartContent(image)) {
+            s3Client.putObject(
+                    PutObjectRequest.builder()
+                            .bucket(awsProperties.s3().assetsBucket())
+                            .key(key)
+                            .contentType(contentType)
+                            .build(),
+                    RequestBody.fromContentProvider(content, image.getSize(), contentType));
+        } catch (IOException exception) {
+            throw new IllegalArgumentException("Could not read uploaded image", exception);
+        }
+    }
+
+    /** Owns each attempt's stream and closes it on retry, success and failure. */
+    private static final class MultipartContent implements ContentStreamProvider, AutoCloseable {
+        private final MultipartFile image;
+        private InputStream current;
+        private boolean closed;
+
+        private MultipartContent(MultipartFile image) {
+            this.image = image;
+        }
+
+        @Override
+        public InputStream newStream() {
+            if (closed) throw new IllegalStateException("Upload has completed");
+            try {
+                closeCurrent();
+                current = image.getInputStream();
+                return current;
+            } catch (IOException exception) {
+                throw new IllegalArgumentException("Could not read uploaded image", exception);
+            }
+        }
+
+        private void closeCurrent() throws IOException {
+            if (current != null) {
+                InputStream previous = current;
+                current = null;
+                previous.close();
+            }
+        }
+
+        @Override
+        public void close() throws IOException {
+            closed = true;
+            closeCurrent();
+        }
     }
 
     private byte[] getObject(String key) {

@@ -133,6 +133,33 @@ class ListingServiceQueryIT extends AbstractServiceIT {
     }
 
     @Test
+    void inlineLikedAddsNoQueriesOrEntityHydration() {
+        Statistics statistics = seedListingsAndResetStatistics();
+        User buyer = createTestUser("favorite-status-buyer@example.com");
+        setupSecurityContext(buyer);
+        List<UUID> ids = coverKeys.keySet().stream().limit(3).toList();
+        Favorite favorite = new Favorite();
+        favorite.setUser(buyer);
+        favorite.setListing(entityManager.getReference(Listing.class, ids.getFirst()));
+        favoriteRepository.saveAndFlush(favorite);
+        entityManager.clear();
+        statistics.clear();
+
+        PaginatedResult<ListingSummaryDto> page = listingService.getAllListings(100, 0);
+        assertEquals(30, page.items().size());
+        page.items().forEach(listing -> assertEquals(ids.getFirst().equals(listing.getId()), listing.isLiked()));
+        assertEquals(0, statistics.getEntityStatistics(Listing.class.getName()).getLoadCount());
+        assertEquals(0, statistics.getEntityStatistics(Favorite.class.getName()).getLoadCount());
+        assertEquals(0, statistics.getCollectionLoadCount());
+        // The existing projection, count and three scalar collection queries include liked.
+        assertTrue(statistics.getPrepareStatementCount() <= 5);
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        statistics.clear();
+        assertTrue(listingService.getAllListings(100, 0).items().stream().noneMatch(ListingSummaryDto::isLiked));
+        assertTrue(statistics.getPrepareStatementCount() <= 5);
+    }
+
+    @Test
     void emptySearchSkipsAllCollectionQueries() {
         Statistics statistics = seedListingsAndResetStatistics();
         ListingSearchFilters filters = new ListingSearchFilters(

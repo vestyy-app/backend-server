@@ -1,5 +1,6 @@
 package com.vestyy.backend.controller.offer;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -8,14 +9,43 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.vestio.common.entity.enums.ContactType;
 import com.vestyy.backend.entity.listing.Listing;
+import com.vestyy.backend.entity.offer.Offer;
 import com.vestyy.backend.entity.user.User;
+import jakarta.persistence.EntityManagerFactory;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 import org.hamcrest.Matchers;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 
+@SpringBootTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 class UserOfferControllerTest extends AbstractOfferControllerTest {
+    @Autowired
+    private EntityManagerFactory entityManagerFactory;
+
+    @Test
+    void offerSummariesDoNotHydrateOffersOrListings() throws Exception {
+        submitOffer(buyer, listing.getId(), VALID_OFFER).andExpect(status().isCreated());
+        Statistics statistics =
+                entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        statistics.clear();
+        mockMvc.perform(get("/api/offers/received").with(authenticatedUser(testUser)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].listingDeliveryTypes").isNotEmpty());
+        mockMvc.perform(get("/api/offers/sent").with(authenticatedUser(buyer)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1));
+        assertThat(statistics.getEntityStatistics(Listing.class.getName()).getLoadCount())
+                .isZero();
+        assertThat(statistics.getEntityStatistics(Offer.class.getName()).getLoadCount())
+                .isZero();
+        assertThat(statistics.getCollectionFetchCount()).isZero();
+    }
 
     @Test
     void listsOnlyOffersSentOrReceivedByTheAuthenticatedUser() throws Exception {

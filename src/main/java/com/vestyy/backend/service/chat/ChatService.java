@@ -3,6 +3,7 @@ package com.vestyy.backend.service.chat;
 import com.vestio.common.error.BadRequestException;
 import com.vestio.common.error.ResourceNotFoundException;
 import com.vestyy.backend.dto.chat.ChatDto;
+import com.vestyy.backend.dto.chat.ChatSummaryRow;
 import com.vestyy.backend.dto.chat.MessageDto;
 import com.vestyy.backend.dto.chat.SendMessageRequest;
 import com.vestyy.backend.dto.common.PaginatedResult;
@@ -55,8 +56,7 @@ public class ChatService {
         UUID userId = userContext.getCurrentUser().getId();
         return PaginationMapper.from(chatRepository
                 .findForParticipantInContext(userId, activeStoreId(), PageRequest.of(page, size))
-                .map(summary ->
-                        ChatDto.from(summary.getChat(), summary.getLastMessage(), summary.getListingCoverAssetKey())));
+                .map(ChatSummaryRow::toDto));
     }
 
     /**
@@ -69,12 +69,12 @@ public class ChatService {
      */
     @Transactional(readOnly = true)
     public ChatDto get(UUID id) {
-        ChatRepository.ChatSummary summary = chatRepository
+        ChatSummaryRow summary = chatRepository
                 .findSummaryForParticipantInContext(
                         id, userContext.getCurrentUser().getId(), activeStoreId())
                 .orElseThrow(
                         () -> new ResourceNotFoundException(ApiErrorCode.ERR_RESOURCE_NOT_FOUND, "Chat not found"));
-        return ChatDto.from(summary.getChat(), summary.getLastMessage(), summary.getListingCoverAssetKey());
+        return summary.toDto();
     }
 
     /**
@@ -115,7 +115,7 @@ public class ChatService {
     public MessageDto send(UUID id, SendMessageRequest request) {
         User sender = userContext.getCurrentUser();
         Chat chat = chatRepository
-                .findForMessageInContext(id, sender.getId(), activeStoreId())
+                .findByIdForParticipantInContext(id, sender.getId(), activeStoreId())
                 .orElseThrow(
                         () -> new ResourceNotFoundException(ApiErrorCode.ERR_RESOURCE_NOT_FOUND, "Chat not found"));
         if (request == null

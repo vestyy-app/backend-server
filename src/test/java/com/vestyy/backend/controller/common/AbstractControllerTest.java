@@ -30,6 +30,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.cache.CacheManager;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -47,6 +48,9 @@ public abstract class AbstractControllerTest {
 
     @Autowired
     protected ObjectMapper objectMapper;
+
+    @Autowired
+    private CacheManager catalogCaches;
 
     @Autowired
     protected UserRepository userRepository;
@@ -145,6 +149,8 @@ public abstract class AbstractControllerTest {
 
     @BeforeEach
     public void setup() {
+        catalogCaches.getCache("categories").clear();
+        catalogCaches.getCache("categoryDescendants").clear();
         when(publisher.dispatchNotificationEvent(any())).thenReturn(CompletableFuture.completedFuture(null));
         when(publisher.dispatchEvent(any(), any())).thenReturn(CompletableFuture.completedFuture(null));
         listingRepository.deleteAll();
@@ -216,6 +222,8 @@ public abstract class AbstractControllerTest {
 
     @AfterEach
     public void cleanUp() {
+        catalogCaches.getCache("categories").clear();
+        catalogCaches.getCache("categoryDescendants").clear();
         listingRepository.deleteAll();
         userPreferenceRepository.deleteAll();
         userRepository.deleteAll();

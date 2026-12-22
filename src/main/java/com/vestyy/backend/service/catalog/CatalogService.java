@@ -24,6 +24,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -72,10 +73,11 @@ public class CatalogService {
     }
 
     /** Unknown search categories keep producing no matches, rather than a missing-record error. */
+    @Cacheable(cacheNames = "categoryDescendants", key = "#p0", condition = "#p0 != null && #p1", sync = true)
     public Set<UUID> getCategoryIds(UUID categoryId, boolean includeSubcategories) {
         Set<UUID> categoryIds = new HashSet<>();
         if (categoryId == null) {
-            return categoryIds;
+            return Set.of();
         }
         categoryIds.add(categoryId);
         if (includeSubcategories) {
@@ -86,7 +88,7 @@ public class CatalogService {
                         .toList();
             }
         }
-        return categoryIds;
+        return Set.copyOf(categoryIds);
     }
 
     public void validateCategorySizes(Category category, Collection<Size> sizes) {
@@ -103,6 +105,7 @@ public class CatalogService {
         }
     }
 
+    @Cacheable(cacheNames = "categories", sync = true)
     public List<CategoryDto> getAllCategories() {
         List<Category> allCategories = categoryRepository.findAll();
         List<CategoryDto> dtos =

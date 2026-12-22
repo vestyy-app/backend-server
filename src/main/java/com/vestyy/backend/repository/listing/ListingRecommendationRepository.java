@@ -4,6 +4,7 @@ import com.vestio.common.entity.enums.ListingStatus;
 import com.vestyy.backend.dto.listing.ListingSummaryDto;
 import com.vestyy.backend.dto.listing.ListingSummaryValueDto;
 import com.vestyy.backend.entity.listing.Listing;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -49,7 +50,8 @@ public interface ListingRecommendationRepository extends Repository<Listing, UUI
      * @param pageable database page bounds; relevance ordering is defined by the query
      * @return ranked scalar summaries and the publisher-capped total
      */
-    @Query(value = """
+    @Query(
+            value = """
                     SELECT NEW com.vestyy.backend.dto.listing.ListingSummaryDto(
                         l.id, l.title, l.price, l.condition, l.status,
                         seller.id, CASE WHEN shop.id IS NOT NULL THEN shop.slug ELSE seller.slug END,
@@ -57,7 +59,9 @@ public interface ListingRecommendationRepository extends Repository<Listing, UUI
                         cover, l.createdAt, category.code,
                         shop.id, CASE WHEN shop.id IS NOT NULL THEN shop.shopName ELSE TRIM(CONCAT(seller.firstName, ' ', seller.lastName)) END,
                         CASE WHEN shop.id IS NOT NULL THEN shop.createdAt ELSE seller.createdAt END,
-                        CASE WHEN shop.includeLocation = TRUE THEN shop.address ELSE NULL END)
+                        CASE WHEN shop.includeLocation = TRUE THEN shop.address ELSE NULL END,
+                    """ + FavoriteStatus.HQL + """
+                        )
                     FROM (
                         SELECT scored.listingId AS listingId, scored.createdAt AS createdAt,
                             scored.tier AS tier, scored.titleScore AS titleScore,
@@ -99,7 +103,8 @@ public interface ListingRecommendationRepository extends Repository<Listing, UUI
                             LEFT JOIN l.assetKeys cover ON INDEX(cover) = 0
                             WHERE ranked.publisherRank <= 2
                             ORDER BY ranked.tier, ranked.titleScore DESC, ranked.createdAt DESC, ranked.listingId DESC
-                            """, countQuery = """
+                            """,
+            countQuery = """
                     SELECT COALESCE(SUM(CASE WHEN publishers.matchCount > 2 THEN 2 ELSE publishers.matchCount END), 0)
                     FROM (
                         SELECT COUNT(l.id) AS matchCount
@@ -111,6 +116,8 @@ public interface ListingRecommendationRepository extends Repository<Listing, UUI
             @Param("id") UUID id,
             @Param("status") ListingStatus status,
             @Param("similarityThreshold") double similarityThreshold,
+            @Param("viewerId") UUID viewerId,
+            @Param("authenticatedAt") Instant authenticatedAt,
             Pageable pageable);
 
     /**
@@ -130,7 +137,9 @@ public interface ListingRecommendationRepository extends Repository<Listing, UUI
                         cover, l.createdAt, category.code,
                         shop.id, CASE WHEN shop.id IS NOT NULL THEN shop.shopName ELSE TRIM(CONCAT(seller.firstName, ' ', seller.lastName)) END,
                         CASE WHEN shop.id IS NOT NULL THEN shop.createdAt ELSE seller.createdAt END,
-                        CASE WHEN shop.includeLocation = TRUE THEN shop.address ELSE NULL END)
+                        CASE WHEN shop.includeLocation = TRUE THEN shop.address ELSE NULL END,
+                    """ + FavoriteStatus.HQL + """
+                        )
                     FROM Listing l
                     LEFT JOIN l.user seller LEFT JOIN l.store shop JOIN l.category category
                     LEFT JOIN l.assetKeys cover ON INDEX(cover) = 0
@@ -151,7 +160,11 @@ public interface ListingRecommendationRepository extends Repository<Listing, UUI
                         ))
                     """)
     Page<ListingSummaryDto> publisherListings(
-            @Param("id") UUID id, @Param("status") ListingStatus status, Pageable pageable);
+            @Param("id") UUID id,
+            @Param("status") ListingStatus status,
+            @Param("viewerId") UUID viewerId,
+            @Param("authenticatedAt") Instant authenticatedAt,
+            Pageable pageable);
 
     /**
      * Loads color values only for the selected listing IDs, in deterministic listing/value order.

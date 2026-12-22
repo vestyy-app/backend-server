@@ -6,10 +6,12 @@ import com.vestyy.backend.entity.user.User;
 import com.vestyy.backend.http.common.ApiErrorCode;
 import com.vestyy.backend.repository.user.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
+import java.time.Instant;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.authentication.AuthenticationTrustResolverImpl;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -77,6 +79,31 @@ public class UserContext {
             return ((Jwt) principal).getClaimAsString("sub");
         }
         return null;
+    }
+
+    /** Optional viewer identity comes only from Spring's authenticated principal, never request IDs. */
+    public UUID getOptionalViewerId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (!new AuthenticationTrustResolverImpl().isAuthenticated(authentication)) return null;
+        if (authentication.getPrincipal() instanceof Jwt jwt) {
+            try {
+                UUID id = UUID.fromString(jwt.getSubject());
+                return id.toString().equalsIgnoreCase(jwt.getSubject()) ? id : null;
+            } catch (IllegalArgumentException | NullPointerException invalid) {
+                return null;
+            }
+        }
+        return userRepository
+                .findByEmail(authentication.getName().toLowerCase(Locale.ROOT))
+                .map(User::getId)
+                .orElse(null);
+    }
+
+    public Instant getViewerAuthenticatedAt() {
+        if (getPrincipal() instanceof Jwt jwt) {
+            return jwt.hasClaim("auth_time") ? jwt.getClaimAsInstant("auth_time") : jwt.getIssuedAt();
+        }
+        return Instant.now();
     }
 
     /**

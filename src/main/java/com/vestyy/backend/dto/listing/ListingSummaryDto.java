@@ -29,6 +29,7 @@ public class ListingSummaryDto {
     private final Instant createdAt;
     private final String categoryCode;
     private UUID storeId;
+    private boolean liked;
     private String sellerName;
     private Instant sellerJoinedDate;
     private String sellerLocation;
@@ -70,6 +71,46 @@ public class ListingSummaryDto {
         this.sellerName = sellerName;
         this.sellerJoinedDate = sellerJoinedDate;
         this.sellerLocation = storeId != null ? address : null;
+    }
+
+    public ListingSummaryDto(
+            UUID id,
+            String title,
+            BigDecimal price,
+            Condition condition,
+            ListingStatus status,
+            UUID userId,
+            String sellerSlug,
+            String sellerFirstName,
+            String sellerLastName,
+            String sellerProfileImageKey,
+            UUID coverAssetKey,
+            Instant createdAt,
+            String categoryCode,
+            UUID storeId,
+            String sellerName,
+            Instant sellerJoinedDate,
+            String address,
+            boolean liked) {
+        this(
+                id,
+                title,
+                price,
+                condition,
+                status,
+                userId,
+                sellerSlug,
+                sellerFirstName,
+                sellerLastName,
+                sellerProfileImageKey,
+                coverAssetKey,
+                createdAt,
+                categoryCode,
+                storeId,
+                sellerName,
+                sellerJoinedDate,
+                address);
+        this.liked = liked;
     }
 
     public SellerDto getSeller() {

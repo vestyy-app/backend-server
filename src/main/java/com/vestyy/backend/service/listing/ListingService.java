@@ -95,6 +95,8 @@ public class ListingService {
                 id,
                 ListingStatus.AVAILABLE,
                 listingSuggestionProperties.titleSimilarityThreshold(),
+                userContext.getOptionalViewerId(),
+                userContext.getViewerAuthenticatedAt(),
                 PageRequest.of(page, size));
         if (result.isEmpty()) {
             return PaginationMapper.from(result);
@@ -122,7 +124,11 @@ public class ListingService {
     public PaginatedResult<ListingSummaryDto> getPublisherListings(UUID id, int size, int page) {
         requirePublicListing(id);
         Page<ListingSummaryDto> result = listingRecommendationRepository.publisherListings(
-                id, ListingStatus.AVAILABLE, PageRequest.of(page, size));
+                id,
+                ListingStatus.AVAILABLE,
+                userContext.getOptionalViewerId(),
+                userContext.getViewerAuthenticatedAt(),
+                PageRequest.of(page, size));
         if (result.isEmpty()) {
             return PaginationMapper.from(result);
         }
@@ -194,11 +200,17 @@ public class ListingService {
      */
     @Transactional(readOnly = true)
     public ListingDto getListing(UUID id) {
-        Listing listing = listingRepository
-                .findByIdAndStatus(id, ListingStatus.AVAILABLE)
+        ListingRepository.Detail detail = listingRepository
+                .findDetail(
+                        id,
+                        ListingStatus.AVAILABLE,
+                        userContext.getOptionalViewerId(),
+                        userContext.getViewerAuthenticatedAt())
                 .orElseThrow(
                         () -> new ResourceNotFoundException(ApiErrorCode.ERR_RESOURCE_NOT_FOUND, "Listing not found"));
-        return listingMapper.toDto(listing);
+        ListingDto dto = listingMapper.toDto(detail.getListing());
+        dto.setLiked(detail.getLiked());
+        return dto;
     }
 
     /**
@@ -383,7 +395,7 @@ public class ListingService {
     @Transactional
     public void addFavorite(UUID id) {
         User user = userContext.getCurrentUser();
-        Listing listing = getListingForFavoriteMutation(id, user);
+        Listing listing = getListingForFavoriteMutation(id, user, true);
         if (favoriteRepository.existsByUserAndListing(user, listing)) {
             return;
         }
@@ -404,7 +416,7 @@ public class ListingService {
     @Transactional
     public void removeFavorite(UUID id) {
         User user = userContext.getCurrentUser();
-        Listing listing = getListingForFavoriteMutation(id, user);
+        Listing listing = getListingForFavoriteMutation(id, user, false);
         favoriteRepository.deleteByUserAndListing(user, listing);
     }
 
@@ -423,9 +435,9 @@ public class ListingService {
                 userContext.getCurrentUser().getId(), listingIds, PageRequest.of(page, size)));
     }
 
-    private Listing getListingForFavoriteMutation(UUID id, User user) {
-        Listing listing = listingRepository
-                .findForFavoriteMutationById(id)
+    private Listing getListingForFavoriteMutation(UUID id, User user, boolean adding) {
+        // Only creation needs serialization for the existence check and unique favorite pair.
+        Listing listing = (adding ? listingRepository.findForFavoriteMutationById(id) : listingRepository.findById(id))
                 .orElseThrow(
                         () -> new ResourceNotFoundException(ApiErrorCode.ERR_RESOURCE_NOT_FOUND, "Listing not found"));
 

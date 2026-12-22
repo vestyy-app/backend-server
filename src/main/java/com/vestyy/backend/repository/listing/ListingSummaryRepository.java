@@ -6,6 +6,7 @@ import com.vestyy.backend.entity.listing.Favorite;
 import com.vestyy.backend.entity.listing.Listing;
 import com.vestyy.backend.entity.store.Store;
 import com.vestyy.backend.entity.user.User;
+import com.vestyy.backend.security.auth.UserContext;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Tuple;
@@ -24,6 +25,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -35,6 +37,9 @@ import org.springframework.stereotype.Repository;
 public class ListingSummaryRepository {
     @PersistenceContext
     private EntityManager em;
+
+    @Autowired
+    private UserContext userContext;
 
     public Page<ListingSummaryDto> available(Pageable pageable) {
         return page(
@@ -136,7 +141,13 @@ public class ListingSummaryRepository {
                         .otherwise(user.get("createdAt")),
                 builder.<String>selectCase()
                         .when(builder.isTrue(store.get("includeLocation")), store.get("address"))
-                        .otherwise(builder.nullLiteral(String.class))));
+                        .otherwise(builder.nullLiteral(String.class)),
+                FavoriteStatus.selection(
+                        query,
+                        listing,
+                        builder,
+                        userContext.getOptionalViewerId(),
+                        userContext.getViewerAuthenticatedAt())));
         Predicate predicate = spec.toPredicate(listing, query, builder);
         if (predicate != null) {
             query.where(predicate);
