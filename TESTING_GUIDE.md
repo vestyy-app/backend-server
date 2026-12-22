@@ -149,3 +149,8 @@ responses, viewer isolation, recommendations, detail and password-change
 revocation) and `ListingServiceQueryIT` (PostgreSQL projection query counts and
 absence of listing/favorite entity or collection hydration). The query suite uses
 Testcontainers and skips without Docker.
+
+`CatalogServiceIT` verifies tree/descendant, city and size-group cache reuse and
+reload after eviction. Catalog controller checks also warm the city/size service
+cache before HTTP reads, ensuring controllers consume cached DTO lists correctly.
+Shared service/controller fixtures clear all four catalog caches between tests.

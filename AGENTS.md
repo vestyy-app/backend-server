@@ -53,3 +53,9 @@ Vestyy workspace. This repository uses Java 25, Spring Boot and Liquibase.
 - Use explicit Java types for local variables, loop variables and resources.
   Do not use `var`; retain normal instance/local scope unless shared static state
   is independently required.
+
+- Catalog tree, descendant, city and size-group caches live at `CatalogService`
+  boundaries and use the existing 24-hour instance-local Caffeine policy. City/size
+  controllers must not cache ResponseEntity wrappers under those same keys.
+  Direct database catalog edits require relevant cache eviction on each instance
+  or instance restarts for immediate visibility. Keep fixture caches isolated.

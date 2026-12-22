@@ -151,6 +151,8 @@ public abstract class AbstractControllerTest {
     public void setup() {
         catalogCaches.getCache("categories").clear();
         catalogCaches.getCache("categoryDescendants").clear();
+        catalogCaches.getCache("cities").clear();
+        catalogCaches.getCache("sizes").clear();
         when(publisher.dispatchNotificationEvent(any())).thenReturn(CompletableFuture.completedFuture(null));
         when(publisher.dispatchEvent(any(), any())).thenReturn(CompletableFuture.completedFuture(null));
         listingRepository.deleteAll();
@@ -224,6 +226,8 @@ public abstract class AbstractControllerTest {
     public void cleanUp() {
         catalogCaches.getCache("categories").clear();
         catalogCaches.getCache("categoryDescendants").clear();
+        catalogCaches.getCache("cities").clear();
+        catalogCaches.getCache("sizes").clear();
         listingRepository.deleteAll();
         userPreferenceRepository.deleteAll();
         userRepository.deleteAll();

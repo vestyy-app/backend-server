@@ -125,10 +125,12 @@ public class CatalogService {
         return dtos.stream().filter(dto -> dto.getParentId() == null).toList();
     }
 
+    @Cacheable(cacheNames = "cities", sync = true)
     public List<CityDto> getAllCities() {
         return cityRepository.findAll().stream().map(cityMapper::toDto).collect(Collectors.toList());
     }
 
+    @Cacheable(cacheNames = "sizes", sync = true)
     public List<SizeGroupDto> getAllSizes() {
         return sizeGroupRepository.findAll().stream()
                 .map(sizeGroupMapper::toDto)

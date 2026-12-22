@@ -856,7 +856,7 @@ read. Database writes still acquire their normal transactional locks. Offer, lis
 mutation, store/team, account deletion and signup/orphan-cleanup safeguards remain.
 These are local implementation changes, not a verified production rollout.
 
-## Local category caches
+## Local catalog caches
 
 Category trees are cached at `CatalogService.getAllCategories()` so HTTP and internal
 callers share the `categories` cache. Descendant expansion for listing search uses
@@ -865,11 +865,17 @@ selected category itself. Exact-category and unrestricted searches bypass descen
 caching; unknown IDs keep their existing no-match behavior. Cached ID sets are
 immutable and concurrent misses for the same key share one load.
 
-Both caches use the existing instance-local Caffeine policy: 24 hours after write,
+Cities and size-group DTO lists are cached at `CatalogService.getAllCities()`
+and `getAllSizes()` using the `cities` and `sizes` caches. HTTP controllers
+delegate to those services without caching ResponseEntity wrappers.
+
+All four caches use the existing instance-local Caffeine policy: 24 hours after write,
 maximum 100 entries per cache, cleared on process restart. There is no Valkey, Redis
 or infrastructure change. Category changes made directly in the database require
 evicting both caches on every running instance or restarting those instances for
-immediate visibility; otherwise entries expire normally. No automatic invalidation
+immediate visibility; city or size edits likewise require their relevant caches
+to be evicted on each instance (or instance restarts). Otherwise entries expire
+normally. No automatic invalidation
 or administration endpoint is introduced. These changes describe local source.
 
 ## Summary projections and streaming multipart uploads

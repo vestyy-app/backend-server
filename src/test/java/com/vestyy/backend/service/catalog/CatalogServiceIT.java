@@ -5,7 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.vestio.common.error.ResourceNotFoundException;
 import com.vestyy.backend.dto.catalog.CategoryDto;
+import com.vestyy.backend.dto.catalog.CityDto;
+import com.vestyy.backend.dto.catalog.SizeGroupDto;
 import com.vestyy.backend.entity.catalog.Category;
+import com.vestyy.backend.entity.catalog.City;
+import com.vestyy.backend.entity.catalog.SizeGroup;
 import com.vestyy.backend.service.common.AbstractServiceIT;
 import java.util.List;
 import java.util.Set;
@@ -36,6 +40,30 @@ class CatalogServiceIT extends AbstractServiceIT {
         assertThat(catalogService.getAllCategories())
                 .extracting(CategoryDto::getId)
                 .contains(extra.getId());
+    }
+
+    @Test
+    void citiesStayCachedUntilEvicted() {
+        List<CityDto> first = catalogService.getAllCities();
+        City extra = cityRepository.saveAndFlush(
+                City.builder().name("Cached extra city").build());
+
+        assertThat(catalogService.getAllCities()).isSameAs(first);
+        assertThat(first).extracting(CityDto::getId).doesNotContain(extra.getId());
+        cacheManager.getCache("cities").clear();
+        assertThat(catalogService.getAllCities()).extracting(CityDto::getId).contains(extra.getId());
+    }
+
+    @Test
+    void sizeGroupsStayCachedUntilEvicted() {
+        List<SizeGroupDto> first = catalogService.getAllSizes();
+        SizeGroup extra = sizeGroupRepository.saveAndFlush(
+                SizeGroup.builder().name("Cached extra sizes").sizes(List.of()).build());
+
+        assertThat(catalogService.getAllSizes()).isSameAs(first);
+        assertThat(first).extracting(SizeGroupDto::getId).doesNotContain(extra.getId());
+        cacheManager.getCache("sizes").clear();
+        assertThat(catalogService.getAllSizes()).extracting(SizeGroupDto::getId).contains(extra.getId());
     }
 
     @Test

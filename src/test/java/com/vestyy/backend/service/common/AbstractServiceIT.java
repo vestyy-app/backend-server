@@ -87,6 +87,8 @@ public abstract class AbstractServiceIT {
     public void setup() {
         catalogCaches.getCache("categories").clear();
         catalogCaches.getCache("categoryDescendants").clear();
+        catalogCaches.getCache("cities").clear();
+        catalogCaches.getCache("sizes").clear();
         when(publisher.dispatchNotificationEvent(any())).thenReturn(CompletableFuture.completedFuture(null));
         when(publisher.dispatchEvent(any(), any())).thenReturn(CompletableFuture.completedFuture(null));
         SecurityContextHolder.clearContext();
