@@ -43,6 +43,21 @@ class CatalogServiceIT extends AbstractServiceIT {
     }
 
     @Test
+    void leafCategoriesHaveEmptySubCategories() {
+        Category child = category("leaf_child", testCategory);
+        List<CategoryDto> roots = catalogService.getAllCategories();
+        CategoryDto root = roots.stream()
+                .filter(dto -> dto.getId().equals(testCategory.getId()))
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(root.getSubCategories()).anySatisfy(dto -> {
+            assertThat(dto.getId()).isEqualTo(child.getId());
+            assertThat(dto.getSubCategories()).isEmpty();
+        });
+    }
+
+    @Test
     void citiesStayCachedUntilEvicted() {
         List<CityDto> first = catalogService.getAllCities();
         City extra = cityRepository.saveAndFlush(

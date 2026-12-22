@@ -115,12 +115,7 @@ public class CatalogService {
                 .filter(dto -> dto.getParentId() != null)
                 .collect(Collectors.groupingBy(CategoryDto::getParentId));
 
-        dtos.forEach(dto -> {
-            List<CategoryDto> children = childrenByParent.get(dto.getId());
-            if (dto.getParentId() == null || children != null) {
-                dto.setSubCategories(children == null ? List.of() : children);
-            }
-        });
+        dtos.forEach(dto -> dto.setSubCategories(childrenByParent.getOrDefault(dto.getId(), List.of())));
 
         return dtos.stream().filter(dto -> dto.getParentId() == null).toList();
     }

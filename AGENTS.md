@@ -41,7 +41,8 @@ Vestyy workspace. This repository uses Java 25, Spring Boot and Liquibase.
   `category-codes.yaml` is authored by `youssef`, preserves existing IDs/links and
   adds missing catalog rows. Keep `web-app/src/i18n/categories.json` and the
   listing/database agent guides aligned. Do not apply it to production without
-  the exact database-agent review/approval workflow.
+  the exact database-agent review/approval workflow. `CatalogService.getAllCategories`
+  sets `subCategories` to an array on every node (empty for leaves), never `null`.
 
 - Keep controller, service and business-flow tests, plus focused security coverage.
   Dedicated logger/telemetry test suites are omitted at the user's request.
