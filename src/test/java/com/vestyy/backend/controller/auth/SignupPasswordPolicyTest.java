@@ -38,10 +38,7 @@ class SignupPasswordPolicyTest extends AbstractControllerTest {
                         .content(signup.formatted("NoSymbol12345")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("ERR_PASSWORD_POLICY"))
-                .andExpect(jsonPath("$.message")
-                        .value("Use at least 12 characters, including uppercase and"
-                                + " lowercase letters, a number, and a symbol (for"
-                                + " example, ! or @)."))
+                .andExpect(jsonPath("$.message").value("Use at least 8 characters."))
                 .andExpect(jsonPath("$.path").value("/api/auth/signup"));
         assertFalse(userRepository.existsByEmailIgnoreCase("password-policy@example.com"));
 

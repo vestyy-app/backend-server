@@ -109,8 +109,7 @@ public class AuthService {
         } catch (InvalidPasswordException invalidPassword) {
             throw new BadRequestException(
                     ApiErrorCode.ERR_PASSWORD_POLICY,
-                    "Use at least 12 characters, including uppercase and lowercase letters, a"
-                            + " number, and a symbol (for example, ! or @).");
+                    "Use at least 8 characters.");
         }
 
         // 2. Save user in local DB

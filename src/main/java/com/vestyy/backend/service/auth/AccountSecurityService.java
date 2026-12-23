@@ -229,7 +229,7 @@ public class AccountSecurityService {
         } catch (InvalidPasswordException | PasswordHistoryPolicyViolationException failure) {
             throw new BadRequestException(
                     ApiErrorCode.ERR_PASSWORD_POLICY,
-                    "Choose a new password that meets the password policy and has not been used" + " recently.");
+                    "Choose a new password with at least 8 characters that has not been used recently.");
         }
         user.setPasswordChangedAt(Instant.now());
         pins.deleteByUserIdAndPurpose(user.getId(), PinPurpose.PASSWORD_RESET);

@@ -10,8 +10,5 @@ public record ResetPasswordRequestDto(
         @NotBlank @Pattern(regexp = "[0-9]{6}") String pin,
 
         @NotBlank
-        @Size(min = 12, max = 256)
-        @Pattern(
-                regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9\\s])\\S+$",
-                message = "Use uppercase, lowercase, a number and a symbol, with no spaces")
+        @Size(min = 8, max = 256, message = "Use at least 8 characters")
         String newPassword) {}
