@@ -9,6 +9,5 @@ public record ResetPasswordRequestDto(
         @NotBlank @Email String email,
         @NotBlank @Pattern(regexp = "[0-9]{6}") String pin,
 
-        @NotBlank
-        @Size(min = 8, max = 256, message = "Use at least 8 characters")
+        @NotBlank @Size(min = 8, max = 256, message = "Use at least 8 characters")
         String newPassword) {}

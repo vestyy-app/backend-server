@@ -107,9 +107,7 @@ public class AuthService {
         try {
             response = signUpWithOrphanRecovery(signUpRequest);
         } catch (InvalidPasswordException invalidPassword) {
-            throw new BadRequestException(
-                    ApiErrorCode.ERR_PASSWORD_POLICY,
-                    "Use at least 8 characters.");
+            throw new BadRequestException(ApiErrorCode.ERR_PASSWORD_POLICY, "Use at least 8 characters.");
         }
 
         // 2. Save user in local DB
