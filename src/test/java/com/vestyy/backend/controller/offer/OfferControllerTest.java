@@ -109,7 +109,7 @@ class OfferControllerTest extends AbstractOfferControllerTest {
         submitOffer(buyer, listing.getId(), VALID_OFFER.replace("25.50", "30.00"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").value("ERR_OFFER_ALREADY_EXISTS"))
-                .andExpect(jsonPath("$.message").value("You already made an offer on this listing"))
+                .andExpect(jsonPath("$.message").value("You already have an active offer on this listing"))
                 .andExpect(jsonPath("$.path").value("/api/listings/" + listing.getId() + "/offers"));
         assertEquals(1, offerCount());
         assertEquals(
