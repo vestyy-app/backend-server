@@ -378,7 +378,7 @@ matches its ID. The canonical fixture is shared by common, backend and Lambda.
 ### Shared events library
 
 Notifications, enums, realtime event payloads and the AppSync publisher use
-`com.vestio:vestio-common:0.9.0` from GitHub Packages. Spring repositories and
+`com.vestio:vestio-common:2.2.0` from GitHub Packages. Spring repositories and
 notification services remain in this application. Shared JPA entities are included
 in the application's entity scan.
 
@@ -791,7 +791,7 @@ Recipients use `GET /api/account/store-invitations` and `POST /api/account/store
 
 The backend emits the shared `StoreInvitationCreatedEvent` event after saving the invitation. After commit, the existing email Lambda receives either `store-invitation` or `store-invitation-signup`. Existing users also receive a persisted realtime notification; account activation delivers pending invitation notifications to newly registered recipients. Delivery uses the existing email Lambda asynchronous invocation and notification publisher; there is no new outbox.
 
-Use the published `vestio-common:2.1.0` from `shared-core` when building/deploying the backend in isolation. For this multi-repository workspace, validate both sources using `./gradlew --include-build ../shared-core test`. Deploy the email-function templates alongside the backend change.
+Use the published `vestio-common:2.2.0` from `shared-core` when building/deploying the backend in isolation. For this multi-repository workspace, validate both sources using `./gradlew --include-build ../shared-core test`. Deploy the email-function templates alongside the backend change.
 
 Acceptance notifications are delivered only to the invitation’s original sender, including when a manager sent it. The accepting user and other store members receive no acceptance notification.
 

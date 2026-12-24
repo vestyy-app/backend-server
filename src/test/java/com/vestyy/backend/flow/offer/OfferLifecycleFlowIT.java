@@ -192,6 +192,14 @@ class OfferLifecycleFlowIT extends AbstractOfferControllerTest {
                 .andExpect(jsonPath("$.error").value("ERR_OFFER_NOT_PENDING"));
         assertEquals(0, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM chats", Integer.class));
         assertEquals(0, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM messages", Integer.class));
-        assertEquals(1, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM notifications", Integer.class));
+        // One incoming-offer notification for the owner and one refusal for the buyer.
+        assertEquals(2, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM notifications", Integer.class));
+        mockMvc.perform(get("/api/notifications").with(authenticatedUser(buyer)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].type").value("offer-refused"))
+                .andExpect(jsonPath("$.items[0].payload.offerId").value(offerId.toString()))
+                .andExpect(jsonPath("$.items[0].payload.listingTitle").value("Listing"))
+                .andExpect(jsonPath("$.items[0].payload.currency").value("MAD"));
     }
 }

@@ -1,6 +1,7 @@
 package com.vestyy.backend.repository.offer;
 
 import com.vestio.common.entity.enums.ContactType;
+import com.vestio.common.entity.enums.OfferStatus;
 import com.vestyy.backend.dto.offer.OfferSummaryDto;
 import com.vestyy.backend.entity.offer.Offer;
 import java.util.List;
@@ -13,7 +14,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface OfferRepository extends JpaRepository<Offer, UUID> {
-    boolean existsByUserIdAndListingId(UUID userId, UUID listingId);
+    boolean existsByUserIdAndListingIdAndStatusIn(UUID userId, UUID listingId, List<OfferStatus> statuses);
 
     List<Offer> findByListingId(UUID listingId);
 

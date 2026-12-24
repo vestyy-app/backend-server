@@ -1,9 +1,12 @@
 package com.vestyy.backend.controller.store;
 
 import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import com.vestio.common.entity.Notification;
 import com.vestio.common.entity.enums.NotificationType;
 import com.vestyy.backend.controller.common.AbstractControllerTest;
 import com.vestyy.backend.entity.store.Store;
@@ -12,6 +15,7 @@ import com.vestyy.backend.event.auth.AccountCreated;
 import com.vestyy.backend.repository.notification.NotificationRepository;
 import com.vestyy.backend.repository.store.StoreInvitationRepository;
 import com.vestyy.backend.repository.store.StoreRepository;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -158,8 +162,9 @@ class StoreInvitationsIT extends AbstractControllerTest {
         respond(user, id, "DECLINED", 409);
     }
 
-    @Test
-    void acceptanceNotifiesOnlyTheOriginalSenderEvenWhenTheyAreNotTheOwner() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"ACCEPTED", "DECLINED"})
+    void responseNotifiesTheOriginalSenderEvenWhenTheyAreNotTheOwner(String decision) throws Exception {
         User sender = recipient("inviting-manager@example.com");
         String managerInvitation = mockMvc.perform(post("/api/account/stores/{id}/invitations", store.getId())
                         .with(authenticatedUser(testUser))
@@ -180,13 +185,29 @@ class StoreInvitationsIT extends AbstractControllerTest {
                 .getResponse()
                 .getContentAsString();
         String id = objectMapper.readTree(body).get("id").asString();
-        respond(user, id, "ACCEPTED", 200);
-        respond(user, id, "ACCEPTED", 200);
-        assertThat(notifications.findAll().stream()
-                        .filter(n -> n.getType() == NotificationType.STORE_INVITATION_RESPONDED)
-                        .filter(n -> id.equals(String.valueOf(n.getPayload().get("invitationId")))))
+        respond(user, id, decision, 200);
+        respond(user, id, decision, 200);
+        List<Notification> responses = notifications.findAll().stream()
+                .filter(n -> n.getType() == NotificationType.STORE_INVITATION_RESPONDED)
+                .filter(n -> id.equals(String.valueOf(n.getPayload().get("invitationId"))))
+                .toList();
+        assertThat(responses)
+                .filteredOn(n -> n.getUserId().equals(sender.getId()))
+                .hasSize(1)
+                .allSatisfy(notification -> {
+                    assertThat(notification.getPayload())
+                            .containsEntry("status", decision)
+                            .containsEntry("recipientName", "Invited User")
+                            .containsEntry("storeName", store.getShopName());
+                    verify(publisher)
+                            .dispatchNotificationEvent(
+                                    argThat(dispatched -> dispatched.getId().equals(notification.getId())
+                                            && dispatched.getUserId().equals(sender.getId())));
+                });
+        assertThat(responses)
                 .extracting(n -> n.getUserId())
-                .containsExactly(sender.getId());
+                .containsExactlyInAnyOrderElementsOf(
+                        decision.equals("ACCEPTED") ? List.of(sender.getId()) : List.of(sender.getId(), user.getId()));
     }
 
     @Test
@@ -292,8 +313,7 @@ class StoreInvitationsIT extends AbstractControllerTest {
                 }));
             }
             start.countDown();
-            assertThat(java.util.List.of(results.get(0).get(), results.get(1).get()))
-                    .containsExactlyInAnyOrder(200, 409);
+            assertThat(List.of(results.get(0).get(), results.get(1).get())).containsExactlyInAnyOrder(200, 409);
         }
     }
 

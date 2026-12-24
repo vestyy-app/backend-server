@@ -8,6 +8,7 @@ import com.vestio.common.error.ResourceAlreadyExistsException;
 import com.vestio.common.error.ResourceNotFoundException;
 import com.vestio.common.error.UnauthorizedException;
 import com.vestio.common.event.payload.OfferAcceptedNotificationPayload;
+import com.vestio.common.event.payload.OfferRefusedNotificationPayload;
 import com.vestio.common.event.payload.OfferSentNotificationPayload;
 import com.vestyy.backend.dto.common.PaginatedResult;
 import com.vestyy.backend.dto.offer.CreateOfferRequest;
@@ -132,9 +133,10 @@ public class OfferService {
                     ApiErrorCode.ERR_CANNOT_OFFER_ON_OWN_LISTING, "You cannot make an offer on your own listing");
         }
 
-        if (offerRepository.existsByUserIdAndListingId(buyer.getId(), listingId)) {
+        if (offerRepository.existsByUserIdAndListingIdAndStatusIn(
+                buyer.getId(), listingId, List.of(OfferStatus.PENDING, OfferStatus.ACCEPTED))) {
             throw new ResourceAlreadyExistsException(
-                    ApiErrorCode.ERR_OFFER_ALREADY_EXISTS, "You already made an offer on this listing");
+                    ApiErrorCode.ERR_OFFER_ALREADY_EXISTS, "You already have an active offer on this listing");
         }
 
         Offer offer = new Offer();
@@ -255,8 +257,8 @@ public class OfferService {
     }
 
     /**
-     * Refuses a pending offer as the listing owner. Repeated refusal returns the already refused
-     * offer.
+     * Refuses a pending offer and notifies its buyer. Repeated refusal returns the already refused
+     * offer without another notification. Publication failure rolls back the refusal.
      *
      * @param listingId listing containing the offer
      * @param offerId offer to refuse
@@ -280,6 +282,16 @@ public class OfferService {
         }
         permissionService.record(offer.getListing().getStore(), "OFFER_REFUSED", offerId);
         offer.setStatus(OfferStatus.REFUSED);
+        Listing listing = offer.getListing();
+        OfferRefusedNotificationPayload payload = new OfferRefusedNotificationPayload(
+                offer.getId(),
+                offer.getPrice(),
+                currency,
+                listing.getStore() == null
+                        ? fullName(listing.getOwner())
+                        : listing.getStore().getShopName(),
+                listing.getTitle());
+        notificationService.notifyUser(offer.getUser().getId(), NotificationType.OFFER_REFUSED, payload, listingId);
         return toOfferDto(offer);
     }
 

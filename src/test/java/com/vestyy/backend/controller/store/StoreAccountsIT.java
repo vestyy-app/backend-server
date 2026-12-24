@@ -18,6 +18,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
@@ -315,8 +317,9 @@ class StoreAccountsIT extends AbstractControllerTest {
         assertThat(personalListing.getStore()).isNull();
     }
 
-    @Test
-    void storeOfferInboxAndAcceptanceResolveTheActualOwner() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"accept", "refuse"})
+    void storeOfferInboxAndDecisionsResolveTheActualOwner(String decision) throws Exception {
         Store shop = store();
         Listing listing = createTestListing("Store offer item", testUser, testCity, testCategory);
         listing.setStore(shop);
@@ -366,11 +369,18 @@ class StoreAccountsIT extends AbstractControllerTest {
         mockMvc.perform(get("/api/offers/received").with(authenticatedUser(testUser)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(0));
-        mockMvc.perform(put("/api/listings/{id}/offers/{offerId}/accept", listing.getId(), offerId)
+        mockMvc.perform(put("/api/listings/{id}/offers/{offerId}/{decision}", listing.getId(), offerId, decision)
                         .with(authenticatedUser(testUser))
                         .header("X-Store-Id", shop.getId()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("ACCEPTED"));
+                .andExpect(jsonPath("$.status").value(decision.equals("accept") ? "ACCEPTED" : "REFUSED"));
+        mockMvc.perform(get("/api/notifications").with(authenticatedUser(buyer)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].type")
+                        .value(decision.equals("accept") ? "offer-accepted" : "offer-refused"))
+                .andExpect(jsonPath("$.items[0].payload.offerId").value(offerId))
+                .andExpect(jsonPath("$.items[0].payload.ownerName").value(shop.getShopName()));
     }
 
     @Test

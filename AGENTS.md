@@ -16,7 +16,7 @@ Vestyy workspace. This repository uses Java 25, Spring Boot and Liquibase.
 - Auth recovery must never delete a Cognito identity linked by local subject or
   case-insensitive email. Preserve the shared signup lock and bounded retry.
 - Common API exceptions and invitation contracts live in `shared-core`.
-  This backend declares common 2.1.0. With sibling sources available, use
+  This backend declares common 2.2.0. With sibling sources available, use
   `./gradlew --include-build ../shared-core test` and relevant `--tests` filters.
   Use `./gradlew check` for the full static/format/test gate. Report Docker-based
   PostgreSQL test skips rather than treating them as executed coverage.
@@ -60,3 +60,8 @@ Vestyy workspace. This repository uses Java 25, Spring Boot and Liquibase.
   controllers must not cache ResponseEntity wrappers under those same keys.
   Direct database catalog edits require relevant cache eviction on each instance
   or instance restarts for immediate visibility. Keep fixture caches isolated.
+
+- Offer refusal emits `offer-refused` to the offer's buyer with the shared typed payload. Keep refusal idempotent and publication failure transactional. Store invitation acceptance/refusal notify the original inviter, including Manager inviters; acceptance does not notify the recipient again.
+
+- Store-member removal publishes `store-member-removed` transactionally to the removed user; repeats are silent and failed publication restores membership. Keep store owner removal forbidden and old incoming store-offer notifications purged.
+- Offers retain refused history. Only one pending/accepted offer per buyer/listing is active. Preserve listing-row serialization and the `offers-allow-refused-history` changeset appended in `offers.yaml`; never restore unconditional `(user_id, listing_id)` uniqueness. PostgreSQL offer creation flows run through `PostgresOfferCreationFlowIT` when Docker is available.

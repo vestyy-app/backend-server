@@ -224,6 +224,75 @@ class OfferAcceptanceFlowIT extends AbstractServiceIT {
     }
 
     @Test
+    void refusalNotifiesOnlyTheBuyerAndRepeatedRefusalDoesNotDuplicateIt() {
+        for (int attempt = 0; attempt < 3; attempt++) {
+            assertThat(offers.refuseOffer(listing.getId(), offer.getId()).status())
+                    .isEqualTo(OfferStatus.REFUSED);
+        }
+        assertRefusedOffer();
+        verify(publisher)
+                .dispatchNotificationEvent(
+                        argThat(notification -> notification.getUserId().equals(buyer.getId())
+                                && notification.getType() == NotificationType.OFFER_REFUSED));
+        verifyNoMoreInteractions(publisher);
+    }
+
+    @Test
+    void buyersAndOtherUsersCannotRefuseOrNotifyTheBuyer() {
+        for (User user : new User[] {buyer, createTestUser("stranger@example.com")}) {
+            setupSecurityContext(user);
+            assertThatThrownBy(() -> offers.refuseOffer(listing.getId(), offer.getId()))
+                    .isInstanceOfSatisfying(
+                            ResponseStatusException.class,
+                            failure -> assertThat(failure.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+        }
+        assertThat(offerRepository.findById(offer.getId()).orElseThrow().getStatus())
+                .isEqualTo(OfferStatus.PENDING);
+        assertThat(notifications.count()).isZero();
+        verifyNoInteractions(publisher);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void failedNotificationRollsBackRefusalAndAllowsRetry(boolean synchronousFailure) {
+        if (synchronousFailure) {
+            when(publisher.dispatchNotificationEvent(any()))
+                    .thenThrow(new IllegalStateException("AppSync unavailable"));
+        } else {
+            when(publisher.dispatchNotificationEvent(any()))
+                    .thenReturn(CompletableFuture.failedFuture(new IllegalStateException("AppSync unavailable")));
+        }
+        assertThatThrownBy(() -> offers.refuseOffer(listing.getId(), offer.getId()))
+                .isInstanceOf(synchronousFailure ? IllegalStateException.class : CompletionException.class);
+        assertThat(offerRepository.findById(offer.getId()).orElseThrow().getStatus())
+                .isEqualTo(OfferStatus.PENDING);
+        assertThat(notifications.count()).isZero();
+        doReturn(CompletableFuture.completedFuture(null)).when(publisher).dispatchNotificationEvent(any());
+        offers.refuseOffer(listing.getId(), offer.getId());
+        assertRefusedOffer();
+        verify(publisher, times(2)).dispatchNotificationEvent(any());
+    }
+
+    private void assertRefusedOffer() {
+        assertThat(offerRepository.findById(offer.getId()).orElseThrow().getStatus())
+                .isEqualTo(OfferStatus.REFUSED);
+        assertThat(chats.count()).isZero();
+        assertThat(messages.count()).isZero();
+        assertThat(notifications.count()).isEqualTo(1);
+        Notification notification = notifications.findAll().getFirst();
+        assertThat(notification.getUserId()).isEqualTo(buyer.getId());
+        assertThat(notification.getListingId()).isEqualTo(listing.getId());
+        assertThat(notification.getType()).isEqualTo(NotificationType.OFFER_REFUSED);
+        assertThat(notification.getPayload())
+                .containsEntry("offerId", offer.getId().toString())
+                .containsEntry("ownerName", "Alex Owner")
+                .containsEntry("listingTitle", listing.getTitle())
+                .containsEntry("currency", "MAD");
+        assertThat(new BigDecimal(notification.getPayload().get("amount").toString()))
+                .isEqualByComparingTo("125.50");
+    }
+
+    @Test
     void concurrentAcceptAndRefuseHaveExactlyOneFinalDecision() throws Exception {
         try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
             CyclicBarrier start = new CyclicBarrier(2);
@@ -255,10 +324,8 @@ class OfferAcceptanceFlowIT extends AbstractServiceIT {
                 verify(publisher).dispatchNotificationEvent(any());
             } else {
                 assertThat(stored).isEqualTo(OfferStatus.REFUSED);
-                assertThat(chats.count()).isZero();
-                assertThat(messages.count()).isZero();
-                assertThat(notifications.count()).isZero();
-                verifyNoInteractions(publisher);
+                assertRefusedOffer();
+                verify(publisher).dispatchNotificationEvent(any());
             }
         }
     }

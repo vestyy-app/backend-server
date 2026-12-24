@@ -154,3 +154,13 @@ Testcontainers and skips without Docker.
 reload after eviction. Catalog controller checks also warm the city/size service
 cache before HTTP reads, ensuring controllers consume cached DTO lists correctly.
 Shared service/controller fixtures clear all four catalog caches between tests.
+
+## Offer history and member removal
+
+`OfferCreationFlowIT` verifies refusal history, retry after refusal, pending and
+accepted duplicate guards, and concurrent resubmission. `PostgresOfferCreationFlowIT`
+runs those same business flows against PostgreSQL with the real changelog; it
+skips without Docker. `StorePermissionsIT` covers removal notification recipients,
+immediate revocation, idempotent removal and rollback when publication fails.
+`StoreInvitationsIT` verifies both replies reach the original inviter, including
+Manager inviters, without duplicate response events.

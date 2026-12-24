@@ -132,3 +132,25 @@ databaseChangeLog:
             viewName: user_offers
         - dropTable:
             tableName: offers
+
+  - changeSet:
+      id: offers-allow-refused-history
+      author: youssef
+      changes:
+        - dropUniqueConstraint:
+            tableName: offers
+            constraintName: uq_offers_user_listing
+        - sql:
+            dbms: postgresql
+            sql: >-
+              CREATE UNIQUE INDEX uq_offers_active_user_listing ON offers (user_id, listing_id)
+              WHERE status IN ('PENDING', 'ACCEPTED')
+        # H2 has no partial indexes; a nullable generated key enforces the same active-offer rule.
+        - sql:
+            dbms: h2
+            sql: >-
+              ALTER TABLE offers ADD COLUMN active_listing_id UUID
+              GENERATED ALWAYS AS (CASE WHEN status IN ('PENDING', 'ACCEPTED') THEN listing_id ELSE NULL END)
+        - sql:
+            dbms: h2
+            sql: CREATE UNIQUE INDEX uq_offers_active_user_listing ON offers (user_id, active_listing_id)

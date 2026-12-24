@@ -7,13 +7,16 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.vestio.common.entity.enums.ListingStatus;
+import com.vestio.common.entity.enums.NotificationType;
 import com.vestyy.backend.controller.common.AbstractControllerTest;
 import com.vestyy.backend.entity.listing.Listing;
 import com.vestyy.backend.entity.store.Store;
 import com.vestyy.backend.entity.user.AccountType;
 import com.vestyy.backend.entity.user.User;
+import com.vestyy.backend.repository.notification.NotificationRepository;
 import com.vestyy.backend.repository.store.StoreRepository;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -25,6 +28,67 @@ class StorePermissionsIT extends AbstractControllerTest {
 
     @Autowired
     JdbcTemplate jdbc;
+
+    @Autowired
+    NotificationRepository notifications;
+
+    @Test
+    void removalNotifiesTheRemovedMemberOnceAndRevokesAccess() throws Exception {
+        Store store = shop();
+        User manager = regular("removed-manager");
+        assign(store, manager);
+        clearInvocations(publisher);
+        for (int attempt = 0; attempt < 2; attempt++) {
+            mockMvc.perform(delete("/api/account/stores/{id}/members/{userId}", store.getId(), manager.getId())
+                            .with(authenticatedUser(testUser)))
+                    .andExpect(status().isNoContent());
+        }
+        assertThat(notifications.findAll())
+                .filteredOn(n -> n.getType() == NotificationType.STORE_MEMBER_REMOVED)
+                .singleElement()
+                .satisfies(n -> {
+                    assertThat(n.getUserId()).isEqualTo(manager.getId());
+                    assertThat(n.getListingId()).isNull();
+                    assertThat(n.getPayload())
+                            .containsEntry("storeId", store.getId().toString())
+                            .containsEntry("storeName", store.getShopName());
+                });
+        verify(publisher)
+                .dispatchNotificationEvent(argThat(n -> n.getType() == NotificationType.STORE_MEMBER_REMOVED
+                        && n.getUserId().equals(manager.getId())));
+        mockMvc.perform(get("/api/account/stores/current")
+                        .header("X-Store-Id", store.getId())
+                        .with(authenticatedUser(manager)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/notifications").with(authenticatedUser(manager)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].type").value("store-member-removed"));
+    }
+
+    @Test
+    void removalPublicationFailureRestoresMembershipAndAllowsRetry() throws Exception {
+        Store store = shop();
+        User manager = regular("retry-manager");
+        assign(store, manager);
+        when(publisher.dispatchNotificationEvent(any()))
+                .thenReturn(CompletableFuture.failedFuture(new IllegalStateException("Unavailable")));
+        assertThatThrownBy(() -> mockMvc.perform(
+                        delete("/api/account/stores/{id}/members/{userId}", store.getId(), manager.getId())
+                                .with(authenticatedUser(testUser))))
+                .hasRootCauseInstanceOf(IllegalStateException.class);
+        mockMvc.perform(get("/api/account/stores/current")
+                        .header("X-Store-Id", store.getId())
+                        .with(authenticatedUser(manager)))
+                .andExpect(status().isOk());
+        assertThat(notifications.findAll()).noneMatch(n -> n.getType() == NotificationType.STORE_MEMBER_REMOVED);
+        when(publisher.dispatchNotificationEvent(any())).thenReturn(CompletableFuture.completedFuture(null));
+        mockMvc.perform(delete("/api/account/stores/{id}/members/{userId}", store.getId(), manager.getId())
+                        .with(authenticatedUser(testUser)))
+                .andExpect(status().isNoContent());
+        assertThat(notifications.findAll())
+                .filteredOn(n -> n.getType() == NotificationType.STORE_MEMBER_REMOVED)
+                .hasSize(1);
+    }
 
     private User regular(String name) {
         return userRepository.saveAndFlush(User.builder()

@@ -80,7 +80,7 @@ Recipients list invitations using `GET /api/account/store-invitations` and respo
 using `POST /api/account/store-invitations/{id}/response` with
 `{ "status": "ACCEPTED" }` or `{ "status": "DECLINED" }`. Acceptance and the Manager
 grant commit atomically. Opposing repeated responses conflict. Invitations have
-no expiration/cancellation state. Acceptance notifies only the original inviter.
+no expiration/cancellation state. Both acceptance and refusal notify the original inviter, including when that inviter is a Manager rather than the store owner. Acceptance notifies only the original inviter; refusal also retains the recipient confirmation. Repeating the same response does not duplicate notifications.
 
 Cognito login/refresh contracts are unchanged. No additional authentication tokens
 or role claims are issued. Account type, ownership and store permissions are authoritative
@@ -140,3 +140,23 @@ and updates chat/listing references without recreating existing tables.
 `user-account-type.yaml` adds Pro status, while `stores.yaml` includes store settings
 and activity history. Resource grants have their own `permissions.yaml` changelog.
 There are no duplicate listing owner/creator columns.
+
+## Offer decision notifications
+
+Accepting or refusing a personal/store offer notifies the buyer who sent it.
+`offer-refused` includes the offer ID, amount, currency, seller/store display name
+and listing title. It creates no chat. Repeated refusal is idempotent, and a failed
+notification publication rolls back the decision. Local source; shared-core
+release and consumer deployment remain separate.
+
+Removing a Manager emits `store-member-removed` to that user, with the store ID and
+name captured before access is revoked. Incoming store-offer notifications are
+cleared. Repeated removal is silent; notification publication failure rolls the
+membership deletion back. Owner removal remains forbidden.
+
+A buyer can send a fresh offer after refusal. Previous refused offers remain in
+history, while one `PENDING` or `ACCEPTED` offer per buyer/listing is active. The
+new `offers-allow-refused-history` changeset adds a PostgreSQL partial unique index;
+H2 uses a nullable generated key for the same invariant. The existing listing row
+lock continues serializing submissions. Apply the appended migration with the
+backend rollout; no historical changeset is rewritten.

@@ -1,7 +1,9 @@
 package com.vestyy.backend.service.store;
 
+import com.vestio.common.entity.enums.NotificationType;
 import com.vestio.common.error.BadRequestException;
 import com.vestio.common.error.ResourceNotFoundException;
+import com.vestio.common.event.payload.StoreMemberRemovedNotificationPayload;
 import com.vestyy.backend.dto.store.*;
 import com.vestyy.backend.entity.permission.Permission;
 import com.vestyy.backend.entity.permission.PermissionType;
@@ -16,6 +18,7 @@ import com.vestyy.backend.repository.store.StoreRepository;
 import com.vestyy.backend.repository.user.UserRepository;
 import com.vestyy.backend.security.auth.UserContext;
 import com.vestyy.backend.service.asset.AssetService;
+import com.vestyy.backend.service.notification.NotificationService;
 import com.vestyy.backend.service.permission.PermissionService;
 import com.vestyy.backend.service.user.UserSlugs;
 import java.time.DayOfWeek;
@@ -42,6 +45,7 @@ public class StoreService {
     private final PermissionService permissions;
     private final PermissionRepository resourcePermissions;
     private final NotificationRepository notifications;
+    private final NotificationService notificationService;
     private final ListingRepository listings;
 
     @Transactional
@@ -204,6 +208,10 @@ public class StoreService {
                     resourcePermissions.flush();
                     notifications.deleteStoreTeamNotifications(userId, id);
                     permissions.record(store, "MANAGER_REMOVED", userId);
+                    notificationService.notifyUser(
+                            userId,
+                            NotificationType.STORE_MEMBER_REMOVED,
+                            new StoreMemberRemovedNotificationPayload(store.getId(), store.getShopName()));
                 });
     }
 
