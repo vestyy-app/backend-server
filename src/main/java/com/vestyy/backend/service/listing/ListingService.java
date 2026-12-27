@@ -1,8 +1,11 @@
 package com.vestyy.backend.service.listing;
 
 import com.vestio.common.entity.enums.ListingStatus;
+import com.vestio.common.entity.enums.NotificationType;
+import com.vestio.common.entity.enums.OfferStatus;
 import com.vestio.common.error.BadRequestException;
 import com.vestio.common.error.ResourceNotFoundException;
+import com.vestio.common.event.payload.ListingSoldNotificationPayload;
 import com.vestyy.backend.config.listing.ListingSearchProperties;
 import com.vestyy.backend.config.listing.ListingSuggestionProperties;
 import com.vestyy.backend.dto.common.PaginatedResult;
@@ -26,6 +29,7 @@ import com.vestyy.backend.repository.listing.ListingRecommendationRepository;
 import com.vestyy.backend.repository.listing.ListingRepository;
 import com.vestyy.backend.repository.listing.ListingSearchSpecification;
 import com.vestyy.backend.repository.listing.ListingSummaryRepository;
+import com.vestyy.backend.repository.offer.OfferRepository;
 import com.vestyy.backend.security.auth.UserContext;
 import com.vestyy.backend.service.asset.AssetService;
 import com.vestyy.backend.service.asset.AssetService.UploadedAsset;
@@ -38,6 +42,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -58,6 +63,12 @@ import org.springframework.web.server.ResponseStatusException;
 @RequiredArgsConstructor
 public class ListingService {
 
+    private static final List<ListingStatus> DETAIL_VISIBLE_STATUSES =
+            List.of(ListingStatus.AVAILABLE, ListingStatus.SOLD);
+    private static final List<OfferStatus> SOLD_NOTIFICATION_OFFER_STATUSES =
+            List.of(OfferStatus.PENDING, OfferStatus.ACCEPTED);
+    private static final int SOLD_NOTIFICATION_RECIPIENT_LIMIT = 500;
+
     private final CatalogService catalogService;
     private final ListingRepository listingRepository;
     private final ListingMapper listingMapper;
@@ -65,6 +76,7 @@ public class ListingService {
     private final PermissionService permissionService;
     private final AssetService assetService;
     private final FavoriteRepository favoriteRepository;
+    private final OfferRepository offerRepository;
     private final OfferService offerService;
     private final NotificationService notificationService;
     private final ListingSummaryRepository listingSummaryRepository;
@@ -192,18 +204,18 @@ public class ListingService {
     }
 
     /**
-     * Retrieves an available listing by its unique identifier.
+     * Retrieves an available or sold listing by its unique identifier.
      *
      * @param id The UUID of the listing.
      * @return The listing as a {@link ListingDto}.
-     * @throws ResourceNotFoundException if the listing is missing or is not available.
+     * @throws ResourceNotFoundException if the listing is missing or is not publicly visible.
      */
     @Transactional(readOnly = true)
     public ListingDto getListing(UUID id) {
         ListingRepository.Detail detail = listingRepository
                 .findDetail(
                         id,
-                        ListingStatus.AVAILABLE,
+                        DETAIL_VISIBLE_STATUSES,
                         userContext.getOptionalViewerId(),
                         userContext.getViewerAuthenticatedAt())
                 .orElseThrow(
@@ -211,6 +223,87 @@ public class ListingService {
         ListingDto dto = listingMapper.toDto(detail.getListing());
         dto.setLiked(detail.getLiked());
         return dto;
+    }
+
+    /**
+     * Marks an available listing as sold, records store activity and notifies users with active
+     * offers. Repeated requests for a sold listing return it without further effects;
+     * notification dispatch failure rolls back the status, activity and notifications.
+     *
+     * @param id The UUID of the listing.
+     * @return The sold listing as a {@link ListingDto}.
+     * @throws ResourceNotFoundException if the listing is not found.
+     * @throws ResponseStatusException if the current user cannot manage the listing.
+     * @throws BadRequestException if the listing is neither available nor already sold.
+     */
+    @Transactional
+    public ListingDto markListingSold(UUID id) {
+        Listing listing = listingRepository
+                .findForUpdateById(id)
+                .orElseThrow(
+                        () -> new ResourceNotFoundException(ApiErrorCode.ERR_RESOURCE_NOT_FOUND, "Listing not found"));
+        User currentUser = userContext.getCurrentUser();
+        if (!permissionService.canManageListing(listing, currentUser)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Unauthorized to mark this listing as sold");
+        }
+        if (listing.getStatus() == ListingStatus.SOLD) {
+            return listingMapper.toDto(listing);
+        }
+        if (listing.getStatus() != ListingStatus.AVAILABLE) {
+            throw new BadRequestException(
+                    ApiErrorCode.ERR_LISTING_NOT_AVAILABLE, "Only available listings can be marked as sold");
+        }
+        listing.setStatus(ListingStatus.SOLD);
+        permissionService.record(listing.getStore(), "LISTING_SOLD", id);
+        notifyListingSold(listing, currentUser);
+        return listingMapper.toDto(listing);
+    }
+
+    /**
+     * Relists a sold listing as available, records store activity and leaves existing offers
+     * unchanged. Repeated requests for an available listing return it without further effects.
+     *
+     * @param id The UUID of the listing.
+     * @return The relisted listing as a {@link ListingDto}.
+     * @throws ResourceNotFoundException if the listing is not found.
+     * @throws ResponseStatusException if the current user cannot manage the listing.
+     * @throws BadRequestException if the listing is neither sold nor already available.
+     */
+    @Transactional
+    public ListingDto relistListing(UUID id) {
+        Listing listing = listingRepository
+                .findForUpdateById(id)
+                .orElseThrow(
+                        () -> new ResourceNotFoundException(ApiErrorCode.ERR_RESOURCE_NOT_FOUND, "Listing not found"));
+        User currentUser = userContext.getCurrentUser();
+        if (!permissionService.canManageListing(listing, currentUser)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Unauthorized to relist this listing");
+        }
+        if (listing.getStatus() == ListingStatus.AVAILABLE) {
+            return listingMapper.toDto(listing);
+        }
+        if (listing.getStatus() != ListingStatus.SOLD) {
+            throw new BadRequestException(ApiErrorCode.ERR_LISTING_NOT_AVAILABLE, "Only sold listings can be relisted");
+        }
+        listing.setStatus(ListingStatus.AVAILABLE);
+        permissionService.record(listing.getStore(), "LISTING_RELISTED", id);
+        return listingMapper.toDto(listing);
+    }
+
+    private void notifyListingSold(Listing listing, User actingUser) {
+        Set<UUID> excludedUsers = new LinkedHashSet<>();
+        excludedUsers.add(listing.getOwner().getId());
+        excludedUsers.add(actingUser.getId());
+        List<UUID> excludedUserIds = new ArrayList<>(excludedUsers);
+        PageRequest recipientLimit = PageRequest.of(0, SOLD_NOTIFICATION_RECIPIENT_LIMIT);
+        Set<UUID> recipients = new TreeSet<>(offerRepository.findSaleNotificationRecipientIds(
+                listing.getId(), SOLD_NOTIFICATION_OFFER_STATUSES, excludedUserIds, recipientLimit));
+        ListingSoldNotificationPayload payload = new ListingSoldNotificationPayload(listing.getTitle());
+        recipients.stream()
+                .filter(recipient -> !excludedUsers.contains(recipient))
+                .limit(SOLD_NOTIFICATION_RECIPIENT_LIMIT)
+                .forEach(recipient -> notificationService.notifyUser(
+                        recipient, NotificationType.LISTING_SOLD, payload, listing.getId()));
     }
 
     /**
@@ -342,6 +435,10 @@ public class ListingService {
         if (!permissionService.canManageListing(listing, currentUser)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Unauthorized to upload listing assets");
         }
+        if (listing.getStatus() == ListingStatus.SOLD) {
+            throw new BadRequestException(
+                    ApiErrorCode.ERR_LISTING_NOT_AVAILABLE, "Cannot change assets of a sold listing");
+        }
 
         permissionService.record(listing.getStore(), "LISTING_IMAGES_UPDATED", id);
         List<UploadedAsset> assets = assetService.uploadListingImages(listing.getId(), images);
@@ -390,12 +487,15 @@ public class ListingService {
      *
      * @param id The UUID of the listing.
      * @throws ResourceNotFoundException if the listing is not found.
-     * @throws BadRequestException if the listing belongs to the current user.
+     * @throws BadRequestException if the listing belongs to the current user or is sold.
      */
     @Transactional
     public void addFavorite(UUID id) {
         User user = userContext.getCurrentUser();
         Listing listing = getListingForFavoriteMutation(id, user, true);
+        if (listing.getStatus() == ListingStatus.SOLD) {
+            throw new BadRequestException(ApiErrorCode.ERR_LISTING_NOT_AVAILABLE, "Listing is not available");
+        }
         if (favoriteRepository.existsByUserAndListing(user, listing)) {
             return;
         }
@@ -421,7 +521,8 @@ public class ListingService {
     }
 
     /**
-     * Retrieves the current user's available favorited listings, most recently saved first.
+     * Retrieves the current user's available or sold favorited listings, most recently saved
+     * first.
      *
      * @param size maximum items per page; must be positive
      * @param page zero-based page index; must be non-negative

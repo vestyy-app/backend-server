@@ -53,4 +53,23 @@ public interface OfferRepository extends JpaRepository<Offer, UUID> {
     @Query("SELECT l.id AS listingId, contactType AS contactType FROM Listing l JOIN l.contactTypes contactType"
             + " WHERE l.id IN :ids")
     List<ListingDeliveryType> findListingDeliveryTypes(@Param("ids") List<UUID> ids);
+
+    /**
+     * Lists distinct offer senders for a listing with the supplied statuses, excluding supplied
+     * IDs, in ascending UUID order for deterministic sold-notification delivery.
+     *
+     * @param listingId sold listing ID
+     * @param statuses offer statuses that qualify
+     * @param excludedUserIds user IDs excluded from delivery
+     * @param pageable result limit
+     * @return distinct recipient user IDs
+     */
+    @Query("SELECT DISTINCT o.user.id FROM Offer o WHERE o.listing.id = :listingId"
+            + " AND o.status IN :statuses AND o.user.id NOT IN :excludedUserIds"
+            + " ORDER BY o.user.id ASC")
+    List<UUID> findSaleNotificationRecipientIds(
+            @Param("listingId") UUID listingId,
+            @Param("statuses") List<OfferStatus> statuses,
+            @Param("excludedUserIds") List<UUID> excludedUserIds,
+            Pageable pageable);
 }

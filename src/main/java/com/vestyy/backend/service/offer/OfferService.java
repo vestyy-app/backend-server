@@ -1,6 +1,7 @@
 package com.vestyy.backend.service.offer;
 
 import com.vestio.common.entity.enums.ContactType;
+import com.vestio.common.entity.enums.ListingStatus;
 import com.vestio.common.entity.enums.NotificationType;
 import com.vestio.common.entity.enums.OfferStatus;
 import com.vestio.common.error.BadRequestException;
@@ -124,6 +125,7 @@ public class OfferService {
                 .findForUpdateById(listingId)
                 .orElseThrow(
                         () -> new ResourceNotFoundException(ApiErrorCode.ERR_RESOURCE_NOT_FOUND, "Listing not found"));
+        requireAvailableListing(listing);
 
         if (listing.getOwner().getId().equals(buyer.getId())
                 || (listing.getStore() != null
@@ -175,6 +177,7 @@ public class OfferService {
     @Transactional
     public OfferDto updateOffer(UUID listingId, UUID offerId, CreateOfferRequest request) {
         Offer offer = findPendingOfferForBuyer(listingId, offerId);
+        requireAvailableListing(offer.getListing());
         applyOfferDetails(offer, request);
         return toOfferDto(offer);
     }
@@ -213,6 +216,8 @@ public class OfferService {
         if (!permissionService.canManageOffers(offer.getListing(), currentUser)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Store permission required to accept this offer");
         }
+        Listing listing = offer.getListing();
+        requireAvailableListing(listing);
         // The listing lock serializes acceptance and buyer edits, including concurrent retries.
         if (offer.getStatus() == OfferStatus.ACCEPTED) {
             return toOfferDto(offer);
@@ -221,7 +226,6 @@ public class OfferService {
             throw new BadRequestException(ApiErrorCode.ERR_OFFER_NOT_PENDING, "Only pending offers can be accepted");
         }
 
-        Listing listing = offer.getListing();
         User buyer = offer.getUser();
         Chat chat = chatRepository.findByOffer_Id(offerId).orElseGet(() -> {
             Chat created = new Chat();
@@ -293,6 +297,12 @@ public class OfferService {
                 listing.getTitle());
         notificationService.notifyUser(offer.getUser().getId(), NotificationType.OFFER_REFUSED, payload, listingId);
         return toOfferDto(offer);
+    }
+
+    private void requireAvailableListing(Listing listing) {
+        if (listing.getStatus() != ListingStatus.AVAILABLE) {
+            throw new BadRequestException(ApiErrorCode.ERR_LISTING_NOT_AVAILABLE, "Listing is not available");
+        }
     }
 
     private String fullName(User user) {

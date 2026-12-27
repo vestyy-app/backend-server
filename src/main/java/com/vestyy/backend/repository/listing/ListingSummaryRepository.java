@@ -77,7 +77,7 @@ public class ListingSummaryRepository {
                     return builder.and(
                             builder.equal(favorite.get("listing").get("id"), listing.get("id")),
                             builder.equal(favorite.get("user").get("id"), userId),
-                            builder.equal(listing.get("status"), ListingStatus.AVAILABLE),
+                            listing.get("status").in(List.of(ListingStatus.AVAILABLE, ListingStatus.SOLD)),
                             listingIds == null
                                     ? builder.conjunction()
                                     : listing.get("id").in(listingIds));

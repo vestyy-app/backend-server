@@ -103,7 +103,7 @@ class ListingSearchRankingFlowIT extends AbstractControllerTest {
         Listing second = listing("Sneaker");
         createTestListing("Sneakers", testUser, remote, testCategory);
         Listing hidden = listing("Sneakers");
-        hidden.setStatus(ListingStatus.SOLD);
+        hidden.setStatus(ListingStatus.HIDDEN);
         listingRepository.save(hidden);
         em.flush();
         // Singular/plural aliases now share text scores; fix recency for stable pagination.

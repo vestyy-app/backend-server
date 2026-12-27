@@ -273,6 +273,12 @@ formatting checks. Use `./gradlew spotlessApply` to trim trailing whitespace
 and add a final newline to Java files. SpotBugs reports findings without failing
 the build. JaCoCo runs with the test suite and has no minimum coverage threshold.
 
+For coordinated work against the sibling `shared-core` checkout, use
+`./gradlew --include-build ../shared-core test` (with focused `--tests` patterns
+as needed) and `./gradlew --include-build ../shared-core check`. PostgreSQL
+Testcontainers suites require Docker and skip when Docker is unavailable; report
+skipped Docker coverage separately.
+
 - JaCoCo [HTML](build/reports/jacoco/test/html/index.html) and
   [XML](build/reports/jacoco/test/jacocoTestReport.xml) reports
 - SpotBugs [application](build/reports/spotbugs/main.html) and
@@ -367,8 +373,9 @@ this ID from the JWT `sub` claim.
 
 Notifications contain a user ID, `NotificationType`, arbitrary JSON `payload`,
 optional `listingId`, ID and read/creation timestamps. JSON notification types
-use `listing-created` and `listing-published`; database enum values use uppercase
-names. Generic notifications do not need a listing.
+use lowercase kebab-case values such as `listing-created`, `listing-published`,
+`listing-sold` and `offer-sent`; database enum values use uppercase names.
+Generic notifications do not need a listing.
 
 The shared `Event` envelope is `{id, type, payload, occurredAt}`. Its `EventType`
 is `notification` or `chat`. Chat events use the concrete `ChatEvent.Payload` message contract.
@@ -378,7 +385,7 @@ matches its ID. The canonical fixture is shared by common, backend and Lambda.
 ### Shared events library
 
 Notifications, enums, realtime event payloads and the AppSync publisher use
-`com.vestio:vestio-common:2.2.0` from GitHub Packages. Spring repositories and
+`com.vestio:vestio-common:2.3.0` from GitHub Packages. Spring repositories and
 notification services remain in this application. Shared JPA entities are included
 in the application's entity scan.
 
@@ -396,14 +403,72 @@ The reusable Gradle workflows in `shared-workflows` must include package authent
 
 ### Listing visibility
 
-Public `GET /api/listings`, `/api/listings/search`, and `/api/listings/{id}`
-return only `AVAILABLE` listings. A non-available detail ID returns 404. Favorite
-results also exclude listings that are no longer available.
+Public `GET /api/listings`, `/api/listings/latest`, `/api/listings/search`,
+`/api/listings/{id}/suggestions`, `/api/listings/{id}/publisher-listings`, public
+profiles, public store pages and recommendations return only `AVAILABLE`
+listings. `GET /api/listings/{id}` returns `AVAILABLE` and `SOLD` listings (other
+statuses and unknown IDs return 404), with the existing `liked` and
+password-change revocation behavior. Favorite results include `AVAILABLE` and
+`SOLD` listings; adding a favorite is blocked on `SOLD`, while removal stays
+allowed.
 
 Authenticated `GET /api/listings/mine` returns the current user's listings across
-all statuses. `GET /api/listings/pending` returns their `AWAITING_ASSETS` and
-`PENDING` listings. Both accept `page` (zero based) and `size` (1–100, default 12)
-and sort newest first. They never return another user's listings.
+all statuses. `GET /api/listings/pending` returns their `AWAITING_ASSETS`, `PENDING`
+and `REJECTED_CONTENT` listings. Both accept `page` (zero based) and `size` (1–100,
+default 20) and sort newest first. They never return another user's listings.
+
+### Mark sold and relist
+
+`POST /api/listings/{id}/sold` marks an `AVAILABLE` listing `SOLD` and returns the
+listing DTO. `DELETE /api/listings/{id}/sold` relists a `SOLD` listing as
+`AVAILABLE` and returns the listing DTO. Both require authentication and use the
+existing `canManageListing` rules: personal listings require the owner with no
+selected store (`X-Store-Id`); store listings require the matching selected store
+and an `OWNER`/`MANAGER` with `MANAGE_LISTINGS`; revoked managers are denied. Both
+lock the listing row with `findForUpdateById`. Repeating the target status is an
+idempotent 200 no-op with no activity or notification. Other source statuses
+return `400 ERR_LISTING_NOT_AVAILABLE`; missing listings keep existing 404
+behavior. Real transitions record store activity only for store listings:
+`LISTING_SOLD` and `LISTING_RELISTED`.
+
+A real `AVAILABLE -> SOLD` transition also emits one `listing-sold` notification
+per distinct recipient with a `PENDING` or `ACCEPTED` offer on the listing. It uses
+`NotificationType.LISTING_SOLD`, payload `{ "listingTitle": ... }` and the listing
+ID on the notification. Recipients exclude the listing owner and acting user, use
+deterministic ordering and are capped at 500; favorite-only users receive none.
+Persistence and dispatch stay in the transition transaction, so publisher failure
+rolls back status, activity and notifications; repeats and invalid transitions
+emit none, and relisting emits no notification (including no `listing-published`).
+No email is sent.
+
+Additional guards: `GET /api/listings/{id}` serves `SOLD` detail while public
+browse/search/latest/profiles/stores/suggestions/recommendations still exclude
+`SOLD`. Favorites include `SOLD`, adding a favorite is blocked on `SOLD` with
+`400 ERR_LISTING_NOT_AVAILABLE`, and removal remains allowed. Offer create, update
+and accept require the listing to be `AVAILABLE` (otherwise
+`400 ERR_LISTING_NOT_AVAILABLE`); refusing an offer and cancelling a pending offer
+remain allowed on `SOLD`, and relisting keeps pending offers actionable. Asset
+upload/replacement is blocked on `SOLD` with `400 ERR_LISTING_NOT_AVAILABLE`;
+listing edit (`PUT`) and delete remain allowed. `ERR_LISTING_NOT_AVAILABLE` is an
+API error code used for these invalid transitions and blocked actions.
+
+No Liquibase migration is required (`listings.status` is `VARCHAR(50)`,
+notification type is `VARCHAR(128)`, payload JSON), and there are no
+infrastructure, `listing-processor-function` or `email-function` changes. Rollout
+order: release the shared-core contract (`ListingStatus.SOLD`,
+`NotificationType.LISTING_SOLD`, `ListingSoldNotificationPayload`) → deploy
+backend → deploy web. The backend declares `com.vestio:vestio-common:2.3.0`;
+local coordinated validation uses the sibling checkout via
+`./gradlew --include-build ../shared-core ...`.
+
+Post-deploy smoke checklist (user-performed): verify a personal listing owner can
+mark an `AVAILABLE` listing sold, see sold detail, repeat the request as a no-op,
+have an active offerer receive one `listing-sold` notification and no email
+(favorite-only users receive none), and relist to `AVAILABLE`; then verify a store
+`MANAGER` listing with the selected `X-Store-Id` can mark sold and relist, records
+`LISTING_SOLD`/`LISTING_RELISTED` activity, excludes owner/actor from
+notifications, and is denied with missing/mismatched store context or after
+revocation.
 
 ### Listing search filters
 
@@ -575,12 +640,13 @@ inside the listings domain. Future changes to an executed schema should use new 
 
 ### Listing read responses
 
-`GET /api/listings`, `/api/listings/search`, `/api/listings/favorites`, `/api/listings/pending`,
-and `/api/listings/mine` return our `PaginatedResult<ListingSummaryDto>` DTO using
+`GET /api/listings`, `/api/listings/latest`, `/api/listings/search`,
+`/api/listings/favorites`, `/api/listings/pending`, and `/api/listings/mine`
+return our `PaginatedResult<ListingSummaryDto>` DTO using
 `{items, page, size, totalElements, totalPages}`. All accept zero-based `page`
-(default 0) and `size` (default 12, range 1–100). `/mine` also accepts an optional
-`status`, applied before pagination, so the profile can request only its owner's
-available listings. `/favorites` accepts an optional comma-separated `listingIds`
+(default 0) and `size` (default 20, range 1–100). `/mine` also accepts an optional
+`status`, applied before pagination, so the profile can request only listings in a
+specific status. `/favorites` accepts an optional comma-separated `listingIds`
 filter (up to 100 UUIDs) for checking saved state only for visible cards.
 
 `GET /api/offers/sent` and `/api/offers/received` use the same page envelope and
@@ -791,7 +857,7 @@ Recipients use `GET /api/account/store-invitations` and `POST /api/account/store
 
 The backend emits the shared `StoreInvitationCreatedEvent` event after saving the invitation. After commit, the existing email Lambda receives either `store-invitation` or `store-invitation-signup`. Existing users also receive a persisted realtime notification; account activation delivers pending invitation notifications to newly registered recipients. Delivery uses the existing email Lambda asynchronous invocation and notification publisher; there is no new outbox.
 
-Use the published `vestio-common:2.2.0` from `shared-core` when building/deploying the backend in isolation. For this multi-repository workspace, validate both sources using `./gradlew --include-build ../shared-core test`. Deploy the email-function templates alongside the backend change.
+Use the published `vestio-common:2.3.0` from `shared-core` when building/deploying the backend in isolation. For this multi-repository workspace, validate both sources using `./gradlew --include-build ../shared-core test`. Deploy the email-function templates alongside the backend change.
 
 Acceptance notifications are delivered only to the invitation’s original sender, including when a manager sent it. The accepting user and other store members receive no acceptance notification.
 
