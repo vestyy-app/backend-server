@@ -1,6 +1,7 @@
 package com.vestyy.backend.controller.listing;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -22,7 +23,9 @@ import com.vestyy.backend.entity.catalog.City;
 import com.vestyy.backend.entity.catalog.Size;
 import com.vestyy.backend.entity.catalog.SizeGroup;
 import com.vestyy.backend.entity.listing.Listing;
+import com.vestyy.backend.entity.store.Store;
 import com.vestyy.backend.entity.user.User;
+import com.vestyy.backend.repository.store.StoreRepository;
 import com.vestyy.backend.service.asset.S3AssetsService;
 import com.vestyy.backend.service.asset.SqsEventPublisher;
 import com.vestyy.backend.support.PostgresTestInitializer;
@@ -45,8 +48,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestPropertySource;
@@ -65,6 +71,12 @@ public class ListingControllerTest extends AbstractControllerTest {
 
     @MockitoBean
     private SqsEventPublisher eventPublisher;
+
+    @Autowired
+    private StoreRepository storeRepository;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @Test
     void createAndUpdateRejectSizesFromAnotherCategoryGroup() throws Exception {
@@ -353,18 +365,27 @@ public class ListingControllerTest extends AbstractControllerTest {
     }
 
     @Test
-    void publicListingReadsOnlyReturnAvailableListings() throws Exception {
+    void publicListingReadsOnlyReturnAvailableOrSoldDetails() throws Exception {
         Listing ready = createTestListing("Ready", testUser, testCity, testCategory);
         for (ListingStatus state : ListingStatus.values()) {
             if (state == ListingStatus.AVAILABLE) {
                 continue;
             }
-            Listing unavailable = createTestListing("Unavailable " + state, testUser, testCity, testCategory);
-            unavailable.setStatus(state);
-            listingRepository.saveAndFlush(unavailable);
-            mockMvc.perform(get("/api/listings/{id}", unavailable.getId())).andExpect(status().isNotFound());
-            mockMvc.perform(get("/api/listings/{id}", unavailable.getId()).with(authenticatedUser(testUser)))
-                    .andExpect(status().isNotFound());
+            Listing nonAvailable = createTestListing("Unavailable " + state, testUser, testCity, testCategory);
+            nonAvailable.setStatus(state);
+            listingRepository.saveAndFlush(nonAvailable);
+            if (state == ListingStatus.SOLD) {
+                mockMvc.perform(get("/api/listings/{id}", nonAvailable.getId()))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.status").value("SOLD"));
+                mockMvc.perform(get("/api/listings/{id}", nonAvailable.getId()).with(authenticatedUser(testUser)))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.status").value("SOLD"));
+            } else {
+                mockMvc.perform(get("/api/listings/{id}", nonAvailable.getId())).andExpect(status().isNotFound());
+                mockMvc.perform(get("/api/listings/{id}", nonAvailable.getId()).with(authenticatedUser(testUser)))
+                        .andExpect(status().isNotFound());
+            }
         }
         for (String endpoint : List.of("/api/listings", "/api/listings/search")) {
             String root = "$.items";
@@ -416,23 +437,54 @@ public class ListingControllerTest extends AbstractControllerTest {
     }
 
     @Test
-    void favoritesOnlyReturnListingsThatAreStillAvailable() throws Exception {
+    void favoritesOnlyReturnAvailableOrSoldListings() throws Exception {
         User seller = createSeller();
-        UUID availableId = null;
+        List<String> visibleIds = new ArrayList<>();
         for (ListingStatus state : ListingStatus.values()) {
             Listing listing = createTestListing("Favorite " + state, seller, testCity, testCategory);
             mockMvc.perform(post("/api/listings/{id}/favorite", listing.getId()).with(authenticatedUser(testUser)))
                     .andExpect(status().isOk());
             listing.setStatus(state);
             listingRepository.saveAndFlush(listing);
-            if (state == ListingStatus.AVAILABLE) {
-                availableId = listing.getId();
+            if (state == ListingStatus.AVAILABLE || state == ListingStatus.SOLD) {
+                visibleIds.add(listing.getId().toString());
             }
         }
         mockMvc.perform(get("/api/listings/favorites").with(authenticatedUser(testUser)))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.items[*].id", containsInAnyOrder(visibleIds.toArray())));
+    }
+
+    @Test
+    void soldListingsRejectNewFavoritesButAllowRemovalAndRemainListedInFavorites() throws Exception {
+        User seller = createSeller();
+        Listing listing = createTestListing("Sold favorite", seller, testCity, testCategory);
+        mockMvc.perform(post("/api/listings/{id}/favorite", listing.getId()).with(authenticatedUser(testUser)))
+                .andExpect(status().isOk());
+        listing.setStatus(ListingStatus.SOLD);
+        listingRepository.saveAndFlush(listing);
+
+        mockMvc.perform(post("/api/listings/{id}/favorite", listing.getId()).with(authenticatedUser(testUser)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("ERR_LISTING_NOT_AVAILABLE"));
+        mockMvc.perform(get("/api/listings/favorites").with(authenticatedUser(testUser)))
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
-                .andExpect(jsonPath("$.items[0].id").value(availableId.toString()));
+                .andExpect(jsonPath("$.items[0].id").value(listing.getId().toString()))
+                .andExpect(jsonPath("$.items[0].status").value("SOLD"));
+        mockMvc.perform(delete("/api/listings/{id}/favorite", listing.getId()).with(authenticatedUser(testUser)))
+                .andExpect(status().isOk());
+
+        Listing otherSold = createTestListing("Other sold favorite", seller, testCity, testCategory);
+        otherSold.setStatus(ListingStatus.SOLD);
+        listingRepository.saveAndFlush(otherSold);
+        mockMvc.perform(post("/api/listings/{id}/favorite", otherSold.getId()).with(authenticatedUser(testUser)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("ERR_LISTING_NOT_AVAILABLE"));
+        mockMvc.perform(get("/api/listings/favorites").with(authenticatedUser(testUser)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(0));
     }
 
     @Test
@@ -446,6 +498,8 @@ public class ListingControllerTest extends AbstractControllerTest {
         mockMvc.perform(multipart("/api/listings/{id}/assets", id).file(image)).andExpect(status().isUnauthorized());
         mockMvc.perform(multipart(PUT, "/api/listings/{id}/assets", id).file(image))
                 .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/listings/{id}/sold", id)).andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/listings/{id}/sold", id)).andExpect(status().isUnauthorized());
 
         verifyNoInteractions(assetsService, eventPublisher);
     }
@@ -547,6 +601,174 @@ public class ListingControllerTest extends AbstractControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(0));
         mockMvc.perform(get("/api/listings/{id}", id)).andExpect(status().isOk());
+    }
+
+    @Test
+    void soldAndRelistTransitionsAreIdempotentAndExposeSoldDetail() throws Exception {
+        Listing listing = createTestListing("Sold flow", testUser, testCity, testCategory);
+
+        mockMvc.perform(post("/api/listings/{id}/sold", listing.getId()).with(authenticatedUser(testUser)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(listing.getId().toString()))
+                .andExpect(jsonPath("$.status").value("SOLD"));
+        mockMvc.perform(get("/api/listings/{id}", listing.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SOLD"));
+        mockMvc.perform(post("/api/listings/{id}/sold", listing.getId()).with(authenticatedUser(testUser)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SOLD"));
+        mockMvc.perform(delete("/api/listings/{id}/sold", listing.getId()).with(authenticatedUser(testUser)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(listing.getId().toString()))
+                .andExpect(jsonPath("$.status").value("AVAILABLE"));
+        mockMvc.perform(delete("/api/listings/{id}/sold", listing.getId()).with(authenticatedUser(testUser)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("AVAILABLE"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+            value = ListingStatus.class,
+            names = {"AWAITING_ASSETS", "PENDING", "REJECTED_CONTENT", "HIDDEN"})
+    void soldAndRelistRejectOtherStatuses(ListingStatus status) throws Exception {
+        Listing listing = createTestListing("Invalid " + status, testUser, testCity, testCategory);
+        listing.setStatus(status);
+        listingRepository.saveAndFlush(listing);
+
+        mockMvc.perform(post("/api/listings/{id}/sold", listing.getId()).with(authenticatedUser(testUser)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("ERR_LISTING_NOT_AVAILABLE"));
+        mockMvc.perform(delete("/api/listings/{id}/sold", listing.getId()).with(authenticatedUser(testUser)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("ERR_LISTING_NOT_AVAILABLE"));
+        assertEquals(
+                status.name(),
+                jdbcTemplate.queryForObject("SELECT status FROM listings WHERE id = ?", String.class, listing.getId()));
+    }
+
+    @Test
+    void soldAndRelistRequireAuthenticationAndExistingListing() throws Exception {
+        UUID missing = UUID.randomUUID();
+        mockMvc.perform(post("/api/listings/{id}/sold", missing)).andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/listings/{id}/sold", missing)).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/listings/{id}/sold", missing).with(authenticatedUser(testUser)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("ERR_RESOURCE_NOT_FOUND"));
+        mockMvc.perform(delete("/api/listings/{id}/sold", missing).with(authenticatedUser(testUser)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("ERR_RESOURCE_NOT_FOUND"));
+        Listing listing = createTestListing("Denied sold", testUser, testCity, testCategory);
+        User other = createMember("unauthorized-sold-user@example.com");
+        mockMvc.perform(post("/api/listings/{id}/sold", listing.getId()).with(authenticatedUser(other)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void soldAndRelistEnforceStoreHeadersAndRoles() throws Exception {
+        Store shop = createStore(testUser, "sold-shop");
+        Store otherOwnedShop = createStore(testUser, "sold-other-shop");
+        Listing storeListing = createStoreListing(shop, testUser, "Store sold item");
+        User manager = createMember("sold-store-manager@example.com");
+
+        mockMvc.perform(post("/api/listings/{id}/sold", storeListing.getId()).with(authenticatedUser(testUser)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/listings/{id}/sold", storeListing.getId())
+                        .with(authenticatedUser(testUser))
+                        .header("X-Store-Id", otherOwnedShop.getId()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/listings/{id}/sold", storeListing.getId())
+                        .with(authenticatedUser(testUser))
+                        .header("X-Store-Id", shop.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SOLD"));
+        assertEquals(
+                1L,
+                jdbcTemplate.queryForObject(
+                        "SELECT COUNT(*) FROM store_activity WHERE store_id = ? AND target_id = ?"
+                                + " AND actor_id = ? AND action = 'LISTING_SOLD'",
+                        Long.class,
+                        shop.getId(),
+                        storeListing.getId(),
+                        testUser.getId()));
+        mockMvc.perform(delete("/api/listings/{id}/sold", storeListing.getId()).with(authenticatedUser(testUser)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/api/listings/{id}/sold", storeListing.getId())
+                        .with(authenticatedUser(testUser))
+                        .header("X-Store-Id", shop.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("AVAILABLE"));
+        assertEquals(
+                1L,
+                jdbcTemplate.queryForObject(
+                        "SELECT COUNT(*) FROM store_activity WHERE store_id = ? AND target_id = ?"
+                                + " AND actor_id = ? AND action = 'LISTING_RELISTED'",
+                        Long.class,
+                        shop.getId(),
+                        storeListing.getId(),
+                        testUser.getId()));
+
+        assignAcceptedStoreMember(shop.getId(), manager, "MANAGER");
+        Listing managerListing = createStoreListing(shop, manager, "Manager sold item");
+        mockMvc.perform(post("/api/listings/{id}/sold", managerListing.getId()).with(authenticatedUser(manager)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/listings/{id}/sold", managerListing.getId())
+                        .with(authenticatedUser(manager))
+                        .header("X-Store-Id", shop.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SOLD"));
+        mockMvc.perform(delete("/api/listings/{id}/sold", managerListing.getId())
+                        .with(authenticatedUser(manager))
+                        .header("X-Store-Id", shop.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("AVAILABLE"));
+        mockMvc.perform(delete("/api/account/stores/{id}/members/{userId}", shop.getId(), manager.getId())
+                        .with(authenticatedUser(testUser)))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(post("/api/listings/{id}/sold", managerListing.getId())
+                        .with(authenticatedUser(manager))
+                        .header("X-Store-Id", shop.getId()))
+                .andExpect(status().isForbidden());
+
+        Listing personal = createTestListing("Personal with store header", testUser, testCity, testCategory);
+        mockMvc.perform(post("/api/listings/{id}/sold", personal.getId())
+                        .with(authenticatedUser(testUser))
+                        .header("X-Store-Id", shop.getId()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void soldListingAssetsCannotBeUploadedOrReplaced() throws Exception {
+        Listing listing = createTestListing("Sold assets", testUser, testCity, testCategory);
+        listing.setStatus(ListingStatus.SOLD);
+        listingRepository.saveAndFlush(listing);
+        MockMultipartFile image = new MockMultipartFile("images", "photo.png", "image/png", new byte[] {1});
+
+        mockMvc.perform(multipart("/api/listings/{id}/assets", listing.getId())
+                        .file(image)
+                        .with(authenticatedUser(testUser)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("ERR_LISTING_NOT_AVAILABLE"));
+        mockMvc.perform(multipart(PUT, "/api/listings/{id}/assets", listing.getId())
+                        .file(image)
+                        .with(authenticatedUser(testUser)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("ERR_LISTING_NOT_AVAILABLE"));
+        verifyNoInteractions(assetsService, eventPublisher);
+    }
+
+    @Test
+    void publicStoreListingsExcludeSoldListings() throws Exception {
+        Store shop = createStore(testUser, "public-sold-store");
+        Listing available = createStoreListing(shop, testUser, "Available store item");
+        Listing sold = createStoreListing(shop, testUser, "Sold store item");
+        sold.setStatus(ListingStatus.SOLD);
+        listingRepository.saveAndFlush(sold);
+
+        mockMvc.perform(get("/api/stores/{slug}/listings", shop.getSlug()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath(
+                        "$.items[*].id", containsInAnyOrder(available.getId().toString())));
     }
 
     @Test
@@ -656,6 +878,31 @@ public class ListingControllerTest extends AbstractControllerTest {
                 .firstName("Test")
                 .lastName("Seller")
                 .build());
+    }
+
+    private User createMember(String email) {
+        return userRepository.saveAndFlush(User.builder()
+                .slug("fixture-" + UUID.randomUUID())
+                .id(UUID.randomUUID())
+                .email(email)
+                .firstName("Store")
+                .lastName("Member")
+                .build());
+    }
+
+    private Store createStore(User owner, String slug) {
+        return storeRepository.saveAndFlush(Store.builder()
+                .id(UUID.randomUUID())
+                .owner(owner)
+                .slug(slug)
+                .shopName("Shop " + slug)
+                .build());
+    }
+
+    private Listing createStoreListing(Store store, User creator, String title) {
+        Listing listing = createTestListing(title, creator, testCity, testCategory);
+        listing.setStore(store);
+        return listingRepository.saveAndFlush(listing);
     }
 
     @Test

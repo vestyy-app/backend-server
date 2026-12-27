@@ -41,10 +41,10 @@ public interface ListingRepository extends JpaRepository<Listing, UUID>, JpaSpec
             type = EntityGraph.EntityGraphType.LOAD,
             attributePaths = {"user", "category", "store", "store.owner"})
     @Query("SELECT l AS listing, " + FavoriteStatus.HQL
-            + " AS liked FROM Listing l WHERE l.id = :id AND l.status = :status")
+            + " AS liked FROM Listing l WHERE l.id = :id AND l.status IN :statuses")
     Optional<Detail> findDetail(
             @Param("id") UUID id,
-            @Param("status") ListingStatus status,
+            @Param("statuses") List<ListingStatus> statuses,
             @Param("viewerId") UUID viewerId,
             @Param("authenticatedAt") Instant authenticatedAt);
 

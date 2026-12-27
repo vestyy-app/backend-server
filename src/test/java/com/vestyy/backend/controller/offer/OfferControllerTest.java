@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.vestio.common.entity.enums.ListingStatus;
 import com.vestyy.backend.entity.listing.Listing;
 import com.vestyy.backend.entity.user.User;
 import java.math.BigDecimal;
@@ -212,6 +213,76 @@ class OfferControllerTest extends AbstractOfferControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("ERR_OFFER_NOT_PENDING"));
         assertEquals(1, offerCount());
+    }
+
+    @Test
+    void rejectsNewOfferOnSoldListing() throws Exception {
+        listing.setStatus(ListingStatus.SOLD);
+        listingRepository.saveAndFlush(listing);
+
+        submitOffer(buyer, listing.getId(), VALID_OFFER)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("ERR_LISTING_NOT_AVAILABLE"));
+        assertEquals(0, offerCount());
+    }
+
+    @Test
+    void soldListingBlocksUpdateAndAcceptButAllowsRefuseAndCancelAndRelistResumesPendingOffers() throws Exception {
+        UUID refusedOffer = createPendingOffer();
+        User secondBuyer = createBuyer("second-buyer@example.com");
+        submitOffer(secondBuyer, listing.getId(), VALID_OFFER).andExpect(status().isCreated());
+        UUID cancelledOffer = jdbcTemplate.queryForObject(
+                "SELECT id FROM offers WHERE user_id = ? AND listing_id = ?",
+                UUID.class,
+                secondBuyer.getId(),
+                listing.getId());
+        User thirdBuyer = createBuyer("third-buyer@example.com");
+        submitOffer(thirdBuyer, listing.getId(), VALID_OFFER).andExpect(status().isCreated());
+        UUID pendingOffer = jdbcTemplate.queryForObject(
+                "SELECT id FROM offers WHERE user_id = ? AND listing_id = ?",
+                UUID.class,
+                thirdBuyer.getId(),
+                listing.getId());
+        listing.setStatus(ListingStatus.SOLD);
+        listingRepository.saveAndFlush(listing);
+
+        User soldListingBuyer = createBuyer("sold-listing-buyer@example.com");
+        submitOffer(soldListingBuyer, listing.getId(), VALID_OFFER)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("ERR_LISTING_NOT_AVAILABLE"));
+        String path = "/api/listings/{id}/offers/{offerId}";
+        mockMvc.perform(put(path, listing.getId(), pendingOffer)
+                        .with(authenticatedUser(thirdBuyer))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_OFFER.replace("25.50", "30.25")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("ERR_LISTING_NOT_AVAILABLE"));
+        mockMvc.perform(put(path + "/accept", listing.getId(), pendingOffer).with(authenticatedUser(testUser)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("ERR_LISTING_NOT_AVAILABLE"));
+
+        mockMvc.perform(put(path + "/refuse", listing.getId(), refusedOffer).with(authenticatedUser(testUser)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("REFUSED"));
+        mockMvc.perform(delete(path, listing.getId(), cancelledOffer).with(authenticatedUser(secondBuyer)))
+                .andExpect(status().isNoContent());
+        assertEquals(
+                0,
+                jdbcTemplate.queryForObject("SELECT COUNT(*) FROM offers WHERE id = ?", Integer.class, cancelledOffer));
+
+        mockMvc.perform(delete("/api/listings/{id}/sold", listing.getId()).with(authenticatedUser(testUser)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("AVAILABLE"));
+        mockMvc.perform(put(path, listing.getId(), pendingOffer)
+                        .with(authenticatedUser(thirdBuyer))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_OFFER.replace("25.50", "30.25")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.price").value(30.25));
+        mockMvc.perform(put(path + "/accept", listing.getId(), pendingOffer).with(authenticatedUser(testUser)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ACCEPTED"));
     }
 
     @Test

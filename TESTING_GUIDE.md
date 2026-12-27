@@ -38,6 +38,11 @@ a dedicated migration-upgrade or rollback test suite.
 ./gradlew test --tests '*AuthControllerTest'
 ./gradlew test --tests '*AuthServiceIT'
 ./gradlew test --tests '*PasswordResetFlowIT'
+
+# Coordinated checks against the sibling shared-core checkout
+./gradlew --include-build ../shared-core test --tests '*ListingServiceIT'
+./gradlew --include-build ../shared-core test
+./gradlew --include-build ../shared-core check
 ```
 
 JUnit XML and HTML reports are under `build/test-results/test` and `build/reports/tests/test`. JaCoCo runs after the test task and produces coverage under `build/reports/jacoco/test`.
@@ -164,3 +169,23 @@ skips without Docker. `StorePermissionsIT` covers removal notification recipient
 immediate revocation, idempotent removal and rollback when publication fails.
 `StoreInvitationsIT` verifies both replies reach the original inviter, including
 Manager inviters, without duplicate response events.
+
+## Sold and relist coverage
+
+`ListingServiceIT` covers `AVAILABLE -> SOLD` and `SOLD -> AVAILABLE` transitions,
+idempotent repeats, invalid source statuses, personal and selected-store
+OWNER/MANAGER authorization (including revoked managers), `LISTING_SOLD` /
+`LISTING_RELISTED` activity on real transitions only, `listing-sold` offer
+recipient selection (pending/accepted offers, favorite-only exclusion,
+owner/actor exclusion, deduplication, cap and ordering) and publisher-failure
+rollback, sold-detail and favorite visibility, offer/favorite/asset guards,
+listing edit and delete while sold, and relist resuming pending offers.
+`ListingControllerTest`
+covers the HTTP boundaries (200/sold status, idempotency, 400 error codes,
+401/403/404, store `X-Store-Id` header behavior, favorites, assets and public
+store visibility) against PostgreSQL Testcontainers. `OfferControllerTest` covers
+sold offer create/update/accept rejections while refusal, cancellation and relist
+remain allowed. `ListingControllerTest` requires Docker and skips without it (its
+two env-gated PostgreSQL search checks also skip unless `SPRING_DATASOURCE_URL`
+points at PostgreSQL); the H2-backed `ListingServiceIT` and `OfferControllerTest`
+runs remain available. Report skipped Docker coverage.

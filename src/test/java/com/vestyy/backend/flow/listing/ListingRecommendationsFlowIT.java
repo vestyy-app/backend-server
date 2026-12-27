@@ -245,8 +245,8 @@ class ListingRecommendationsFlowIT extends AbstractControllerTest {
         Listing source = createTestListing("Source", testUser, testCity, testCategory);
         Listing older = createTestListing("Older", testUser, testCity, testCategory);
         Listing newer = createTestListing("Newer", testUser, testCity, testCategory);
-        Listing hidden = createTestListing("Sold", testUser, testCity, testCategory);
-        hidden.setStatus(ListingStatus.SOLD);
+        Listing hidden = createTestListing("Hidden", testUser, testCity, testCategory);
+        hidden.setStatus(ListingStatus.HIDDEN);
         listingRepository.save(hidden);
         User another = User.builder()
                 .slug("fixture-" + UUID.randomUUID())

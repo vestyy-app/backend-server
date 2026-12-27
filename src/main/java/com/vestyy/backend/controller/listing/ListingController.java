@@ -127,6 +127,18 @@ public class ListingController {
         return ResponseEntity.ok(listingService.updateListing(id, dto));
     }
 
+    @AuthRequired
+    @PostMapping("/{id}/sold")
+    public ResponseEntity<ListingDto> markListingSold(@PathVariable UUID id) {
+        return ResponseEntity.ok(listingService.markListingSold(id));
+    }
+
+    @AuthRequired
+    @DeleteMapping("/{id}/sold")
+    public ResponseEntity<ListingDto> relistListing(@PathVariable UUID id) {
+        return ResponseEntity.ok(listingService.relistListing(id));
+    }
+
     /**
      * Endpoint to delete a listing.
      *

@@ -86,7 +86,7 @@ INSERT INTO listing_cities (listing_id, city_id) VALUES ('b0eebc99-9c0b-4ef8-bb6
 INSERT INTO listing_sizes (listing_id, size_id) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a31', 'df4148ba-6e17-5124-96ff-83c0b0548233');
 INSERT INTO listing_contact_types (listing_id, contact_type) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a31', 'DELIVERY');
 
-INSERT INTO listings (id, title, description, price, quantity, condition, status, user_id, category_id, created_at, updated_at) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a32', 'Graphic Hoodie', 'Hoodie with cool art.', 30.00, 1, 'GOOD', 'SOLD', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a14', '280b284f-d0b7-54bd-be5c-25bbe8771265', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+INSERT INTO listings (id, title, description, price, quantity, condition, status, user_id, category_id, created_at, updated_at) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a32', 'Graphic Hoodie', 'Hoodie with cool art.', 30.00, 1, 'GOOD', 'AVAILABLE', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a14', '280b284f-d0b7-54bd-be5c-25bbe8771265', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 INSERT INTO listing_cities (listing_id, city_id) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a32', '13464db4-c346-5288-b2ae-97df62bc79ca');
 INSERT INTO listing_sizes (listing_id, size_id) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a32', 'df4148ba-6e17-5124-96ff-83c0b0548233');
 INSERT INTO listing_contact_types (listing_id, contact_type) VALUES ('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a32', 'DELIVERY');
